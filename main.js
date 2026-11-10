@@ -20,6 +20,7 @@ import { CameraManager } from './camera-manager.js';                // task 2.1 
 import { EMASmoother } from './ema-smoother.js';                    // task 4.1 ✓
 import { PhaseController } from './phase-controller.js';            // task 5.3 ✓
 import { PreCheckHandler } from './pre-check-handler.js';           // task 6.1 ✓
+import { CalibrationEngine } from './calibration-engine.js';        // task 7.1/7.2 ✓
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 
@@ -149,9 +150,12 @@ async function init() {
   console.info('[main] rAF loop started — phase:', PhaseController.currentPhase);
 
   // ── Register phase handlers ─────────────────────────────────────────────
-  // Wire PreCheckHandler now that it exists (task 6.1).
-  // CalibrationEngine and the counting handler will be registered in later tasks.
-  PhaseController.setHandlers({ precheck: PreCheckHandler });
+  // Wire PreCheckHandler (task 6.1) and CalibrationEngine (task 7.1/7.2).
+  // The counting handler will be registered in a later task.
+  PhaseController.setHandlers({
+    precheck:    PreCheckHandler,
+    calibration: CalibrationEngine,
+  });
 
   // ── Advance to Pre-Check ────────────────────────────────────────────────
   // Camera and model are both ready — transition out of loading phase.
