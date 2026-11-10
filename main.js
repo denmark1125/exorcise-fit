@@ -8,32 +8,18 @@
  *
  * Components imported here (stubs replaced task-by-task):
  *   Config                 — shared threshold singleton         (task 1.1 ✓)
- *   PoseLandmarkerLoader   — MediaPipe model loader             (task 1.1 stub → task 3.1 real)
- *   CameraManager          — getUserMedia + stream lifecycle    (task 2.1)
- *   EMASmoother            — per-landmark EMA filter            (task 4.1)
+ *   PoseLandmarkerLoader   — MediaPipe model loader             (task 3.1 ✓)
+ *   CameraManager          — getUserMedia + stream lifecycle    (task 2.1 ✓)
+ *   EMASmoother            — per-landmark EMA filter            (task 4.1 ✓)
  *   PhaseController        — phase routing + advancement        (task 5.3)
  */
 
 import { Config } from './config.js';                               // task 1.1 ✓
-import { PoseLandmarkerLoader } from './pose-landmarker-loader.js'; // stub → task 3.1
+import { PoseLandmarkerLoader } from './pose-landmarker-loader.js'; // task 3.1 ✓
 import { CameraManager } from './camera-manager.js';                // task 2.1 ✓
-
-// EMASmoother stub (task 4.1 will provide the real implementation).
-// smooth() is a no-op pass-through until the real module is wired.
-const EMASmoother = {
-  smooth(landmarks) { return landmarks; },
-};
-
-// PhaseController stub (task 5.3 will provide the real implementation).
-// Holds the current phase and a no-op onFrame so the rAF loop can call it.
-const PhaseController = {
-  currentPhase: 'loading',
-  onFrame(_smoothedLandmarks) {},
-  advance(nextPhase) {
-    this.currentPhase = nextPhase;
-    console.info('[PhaseController stub] advanced to', nextPhase);
-  },
-};
+import { EMASmoother } from './ema-smoother.js';                    // task 4.1 ✓
+import { PhaseController } from './phase-controller.js';            // task 5.3 ✓
+import { PreCheckHandler } from './pre-check-handler.js';           // task 6.1 ✓
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 
@@ -158,9 +144,16 @@ async function init() {
 
   // ── Start the rAF loop ──────────────────────────────────────────────────
   // The loop runs immediately; it guards internally against missing model/camera.
-  // PhaseController will be advanced to "precheck" once the real modules are wired.
   requestAnimationFrame(loop);
 
   console.info('[main] rAF loop started — phase:', PhaseController.currentPhase);
-  setStatus(PhaseController.currentPhase, 'Pipeline running');
+
+  // ── Register phase handlers ─────────────────────────────────────────────
+  // Wire PreCheckHandler now that it exists (task 6.1).
+  // CalibrationEngine and the counting handler will be registered in later tasks.
+  PhaseController.setHandlers({ precheck: PreCheckHandler });
+
+  // ── Advance to Pre-Check ────────────────────────────────────────────────
+  // Camera and model are both ready — transition out of loading phase.
+  PhaseController.advance('precheck');
 }
