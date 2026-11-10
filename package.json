@@ -1,0 +1,21 @@
+{
+  "name": "exorcisefit-squat-counter",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "On-device squat counter using MediaPipe PoseLandmarker — no server required.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest --run"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "2.3.0",
+    "fast-check": "3.22.0",
+    "vite": "6.4.6",
+    "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.14"
+  }
+}

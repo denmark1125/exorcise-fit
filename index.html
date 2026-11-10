@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExorciseFit — Squat Counter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Camera feed fills the viewport */
+    #video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      /* Mirror the front camera so the user sees themselves as in a mirror */
+      transform: scaleX(-1);
+    }
+
+    /* Landmark overlay canvas — sized and positioned by DisplayLayer each frame */
+    #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      /* Mirror to match the video */
+      transform: scaleX(-1);
+    }
+
+    /*
+     * #status-bar — always-on summary readable from 2 m.
+     * Shows: phase name | rep count | latest coach message.
+     * This is the primary output before DisplayLayer is wired.
+     */
+    #status-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 1vh 2vw;
+      background: rgba(0, 0, 0, 0.55);
+      font-size: 5vw;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+      z-index: 20;
+      white-space: pre-wrap;
+    }
+
+    /* Rep count — large enough to read from 2 m */
+    #rep-count {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 15vh;
+      font-weight: 900;
+      text-shadow: 0 0 8px rgba(0,0,0,0.9);
+      z-index: 10;
+      display: none; /* shown only during counting phase */
+      pointer-events: none;
+    }
+
+    /* Coach message — readable from 2 m */
+    #coach-message {
+      position: absolute;
+      bottom: 22vh;
+      left: 0;
+      right: 0;
+      font-size: 8vh;
+      font-weight: 700;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(0,0,0,0.9);
+      padding: 0 4vw;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Scrollable rep history list */
+    #rep-list {
+      position: absolute;
+      bottom: 2vh;
+      left: 2vw;
+      width: 45vw;
+      max-height: 18vh;
+      overflow-y: auto;
+      font-size: 2.5vh;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 8px;
+      padding: 1vh 2vw;
+      z-index: 10;
+      display: none; /* shown only during counting phase */
+    }
+
+    /* Debug panel — bottom-right, semi-transparent, small font */
+    #debug-panel {
+      position: absolute;
+      bottom: 2vh;
+      right: 2vw;
+      width: 42vw;
+      max-height: 40vh;
+      overflow-y: auto;
+      font-size: 1.6vh;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 8px;
+      padding: 1vh 1.5vw;
+      z-index: 10;
+      display: none; /* shown only during counting phase */
+      line-height: 1.6;
+    }
+
+    #debug-panel label {
+      display: block;
+      margin-top: 0.4vh;
+    }
+
+    #debug-panel input[type="range"],
+    #debug-panel input[type="number"] {
+      width: 100%;
+      margin-top: 0.2vh;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Camera feed -->
+  <video id="video" muted autoplay playsinline></video>
+
+  <!-- Landmark overlay drawn by DisplayLayer -->
+  <canvas id="overlay-canvas"></canvas>
+
+  <!--
+    #status-bar — always-on summary.
+    Populated from main.js immediately on DOMContentLoaded (before DisplayLayer).
+    Shows: phase | repCount | coachMessage so it is readable from 2 m with no DevTools.
+  -->
+  <div id="status-bar">loading</div>
+
+  <!-- Large rep count (shown during counting phase) -->
+  <div id="rep-count"></div>
+
+  <!-- Coach message in large text (shown during pre-check, calibration, counting) -->
+  <div id="coach-message"></div>
+
+  <!-- Scrollable rep history (shown during counting phase) -->
+  <div id="rep-list"></div>
+
+  <!-- Debug panel with live values and threshold controls (counting phase) -->
+  <div id="debug-panel"></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
