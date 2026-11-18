@@ -1,0 +1,216 @@
+/**
+ * rep-counter.js — Rep-counting state machine with validity criteria.
+ *
+ * State machine (from design.md):
+ *   Idle → Descending  (depthRatio drops below upThreshold)
+ *   Descending → AtBottom  (depthRatio drops below downThreshold)
+ *   Descending → Idle  (depthRatio rises above upThreshold without reaching downThreshold
+ *                       → "Go a little lower")
+ *   AtBottom → Ascending  (depthRatio rises above downThreshold)
+ *   Ascending → Idle  (depthRatio rises above upThreshold → validate & record)
+ *
+ * Validity criteria (all must be true):
+ *   (a) minDepthRatio < downThreshold        — reached squat depth
+ *   (b) elapsed >= minRepDurationMs          — took at least 0.6 s
+ *   (c) maxLegDivergence <= legLiftDivergence — both legs moved together
+ *   (d) (maxHipY - standingHipY) >= hipDescentThreshold * hipToKneeLength
+ *       — hips actually descended (larger y = lower in normalised coords)
+ *
+ * DOM rule: does NOT write to #status-bar directly.
+ *   Uses setCoach() from status-bus.js; main.js renders it once per frame.
+ *
+ * Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.4
+ */
+
+import { Config } from './config.js';
+import { FormChecker } from './form-checker.js';
+import { setCoach } from './status-bus.js';
+
+/**
+ * @typedef {"idle" | "descending" | "atBottom" | "ascending"} RepPhase
+ */
+
+/**
+ * @typedef {object} RepState
+ * @property {RepPhase} phase
+ * @property {number|null} startTimestampMs  — when depth ratio first crossed below upThreshold
+ * @property {number} minDepthRatio          — lowest depth ratio seen during this rep
+ * @property {number} maxLegDivergence       — max |leftDepthRatio - rightDepthRatio| seen
+ * @property {number} maxHipY               — largest (most downward) hipMidY seen during this rep
+ * @property {boolean} kneesCavedIn
+ */
+
+/** @typedef {{ repNumber: number, timestampMs: number, formTag: "Good" | "Knees caved in" }} RepResult */
+
+export const RepCounter = {
+  /** @type {number} */
+  repCount: 0,
+
+  /** @type {RepResult[]} */
+  repList: [],
+
+  /** @type {RepState} */
+  _state: {
+    phase:            'idle',
+    startTimestampMs: null,
+    minDepthRatio:    Infinity,
+    maxLegDivergence: 0,
+    maxHipY:          -Infinity,
+    kneesCavedIn:     false,
+  },
+
+  /**
+   * onFrame — main entry point, called every frame during the counting phase.
+   *
+   * @param {Array}  smoothedLandmarks - EMA-smoothed NormalizedLandmark array (length >= 27)
+   * @param {object} baseline          - CalibrationBaseline
+   * @param {number} timestamp         - performance.now() value from the caller
+   */
+  onFrame(smoothedLandmarks, baseline, timestamp) {
+    // ── Per-frame measurements ──────────────────────────────────────────────
+    const lm = smoothedLandmarks;
+
+    const hipMidY   = (lm[23].y + lm[24].y) / 2;
+    const kneeMidY  = (lm[25].y + lm[26].y) / 2;
+    const hipKneeDist = kneeMidY - hipMidY;  // positive: knees below hips
+
+    const depthRatio = hipKneeDist / baseline.standingHipKneeDistance;
+
+    // Per-side depth ratios for the leg-lift guard.
+    const leftDepthRatio  = (lm[25].y - lm[23].y) / baseline.standingHipKneeDistance;
+    const rightDepthRatio = (lm[26].y - lm[24].y) / baseline.standingHipKneeDistance;
+    const legDivergence   = Math.abs(leftDepthRatio - rightDepthRatio);
+
+    const s = this._state;
+
+    // ── State machine ───────────────────────────────────────────────────────
+    switch (s.phase) {
+
+      case 'idle': {
+        if (depthRatio < Config.upThreshold) {
+          // Transition: Idle → Descending
+          s.phase            = 'descending';
+          s.startTimestampMs = timestamp;
+          s.minDepthRatio    = depthRatio;
+          s.maxLegDivergence = legDivergence;
+          s.maxHipY          = hipMidY;
+          s.kneesCavedIn     = false;
+          FormChecker.reset();
+          // Clear any stale message from the previous attempt so the user is
+          // never left wondering whether "Go a little lower" applies to this rep.
+          setCoach('');
+        }
+        break;
+      }
+
+      case 'descending': {
+        // Track per-frame stats.
+        s.minDepthRatio    = Math.min(s.minDepthRatio,    depthRatio);
+        s.maxLegDivergence = Math.max(s.maxLegDivergence, legDivergence);
+        s.maxHipY          = Math.max(s.maxHipY,          hipMidY);
+
+        // Let FormChecker observe this frame.
+        FormChecker.onFrame(lm, baseline, s);
+
+        if (depthRatio < Config.downThreshold) {
+          // Transition: Descending → AtBottom
+          s.phase = 'atBottom';
+        } else if (depthRatio > Config.upThreshold) {
+          // Transition: Descending → Idle (never reached downThreshold)
+          s.phase = 'idle';
+          setCoach('Go a little lower.');
+        }
+        break;
+      }
+
+      case 'atBottom': {
+        // Keep tracking stats even at bottom.
+        s.minDepthRatio    = Math.min(s.minDepthRatio,    depthRatio);
+        s.maxLegDivergence = Math.max(s.maxLegDivergence, legDivergence);
+        s.maxHipY          = Math.max(s.maxHipY,          hipMidY);
+
+        FormChecker.onFrame(lm, baseline, s);
+
+        if (depthRatio > Config.downThreshold) {
+          // Transition: AtBottom → Ascending
+          s.phase = 'ascending';
+        }
+        break;
+      }
+
+      case 'ascending': {
+        s.minDepthRatio    = Math.min(s.minDepthRatio,    depthRatio);
+        s.maxLegDivergence = Math.max(s.maxLegDivergence, legDivergence);
+        s.maxHipY          = Math.max(s.maxHipY,          hipMidY);
+
+        FormChecker.onFrame(lm, baseline, s);
+
+        if (depthRatio > Config.upThreshold) {
+          // Transition: Ascending → Idle — validate and record.
+          this._validateAndRecord(timestamp, baseline);
+          s.phase = 'idle';
+        }
+        break;
+      }
+    }
+  },
+
+  /**
+   * _validateAndRecord — evaluates the four validity criteria.
+   * Called on the Ascending → Idle transition.
+   *
+   * @param {number} endTimestampMs
+   * @param {object} baseline
+   */
+  _validateAndRecord(endTimestampMs, baseline) {
+    const s = this._state;
+
+    const durationMs = endTimestampMs - (s.startTimestampMs ?? endTimestampMs);
+
+    const aDepth    = s.minDepthRatio    <  Config.downThreshold;
+    const bDuration = durationMs         >= Config.minRepDurationMs;
+    const cLegLift  = s.maxLegDivergence <= Config.legLiftDivergence;
+    const dHipDescent = (s.maxHipY - baseline.standingHipY)
+                        >= Config.hipDescentThreshold * baseline.hipToKneeLength;
+
+    if (aDepth && bDuration && cLegLift && dHipDescent) {
+      // ── Valid rep ────────────────────────────────────────────────────────
+      this.repCount += 1;
+      const formTag = FormChecker.getRepTag();
+      FormChecker.reset();
+      this.repList.push({
+        repNumber:   this.repCount,
+        timestampMs: endTimestampMs,
+        formTag,
+      });
+    } else {
+      // ── Invalid rep — determine what feedback to show ────────────────────
+      FormChecker.reset();
+
+      // Requirement 4.5: "Go a little lower" only when (d) is the ONLY failed
+      // criterion. Any other failure (leg lift, too fast, not deep enough)
+      // is discarded silently.
+      if (aDepth && bDuration && cLegLift && !dHipDescent) {
+        setCoach('Go a little lower.');
+      }
+    }
+  },
+
+  /**
+   * reset — resets all counters and state.
+   * Call when recalibrating or restarting the session.
+   */
+  reset() {
+    this.repCount = 0;
+    this.repList  = [];
+    this._state = {
+      phase:            'idle',
+      startTimestampMs: null,
+      minDepthRatio:    Infinity,
+      maxLegDivergence: 0,
+      maxHipY:          -Infinity,
+      kneesCavedIn:     false,
+    };
+    FormChecker.reset();
+  },
+};

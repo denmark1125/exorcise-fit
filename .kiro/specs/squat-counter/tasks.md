@@ -12,7 +12,7 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ## Tasks
 
-- [ ] 1. Project scaffolding and static assets
+- [x] 1. Project scaffolding and static assets
   - [x] 1.1 Create the project structure and entry point
     - Create `index.html` with a `<video>` element (muted, autoplay, playsinline), an overlay `<canvas>`, a `#status-bar` div (shows current phase name, rep count, and latest coach message in large text — readable from 2 m without opening DevTools), a `#coach-message` div, a `#rep-count` div, a `#rep-list` div, and a `#debug-panel` div.
     - Create `main.js` as the ES-module entry point that imports all components and starts the pipeline.
@@ -22,7 +22,7 @@ Tasks follow the component order defined in the design document. No visual styli
     - Download `pose_landmarker_lite.task` (float16) to `models/` or reference the CDN URL in `PoseLandmarkerLoader`; document the chosen approach in a comment.
     - _Requirements: 1.4, 1.7_
 
-  - [ ] 1.2 Wire `main.js` startup sequence
+  - [x] 1.2 Wire `main.js` startup sequence
     - In `main.js`, import all modules (stubs at this stage are fine) and define the top-level async `init()` function that will be called on `DOMContentLoaded`.
     - `init()` should: instantiate `Config`, `CameraManager`, `PoseLandmarkerLoader`, `EMASmoother`, `PhaseController`, and kick off the `requestAnimationFrame` loop.
     - Before `DisplayLayer` is implemented, `main.js` must write the initial phase (`"loading"`) and any init errors directly to `#status-bar` so the user can see phase and error state from the phone screen.
@@ -32,8 +32,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 2. CameraManager
-  - [ ] 2.1 Implement `CameraManager`
+- [x] 2. CameraManager
+  - [x] 2.1 Implement `CameraManager`
     - Create `camera-manager.js`.
     - `CameraManager.start()`: call `navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })`, attach the stream to the `<video>` element, call `video.play()`, set `state = "granted"`.
     - Handle the pending state before the user responds (`state = "pending"`) and the denied case (`state = "denied"`).
@@ -51,8 +51,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 3. PoseLandmarkerLoader
-  - [ ] 3.1 Implement `PoseLandmarkerLoader`
+- [x] 3. PoseLandmarkerLoader
+  - [x] 3.1 Implement `PoseLandmarkerLoader`
     - Create `pose-landmarker-loader.js`.
     - `PoseLandmarkerLoader.load()`: use `FilesetResolver` and `PoseLandmarker.createFromOptions()` with the exact configuration from the design (`modelAssetPath`, `delegate: "GPU"`, `runningMode: "VIDEO"`, `numPoses: 1`). Return a `Promise<PoseLandmarker>`.
     - `PoseLandmarkerLoader.onProgress(callback)`: accept a callback receiving a fraction (0–1); fire it at key milestones (at minimum: 0.0 at start, 1.0 when ready).
@@ -63,8 +63,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 4. EMASmoother
-  - [ ] 4.1 Implement `EMASmoother`
+- [x] 4. EMASmoother
+  - [x] 4.1 Implement `EMASmoother`
     - Create `ema-smoother.js`.
     - `EMASmoother` holds a `Map` from landmark index to `{ x, y, visibility }` for running EMA state.
     - `EMASmoother.smooth(rawLandmarks)`: for each landmark, apply `smoothed = alpha * raw + (1 − alpha) * prev`; initialise state from the first frame's raw values. Return a new array with updated `x`, `y`, `visibility`.
@@ -82,8 +82,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 5. PhaseController and VisibilityGuard
-  - [ ] 5.1 Implement `VisibilityGuard`
+- [x] 5. PhaseController and VisibilityGuard
+  - [x] 5.1 Implement `VisibilityGuard`
     - Create `visibility-guard.js`.
     - `VisibilityGuard.allVisible(landmarks, threshold)`: return `true` iff landmarks at indices 23, 24, 25, 26 all have `visibility ≥ threshold`. Default `threshold = Config.visibilityMin`.
     - _Requirements: 2.2, 3.5, 5.5_
@@ -92,7 +92,7 @@ Tasks follow the component order defined in the design document. No visual styli
     - Test boundary cases: all exactly at threshold (pass), one landmark exactly below threshold (fail), all well above threshold (pass).
     - _Requirements: 2.2, 5.5_
 
-  - [ ] 5.3 Implement `PhaseController`
+  - [x] 5.3 Implement `PhaseController`
     - Create `phase-controller.js`.
     - `PhaseController.currentPhase` starts as `"loading"`.
     - `PhaseController.onFrame(smoothedLandmarks)`: delegates to the handler for the current phase.
@@ -104,8 +104,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 6. PreCheckHandler
-  - [ ] 6.1 Implement `PreCheckHandler`
+- [x] 6. PreCheckHandler
+  - [x] 6.1 Implement `PreCheckHandler`
     - Create `pre-check-handler.js`.
     - On each frame, call `VisibilityGuard.allVisible()` on the smoothed landmarks.
     - If not all visible: reset `visibleSince` to `null`; pass coach message `"I can't see your knees — step back a little."` to `DisplayLayer`.
@@ -117,14 +117,14 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 7. CalibrationEngine
-  - [ ] 7.1 Implement the 5-second countdown
+- [x] 7. CalibrationEngine
+  - [x] 7.1 Implement the 5-second countdown
     - Create `calibration-engine.js`.
     - On entering calibration, record `calibrationStartMs`.
     - For each frame during the first 5 seconds, compute seconds remaining and pass it as a large-type coach message to `DisplayLayer` (e.g. `"Get ready… 5"`, `"Get ready… 4"`, etc.).
     - _Requirements: 3.1_
 
-  - [ ] 7.2 Implement the 2-second sampling and baseline computation
+  - [x] 7.2 Implement the 2-second sampling and baseline computation
     - After the 5-second countdown, start a 2-second sample window.
     - Each frame: collect EMA-smoothed landmarks; compute per-frame vertical hip-to-knee distance and knee-width ratio; push to running arrays; track visibility.
     - On sample completion: compute arithmetic means to produce `CalibrationBaseline` (`standingHipKneeDistance`, `standingKneeWidthRatio`, `standingHipY`, `hipToKneeLength`).
@@ -150,14 +150,14 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 8. Checkpoint — pipeline up to calibration
+- [x] 8. Checkpoint — pipeline up to calibration
   - Ensure the full pipeline runs without errors from page load through calibration. All unit and property tests up to this point must pass (`vitest --run`). Ask the user if any questions arise.
   - **LAN HTTPS test:** Run `npx vite --host` in the project root. Note the HTTPS address (e.g. `https://192.168.x.x:5173`). On the phone (same Wi-Fi), open that address in Safari or Chrome, tap **Advanced** (Safari) or **Advanced → Proceed** (Chrome) to accept the certificate warning, and step through the full Loading → Pre-Check → Calibration sequence on the phone screen.
 
 ---
 
-- [ ] 9. RepCounter
-  - [ ] 9.1 Implement the depth-ratio and state-machine logic
+- [x] 9. RepCounter
+  - [x] 9.1 Implement the depth-ratio and state-machine logic
     - Create `rep-counter.js`.
     - `RepCounter.onFrame(smoothedLandmarks, baseline, timestamp)`: compute `depthRatio = currentHipKneeDistance / baseline.standingHipKneeDistance`. Compute separate left and right depth ratios for the leg-lift guard.
     - Implement the state machine: `Idle → Descending → AtBottom → Ascending → Idle` per the design's state diagram.
@@ -166,7 +166,7 @@ Tasks follow the component order defined in the design document. No visual styli
     - On `Descending → Idle` transition (never reached `downThreshold`): discard silently; emit "Go a little lower" coach message.
     - _Requirements: 4.1, 4.2, 4.3_
 
-  - [ ] 9.2 Implement validity criteria and rep recording
+  - [x] 9.2 Implement validity criteria and rep recording
     - `_validateAndRecord()`: check criteria (a) depth, (b) duration, (c) leg-lift, (d) hip descent.
     - If all pass: increment `repCount`, append `RepResult` to `repList`, call `FormChecker.getRepTag()` for the form field, notify `DisplayLayer`.
     - If only (d) fails: additionally emit "Go a little lower" coach message.
@@ -180,14 +180,14 @@ Tasks follow the component order defined in the design document. No visual styli
     - **Validates: Requirements 4.3, 4.4, 4.5, 4.6**
     - _Requirements: 4.3, 4.4, 4.5, 4.6_
 
-  - [ ] 9.4 Write property test for `RepCounter` — Property 5: Leg-lift guard exclusion
+  - [x] 9.4 Write property test for `RepCounter` — Property 5: Leg-lift guard exclusion
     - **Property 5: Leg-lift guard exclusion** — any candidate rep with left/right divergence > `legLiftDivergence` at any point must not be counted, regardless of depth and duration.
     - Use `fast-check` with arbitrary rep sequences with generated left/right divergence values.
     - Tag: `// Feature: squat-counter, Property 5: Leg-lift guard exclusion`
     - **Validates: Requirements 4.4**
     - _Requirements: 4.4_
 
-  - [ ] 9.5 Write property test for `RepCounter` — Property 6: Hip-descent exclusion with message
+  - [x] 9.5 Write property test for `RepCounter` — Property 6: Hip-descent exclusion with message
     - **Property 6: Hip-descent exclusion with message** — any candidate rep where hip travel < `hipDescentThreshold × hipToKneeLength` must not be counted; exactly one "Go a little lower" message must be queued after the user returns to standing, never during descent.
     - Use `fast-check` with arbitrary rep sequences with generated hip travel values.
     - Tag: `// Feature: squat-counter, Property 6: Hip-descent exclusion with message`
@@ -198,8 +198,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 10. FormChecker
-  - [ ] 10.1 Implement `FormChecker`
+- [x] 10. FormChecker
+  - [x] 10.1 Implement `FormChecker`
     - Create `form-checker.js`.
     - `FormChecker.onFrame(smoothedLandmarks, baseline, repState)`: during the lowering phase of a candidate rep (`repState.phase === "descending"`), compute `kneeWidthRatio = currentKneeWidth / currentHipWidth`; if it drops below `Config.kneeWidthThreshold * baseline.standingKneeWidthRatio`, set an internal flag `_cavedIn = true` and emit "Knees out!" coach message.
     - `FormChecker.getRepTag()`: return `"Knees caved in"` if `_cavedIn`, else `"Good"`.

@@ -1,5 +1,14 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "9.4 Write property test for `RepCounter` — Property 5: Leg-lift guard exclusion": {
+      "status": "passed",
+      "lastRunTimestamp": 1794298637148
+    },
+    "9.5 Write property test for `RepCounter` — Property 6: Hip-descent exclusion with message": {
+      "status": "passed",
+      "lastRunTimestamp": 1794298640977
+    }
+  },
   "executionHistory": {
     "1.1 Create the project structure and entry point": [
       {
@@ -11,6 +20,229 @@
         "executionId": "f5f92bbc-aa66-4c00-8be0-ddd404eceed9",
         "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
         "timestamp": 1794295060163
+      }
+    ],
+    "1.2 Wire `main.js` startup sequence": [
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295256341
+      },
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295364675
+      }
+    ],
+    "1. Project scaffolding and static assets": [
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295364706
+      }
+    ],
+    "2.1 Implement `CameraManager`": [
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295368236
+      },
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295455818
+      }
+    ],
+    "2. CameraManager": [
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295455873
+      }
+    ],
+    "3.1 Implement `PoseLandmarkerLoader`": [
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794295459413
+      },
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296341119
+      }
+    ],
+    "3. PoseLandmarkerLoader": [
+      {
+        "executionId": "4b136d89-2d64-4241-a7ba-9083f774f886",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296341144
+      }
+    ],
+    "4.1 Implement `EMASmoother`": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296619887
+      },
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296713122
+      }
+    ],
+    "4. EMASmoother": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296713164
+      }
+    ],
+    "5.1 Implement `VisibilityGuard`": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296717140
+      },
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296804467
+      }
+    ],
+    "5.3 Implement `PhaseController`": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296720433
+      },
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296804785
+      }
+    ],
+    "5. PhaseController and VisibilityGuard": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296804805
+      }
+    ],
+    "6.1 Implement `PreCheckHandler`": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794296808105
+      },
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297182668
+      }
+    ],
+    "6. PreCheckHandler": [
+      {
+        "executionId": "0bb864e0-827b-42e5-8c75-7e60056c0b3b",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297182759
+      }
+    ],
+    "7.1 Implement the 5-second countdown": [
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297499186
+      },
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297633232
+      }
+    ],
+    "7.2 Implement the 2-second sampling and baseline computation": [
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297637189
+      },
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297640856
+      }
+    ],
+    "7. CalibrationEngine": [
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297640932
+      }
+    ],
+    "8. Checkpoint — pipeline up to calibration": [
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297644731
+      },
+      {
+        "executionId": "b8437c1b-bfd6-494d-9d63-55a484029e15",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794297675023
+      }
+    ],
+    "9.1 Implement the depth-ratio and state-machine logic": [
+      {
+        "executionId": "aa676932-172a-4831-a562-3e9119de956f",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794298371702
+      },
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979597914
+      }
+    ],
+    "9.2 Implement validity criteria and rep recording": [
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979598593
+      }
+    ],
+    "9.4 Write property test for `RepCounter` — Property 5: Leg-lift guard exclusion": [
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979599453
+      }
+    ],
+    "9.5 Write property test for `RepCounter` — Property 6: Hip-descent exclusion with message": [
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979600358
+      }
+    ],
+    "9. RepCounter": [
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979600390
+      }
+    ],
+    "10.1 Implement `FormChecker`": [
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979601030
+      }
+    ],
+    "10. FormChecker": [
+      {
+        "executionId": "d62c1090-c35d-426f-ac42-18af82de1a01",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794979601056
       }
     ]
   }

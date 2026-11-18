@@ -19,6 +19,9 @@ import { EMASmoother } from './ema-smoother.js';
 import { PhaseController } from './phase-controller.js';
 import { PreCheckHandler } from './pre-check-handler.js';
 import { CalibrationEngine } from './calibration-engine.js';
+import { RepCounter } from './rep-counter.js';
+import { FormChecker } from './form-checker.js';
+import { CountingHandler } from './counting-handler.js';
 import { setCoach, getCoach } from './status-bus.js';
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
@@ -38,7 +41,17 @@ let _lastStatusText = '';
 function renderStatus() {
   const phase = PhaseController.currentPhase;
   const coach = getCoach();
-  const text  = coach ? `${phase}\n${coach}` : phase;
+  let text;
+  if (phase === 'counting') {
+    // Temporary rep-result readout until DisplayLayer's rep list exists (task 12).
+    const recent = RepCounter.repList
+      .slice(-5)
+      .map((r) => `#${r.repNumber} ${r.formTag}`)
+      .join(', ');
+    text = `${phase} | reps: ${RepCounter.repCount}\n${recent}\n${coach}`;
+  } else {
+    text = coach ? `${phase}\n${coach}` : phase;
+  }
   if (text !== _lastStatusText) {
     statusBar.textContent = text;
     _lastStatusText = text;
@@ -140,6 +153,7 @@ async function init() {
   PhaseController.setHandlers({
     precheck:    PreCheckHandler,
     calibration: CalibrationEngine,
+    counting:    CountingHandler,
   });
 
   requestAnimationFrame(loop);
