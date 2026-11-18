@@ -264,6 +264,9 @@ const Config = {
 
   // Visibility
   visibilityMin: 0.5,
+
+  // Pause: a candidate rep is discarded after this long without visible landmarks
+  maxPauseMs: 1000,
 };
 ```
 
@@ -376,9 +379,9 @@ If only criterion (d) fails, also emit "Go a little lower" coach message.
 
 ### Property 8: Counting pauses and resumes with visibility
 
-*For any* sequence of frames during the Rep-Counting phase, if any required landmark (hips 23/24, knees 25/26) has a visibility score below 0.5, the rep count must not increment during those frames. When all four landmarks return to high-visibility, counting must resume from the state it was in when visibility was lost.
+*For any* sequence of frames during the Rep-Counting phase, if any required landmark (hips 23/24, knees 25/26) has a visibility score below 0.5, the rep count must not increment during those frames. When all four landmarks return to high-visibility within `maxPauseMs`, counting must resume from the state it was in when visibility was lost. If the gap exceeds `maxPauseMs` while a candidate rep is in progress, that candidate is discarded, and no new candidate starts until the depth ratio is back above `upThreshold`.
 
-**Validates: Requirements 5.5, 5.6**
+**Validates: Requirements 5.5, 5.6, 5.7, 5.8**
 
 ### Property 9: Privacy invariant
 

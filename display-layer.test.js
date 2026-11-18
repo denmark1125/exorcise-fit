@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapLandmarkToCanvas, composeStatusText, visibilityForPhase, coachFontSize } from './display-layer.js';
+import { mapLandmarkToCanvas, composeStatusText, visibilityForPhase } from './display-layer.js';
 
 describe('mapLandmarkToCanvas (object-fit: cover)', () => {
   it('maps the video centre to the canvas centre', () => {
@@ -47,23 +47,27 @@ describe('composeStatusText', () => {
 });
 
 describe('visibilityForPhase', () => {
+  const none = { repCount: false, repList: false, debugPanel: false, statusBar: false };
   it('loading: only the progress bar', () => {
-    expect(visibilityForPhase('loading')).toEqual({ repCount: false, repList: false, debugPanel: false, progress: true });
+    expect(visibilityForPhase('loading')).toEqual({ ...none, progress: true });
   });
   it('precheck and calibration: coach message only', () => {
     for (const p of ['precheck', 'calibration']) {
-      expect(visibilityForPhase(p)).toEqual({ repCount: false, repList: false, debugPanel: false, progress: false });
+      expect(visibilityForPhase(p)).toEqual({ ...none, progress: false });
     }
   });
-  it('counting: rep count and list, no progress', () => {
-    expect(visibilityForPhase('counting')).toEqual({ repCount: true, repList: true, debugPanel: true, progress: false });
+  it('counting: rep count and list, no progress, status bar hidden', () => {
+    expect(visibilityForPhase('counting')).toEqual({ repCount: true, repList: true, debugPanel: true, progress: false, statusBar: false });
   });
 });
-
-describe('coachFontSize', () => {
-  it('shrinks for long messages', () => {
-    expect(coachFontSize('Loading… won\'t be long.')).toBe('8vh');
-    expect(coachFontSize('x'.repeat(50))).toBe('5vh');
-    expect(coachFontSize('x'.repeat(100))).toBe('3.5vh');
+describe('status bar visibility', () => {
+  it('hidden outside counting even if the details flag is true', () => {
+    for (const p of ['loading', 'precheck', 'calibration']) {
+      expect(visibilityForPhase(p, { debugDetailsOpen: true }).statusBar).toBe(false);
+    }
+  });
+  it('counting: hidden with details closed, shown with details open', () => {
+    expect(visibilityForPhase('counting', { debugDetailsOpen: false }).statusBar).toBe(false);
+    expect(visibilityForPhase('counting', { debugDetailsOpen: true }).statusBar).toBe(true);
   });
 });

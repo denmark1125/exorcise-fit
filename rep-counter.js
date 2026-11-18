@@ -63,6 +63,31 @@ export const RepCounter = {
   },
 
   /**
+   * After abortCandidate(), no new candidate may start until the user has been
+   * seen standing (depthRatio > upThreshold) again.
+   * @type {boolean}
+   */
+  _needsStanding: false,
+
+  /**
+   * abortCandidate — voids the rep in progress (if any) without counting it,
+   * without a coach message. Requires the user to be seen standing before the
+   * next candidate can start.
+   */
+  abortCandidate() {
+    const s = this._state;
+    if (s.phase === 'idle') return;
+    s.phase            = 'idle';
+    s.startTimestampMs = null;
+    s.minDepthRatio    = Infinity;
+    s.maxLegDivergence = 0;
+    s.maxHipY          = -Infinity;
+    s.kneesCavedIn     = false;
+    this._needsStanding = true;
+    FormChecker.reset();
+  },
+
+  /**
    * onFrame — main entry point, called every frame during the counting phase.
    *
    * @param {Array}  smoothedLandmarks - EMA-smoothed NormalizedLandmark array (length >= 27)
@@ -99,6 +124,10 @@ export const RepCounter = {
     switch (s.phase) {
 
       case 'idle': {
+        if (this._needsStanding) {
+          if (depthRatio > Config.upThreshold) this._needsStanding = false;
+          break;
+        }
         if (depthRatio < Config.upThreshold) {
           // Transition: Idle → Descending
           s.phase            = 'descending';
@@ -216,6 +245,7 @@ export const RepCounter = {
     this.repCount = 0;
     this.repList  = [];
     this.lastMetrics = null;
+    this._needsStanding = false;
     this._state = {
       phase:            'idle',
       startTimestampMs: null,

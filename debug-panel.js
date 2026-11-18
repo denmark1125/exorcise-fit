@@ -23,6 +23,7 @@ export const THRESHOLD_SPECS = [
   { key: 'hipDescentThreshold', min: 0,    max: 1,    step: 0.01 },
   { key: 'kneeWidthThreshold',  min: 0.3,  max: 1.2,  step: 0.01 },
   { key: 'visibilityMin',       min: 0,    max: 1,    step: 0.05 },
+  { key: 'maxPauseMs',          min: 0,    max: 5000, step: 100 },
 ];
 
 export const PAUSED_TEXT = 'paused (landmarks not visible)';
@@ -69,6 +70,7 @@ export function composeLiveLines(landmarks, metrics, paused, fps) {
 
 let built = false;
 const liveEls = {};      // key -> span
+let detailsOpen = false; // mirrors the threshold <details> open state
 const lastText = {};     // key -> last written text
 
 function makeLine(root, key) {
@@ -88,6 +90,7 @@ function build(root) {
   root.appendChild(live);
 
   const details = document.createElement('details');
+  details.addEventListener('toggle', () => { detailsOpen = details.open; });
   const summary = document.createElement('summary');
   summary.textContent = 'Thresholds';
   details.appendChild(summary);
@@ -135,4 +138,9 @@ export function render(state) {
   }
 }
 
-export const DebugPanel = { render };
+/** True while the threshold <details> is open (read by DisplayLayer). */
+export function isDetailsOpen() {
+  return detailsOpen;
+}
+
+export const DebugPanel = { render, isDetailsOpen };

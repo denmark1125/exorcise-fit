@@ -38,3 +38,8 @@ The goal is an honest record, including the mistakes.
 - **Hooks added:** Three agent hooks in `.kiro/hooks/`. One runs `npm test` when counting logic is saved. One checks UI text against `product.md` (no Mazu, no medical wording, no blaming the user). One checks that no `.js` file can send camera or landmark data off the device.
 
 <!-- Add new batch entries below this line, newest last. -->
+
+### 2026-11-18 — Pause rule, fixed 8vh coach text, hidden status bar
+- **Done:** A rep in progress is now discarded if the hips or knees are hidden for more than 1 s (`maxPauseMs`, editable in the debug panel), and the next rep starts only once the user is standing again. Coach text is fixed at 8vh and wraps instead of shrinking. The status bar is hidden unless the debug panel's threshold controls are open. The requirements, design and task list were updated to match the code.
+- **Where Kiro helped:** The pause loophole was raised by the task agent itself: the spec said "resume, no reset", so it reported the conflict instead of changing behaviour, and the owner decided. Mutation checks again showed that the new tests fail when the abort or the "stand up first" gate is removed.
+- **Where we got stuck:** At a fixed 8vh, a 390-px-wide phone fits only about 9 characters per line. Three long loading and calibration messages need more height than the screen has. This needs an owner decision (shorter wording or a different rule for near-phone messages).

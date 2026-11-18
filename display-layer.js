@@ -14,25 +14,19 @@ import { DebugPanel } from './debug-panel.js';
 /**
  * Which phase-dependent elements are visible. The coach message is always
  * visible. `progress` is only true while loading (render() additionally hides
- * the bar when there is no active load progress).
+ * the bar when there is no active load progress). `statusBar` (developer view)
+ * is shown only in the counting phase while the debug panel's threshold
+ * <details> is open.
  */
-export function visibilityForPhase(phase) {
+export function visibilityForPhase(phase, { debugDetailsOpen = false } = {}) {
   return {
     repCount: phase === 'counting',
     repList: phase === 'counting',
     debugPanel: phase === 'counting',
     progress: phase === 'loading',
+    statusBar: phase === 'counting' && debugDetailsOpen === true,
   };
 }
-
-/** Coach font size by message length, so long messages fit above the rep list. */
-export function coachFontSize(text) {
-  const n = (text ?? '').length;
-  if (n <= 30) return '8vh';
-  if (n <= 60) return '5vh';
-  return '3.5vh';
-}
-
 /** Landmark indices drawn on the overlay, with one colour each. */
 export const LANDMARK_COLORS = {
   23: '#ff4d4d', // left hip
@@ -73,7 +67,7 @@ export function composeStatusText(phase, repCount, repList, coach) {
 let els = null;
 const last = {
   status: null, rep: null, coach: null, listLen: -1, cw: 0, ch: 0,
-  showRep: null, showList: null, showDebug: null, showProgress: null, progress: null, coachSize: null,
+  showRep: null, showList: null, showDebug: null, showProgress: null, showStatus: null, statusClass: null, progress: null,
 };
 
 function getEls() {
@@ -177,14 +171,14 @@ export function render(state) {
     composeStatusText(state.phase, state.repCount, repList, state.coachMessage));
   setText(e.rep, 'rep', String(state.repCount));
   setText(e.coach, 'coach', state.coachMessage);
-  if (e.coach) {
-    const size = coachFontSize(state.coachMessage);
-    if (last.coachSize !== size) {
-      e.coach.style.fontSize = size;
-      last.coachSize = size;
-    }
+  const vis = visibilityForPhase(state.phase, {
+    debugDetailsOpen: DebugPanel.isDetailsOpen(),
+  });
+  setDisplay(e.status, 'showStatus', vis.statusBar);
+  if (last.statusClass !== vis.statusBar) {
+    document.body.classList.toggle('status-visible', vis.statusBar);
+    last.statusClass = vis.statusBar;
   }
-  const vis = visibilityForPhase(state.phase);
   setDisplay(e.rep, 'showRep', vis.repCount);
   setDisplay(e.list, 'showList', vis.repList);
   setDisplay(e.debug, 'showDebug', vis.debugPanel);

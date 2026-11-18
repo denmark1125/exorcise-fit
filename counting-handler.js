@@ -15,10 +15,17 @@ import { RepCounter } from './rep-counter.js';
 import { FormChecker } from './form-checker.js';
 import { PhaseController } from './phase-controller.js';
 import { setCoach } from './status-bus.js';
+import { Config } from './config.js';
 
 export const CountingHandler = {
   /** @type {boolean} True while counting is paused due to low-visibility landmarks. */
   _paused: false,
+
+  /** @type {number} performance.now() when the current pause began. */
+  _pauseStartMs: 0,
+
+  /** @type {boolean} True once the current pause has already voided a rep. */
+  _aborted: false,
 
   /**
    * onFrame — called every frame during the counting phase.
@@ -33,13 +40,25 @@ export const CountingHandler = {
     if (!VisibilityGuard.allVisible(smoothedLandmarks)) {
       if (!this._paused) {
         this._paused = true;
+        this._pauseStartMs = timestamp;
+        this._aborted = false;
         setCoach("I can't see your knees — step back a little.");
+      }
+      // Hidden for more than maxPauseMs with a rep in progress: void that rep (once).
+      if (!this._aborted && timestamp - this._pauseStartMs > Config.maxPauseMs) {
+        this._aborted = true;
+        RepCounter.abortCandidate();
       }
       return;
     }
 
     // Landmarks visible — resume if we were paused.
     if (this._paused) {
+      // Frames may have stalled during the gap; check the total gap on resume too.
+      if (!this._aborted && timestamp - this._pauseStartMs > Config.maxPauseMs) {
+        this._aborted = true;
+        RepCounter.abortCandidate();
+      }
       this._paused = false;
       setCoach('');
     }
@@ -53,6 +72,8 @@ export const CountingHandler = {
    */
   reset() {
     this._paused = false;
+    this._pauseStartMs = 0;
+    this._aborted = false;
     RepCounter.reset();
     FormChecker.reset();
   },

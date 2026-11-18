@@ -264,7 +264,8 @@ Tasks follow the component order defined in the design document. No visual styli
     - In `PhaseController`'s counting-phase handler: call `VisibilityGuard.allVisible()` on every frame.
     - If not all visible: set a `_paused` flag; pass "I can't see your knees — step back a little." to `DisplayLayer`; do NOT call `RepCounter.onFrame()` or `FormChecker.onFrame()` while paused.
     - When all landmarks return to high-visibility: clear `_paused`; resume calling `RepCounter.onFrame()` and `FormChecker.onFrame()` from the current state (no reset).
-    - _Requirements: 5.5, 5.6_
+    - Owner decision (2026-11): if not visible for more than `Config.maxPauseMs` (1000 ms) while a rep is in progress, call `RepCounter.abortCandidate()`; the next rep starts only after the user is standing again.
+    - _Requirements: 5.5, 5.6, 5.7, 5.8_
 
   - [ ]* 14.2 Write property test for visibility pause/resume — Property 8
     - **Property 8: Counting pauses and resumes with visibility** — for any frame sequence, if any required landmark is below threshold, rep count must not increment during those frames; when landmarks return, counting resumes from prior state.

@@ -58,13 +58,14 @@
       text-align: center;
       z-index: 20;
       white-space: pre-wrap;
+      display: none; /* shown by DisplayLayer only while the debug thresholds are open */
     }
 
     /* Rep count — large enough to read from 2 m */
     #rep-count {
       position: absolute;
-      /* Below the status bar, above the coach message; debug panel is at the bottom-right */
-      top: 22vh;
+      /* 3vh–18vh normally; moves below the status bar (about 15vh tall) when shown */
+      top: 3vh;
       left: 50%;
       transform: translateX(-50%);
       line-height: 1;
@@ -76,17 +77,18 @@
       pointer-events: none;
     }
 
+    body.status-visible #rep-count { top: 16vh; } /* 16vh–31vh */
+    body.status-visible #coach-message { top: 32vh; }
     /* Coach message — readable from 2 m */
     #coach-message {
       position: absolute;
-      /* Bottom-anchored; font size is set by DisplayLayer by message length.
-         max-height keeps it clear of #rep-count (22–37vh) above it. */
-      bottom: 22vh;
+      /* Fixed 8vh; long text wraps and grows downward from just below #rep-count
+         (3vh + 15vh = 18vh). Never clipped. */
+      top: 19vh;
       left: 0;
       right: 0;
-      max-height: 40vh;
-      overflow: hidden;
       line-height: 1.15;
+      overflow-wrap: anywhere;
       font-size: 8vh;
       font-weight: 700;
       text-align: center;

@@ -120,3 +120,78 @@ describe('CountingHandler visibility pause', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe('CountingHandler long-gap void (maxPauseMs)', () => {
+  const toBottom = () => FRAMES.slice(0, 3).forEach((f) => feedFrame(f)); // ends at bottom, t=1500
+  const squatAt = (t0) => FRAMES.forEach((f) => feedFrame({ ...f, t: f.t - 1000 + t0 }));
+
+  it('short gap (500 ms) mid-squat: rep still counted once', () => {
+    toBottom();
+    feedFrame({ t: 1700, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 2200, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 2300, hipY: 0.45, ratio: 0.75 });
+    feedFrame({ t: 2400, hipY: 0.4, ratio: 1.0 });
+    expect(RepCounter.repCount).toBe(1);
+  });
+
+  it('boundary: a gap of exactly maxPauseMs is not an abort', () => {
+    toBottom();
+    feedFrame({ t: 1700, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 2700, hipY: 0.45, ratio: 0.75 }, 0.1);   // exactly 1000 ms
+    expect(RepCounter._state.phase).toBe('atBottom');
+    feedFrame({ t: 2700, hipY: 0.45, ratio: 0.75 });        // resume at exactly 1000 ms
+    feedFrame({ t: 2800, hipY: 0.4, ratio: 1.0 });
+    expect(RepCounter.repCount).toBe(1);
+  });
+
+  it('long gap (1500 ms) mid-squat, then the rest of the squat: not counted', () => {
+    toBottom();
+    feedFrame({ t: 1700, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 3200, hipY: 0.45, ratio: 0.75 }, 0.1);
+    expect(RepCounter._state.phase).toBe('idle');
+    expect(getCoach()).toBe(PAUSE_MSG);
+    feedFrame({ t: 3300, hipY: 0.45, ratio: 0.75 });
+    feedFrame({ t: 3400, hipY: 0.4, ratio: 1.0 });
+    expect(RepCounter.repCount).toBe(0);
+    expect(RepCounter.repList).toHaveLength(0);
+  });
+
+  it('long gap where the first visible frame arrives after the gap (no hidden frame in between): not counted', () => {
+    toBottom();
+    feedFrame({ t: 1700, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 3300, hipY: 0.45, ratio: 0.75 });
+    feedFrame({ t: 3400, hipY: 0.4, ratio: 1.0 });
+    expect(RepCounter.repCount).toBe(0);
+  });
+
+  it('long gap, user returns crouched at the bottom and stands up: not counted (half-rep safety)', () => {
+    toBottom();
+    feedFrame({ t: 1700, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 3200, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 3300, hipY: 0.5, ratio: 0.5 });
+    feedFrame({ t: 3600, hipY: 0.5, ratio: 0.5 });
+    feedFrame({ t: 3900, hipY: 0.45, ratio: 0.75 });
+    feedFrame({ t: 4200, hipY: 0.4, ratio: 1.0 });
+    expect(RepCounter.repCount).toBe(0);
+  });
+
+  it('after a long-gap abort, a full squat from standing counts exactly once', () => {
+    toBottom();
+    feedFrame({ t: 1700, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 3200, hipY: 0.45, ratio: 0.75 }, 0.1);
+    feedFrame({ t: 3300, hipY: 0.4, ratio: 1.0 });   // seen standing
+    squatAt(3400);
+    expect(RepCounter.repCount).toBe(1);
+  });
+
+  it('long gap while standing idle: nothing breaks, next squat counts', () => {
+    feedFrame({ t: 1000, hipY: 0.4, ratio: 1.0 });
+    feedFrame({ t: 1100, hipY: 0.4, ratio: 1.0 }, 0.1);
+    feedFrame({ t: 2600, hipY: 0.4, ratio: 1.0 }, 0.1);
+    expect(RepCounter._state.phase).toBe('idle');
+    expect(RepCounter.repCount).toBe(0);
+    feedFrame({ t: 2700, hipY: 0.4, ratio: 1.0 });
+    squatAt(2800);
+    expect(RepCounter.repCount).toBe(1);
+  });
+});

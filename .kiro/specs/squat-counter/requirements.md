@@ -76,7 +76,7 @@ Build Order Step 1: a single-player squat counter running entirely in a phone br
 4. WHEN the 2-second sample completes, THE System SHALL record the Calibration baseline: (a) the mean vertical hip-to-knee distance and (b) the mean knee-width ratio relative to hip width, computed from the EMA-smoothed landmarks.
 5. IF any required landmark has a visibility score below 0.5 for more than half the sampling window, THEN THE System SHALL restart Pre-Check and display the Coach Message: "Couldn't get a clear reading — step back a little and we'll try again."
 6. WHEN Calibration succeeds, THE System SHALL automatically enter the Rep-Counting phase.
-7. THE System SHALL make all detection thresholds (Down threshold 0.60, Up threshold 0.88, Knees-caving-in threshold 0.95, EMA alpha 0.35, minimum rep duration 0.6 s, landmark visibility minimum 0.5, leg-lift divergence limit 0.15, hip-descent threshold 0.25) configurable via the Debug panel without a page reload.
+7. THE System SHALL make all detection thresholds (Down threshold 0.60, Up threshold 0.88, Knees-caving-in threshold 0.95, EMA alpha 0.35, minimum rep duration 0.6 s, landmark visibility minimum 0.5, leg-lift divergence limit 0.15, hip-descent threshold 0.25, maximum pause during a rep 1000 ms) configurable via the Debug panel without a page reload.
 
 ---
 
@@ -111,6 +111,8 @@ Build Order Step 1: a single-player squat counter running entirely in a phone br
 4. WHEN a valid rep completes with one or more Knees-caving-in events, THE System SHALL record the Rep Result form tag as "Knees caved in."
 5. WHILE all four required landmarks are not high-visibility during the Rep-Counting phase, THE System SHALL pause counting and display the Coach Message: "I can't see your knees — step back a little."
 6. WHEN all four required landmarks return to high-visibility, THE System SHALL resume counting automatically.
+7. IF the required landmarks are not high-visibility for more than the maximum pause (default 1000 ms) while a candidate rep is in progress, THEN THE System SHALL discard that candidate rep without counting it and without a Coach Message.
+8. WHEN a candidate rep has been discarded under criterion 7, THE System SHALL NOT start a new candidate rep until the depth ratio has risen above the Up threshold (the user is standing again).
 
 ---
 
@@ -121,10 +123,11 @@ Build Order Step 1: a single-player squat counter running entirely in a phone br
 #### Acceptance Criteria
 
 1. THE System SHALL display the current rep count in text large enough to be legible from 2 m (minimum 15% of viewport height).
-2. THE System SHALL display the current Coach Message in text large enough to be legible from 2 m (minimum 8% of viewport height).
+2. THE System SHALL display the current Coach Message at a fixed size of 8% of viewport height; long messages SHALL wrap onto more lines and SHALL NOT be shrunk.
 3. THE System SHALL display a scrollable list of Rep Results, each showing rep number and form tag.
 4. THE System SHALL display a Debug panel showing: live depth ratio, live knee-width ratio, EMA-smoothed landmark coordinates for landmarks 23–26, current FPS, and all configurable thresholds with their current values.
 5. THE System SHALL keep the Debug panel visible at all times during the Rep-Counting phase without obscuring the rep count or Coach Message.
+6. THE System SHALL hide the status bar (phase, rep count and latest message, which repeat on-screen information) except while the Debug panel's threshold controls are expanded; WHILE the status bar is shown, it SHALL NOT cover the rep count or Coach Message.
 
 ---
 
