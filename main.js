@@ -1,17 +1,14 @@
 /**
  * main.js — ES-module entry point for the ExorciseFit Squat Counter.
  *
- * Pipeline overview (Loading → Pre-Check → Calibration → Rep-Counting):
- *   1. DOMContentLoaded: write initial phase to #status-bar immediately.
- *   2. init(): instantiate all components and start the requestAnimationFrame loop.
+ * Pipeline: Loading → Pre-Check → Calibration → Rep-Counting.
  *
- * Status-bar rendering rule:
- *   ONLY this file writes to #status-bar, once per rAF frame, by combining:
- *     PhaseController.currentPhase  (phase name)
- *     getCoach()                    (latest coach message, set by handlers via setCoach())
- *   Handlers must NEVER write to #status-bar directly — they call setCoach() only.
+ * Rendering rule:
+ *   DisplayLayer.render(state) is the ONLY code that writes #status-bar,
+ *   #rep-count, #coach-message, #rep-list and #debug-panel. main.js builds the
+ *   state with buildState() and calls render once per rAF frame (and for the
+ *   pre-loop status messages). Handlers only call setCoach().
  */
-
 import { Config } from './config.js';
 import { PoseLandmarkerLoader } from './pose-landmarker-loader.js';
 import { CameraManager } from './camera-manager.js';
@@ -20,42 +17,59 @@ import { PhaseController } from './phase-controller.js';
 import { PreCheckHandler } from './pre-check-handler.js';
 import { CalibrationEngine } from './calibration-engine.js';
 import { RepCounter } from './rep-counter.js';
-import { FormChecker } from './form-checker.js';
 import { CountingHandler } from './counting-handler.js';
 import { setCoach, getCoach } from './status-bus.js';
+import { DisplayLayer } from './display-layer.js';
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
+const video = document.getElementById('video');
 
-const video     = document.getElementById('video');
-const statusBar = document.getElementById('status-bar');
+// ─── Render state ─────────────────────────────────────────────────────────────
+/** Latest smoothed landmarks; [] when no pose. Redrawn on the overlay every frame. */
+let lastLandmarks = [];
+/** Model download fraction 0..1 while loading; null when no load is in progress. */
+let loadProgress = null;
+/** Smoothed frames-per-second between processed frames, refreshed ~every 500 ms. */
+let fps = 0;
+let _fpsRaw = 0;
+let _lastInferTime = null;
+let _lastFpsUpdate = 0;
 
-// ─── Status-bar renderer (single writer) ──────────────────────────────────────
-
-/** Last rendered string — used to skip redundant DOM writes. */
-let _lastStatusText = '';
-
-/**
- * renderStatus — compose phase + coach message and write to #status-bar.
- * Called once per rAF frame. Only touches the DOM when the text changes.
- */
-function renderStatus() {
-  const phase = PhaseController.currentPhase;
-  const coach = getCoach();
-  let text;
-  if (phase === 'counting') {
-    // Temporary rep-result readout until DisplayLayer's rep list exists (task 12).
-    const recent = RepCounter.repList
-      .slice(-5)
-      .map((r) => `#${r.repNumber} ${r.formTag}`)
-      .join(', ');
-    text = `${phase} | reps: ${RepCounter.repCount}\n${recent}\n${coach}`;
-  } else {
-    text = coach ? `${phase}\n${coach}` : phase;
+function updateFps(now) {
+  if (_lastInferTime !== null) {
+    const dt = now - _lastInferTime;
+    if (dt > 0) {
+      const inst = 1000 / dt;
+      _fpsRaw = _fpsRaw === 0 ? inst : _fpsRaw * 0.9 + inst * 0.1;
+    }
   }
-  if (text !== _lastStatusText) {
-    statusBar.textContent = text;
-    _lastStatusText = text;
+  _lastInferTime = now;
+  if (now - _lastFpsUpdate >= 500) {
+    fps = _fpsRaw;
+    _lastFpsUpdate = now;
   }
+}
+
+/** Coach text shown on screen. While the model downloads it is fixed (Req 1.5). */
+function coachText() {
+  if (loadProgress !== null && loadProgress < 1) return "Loading… won't be long.";
+  return getCoach();
+}
+
+function buildState() {
+  return {
+    phase: PhaseController.currentPhase,
+    repCount: RepCounter.repCount,
+    coachMessage: coachText(),
+    repList: RepCounter.repList,
+    landmarks: lastLandmarks,
+    loadProgress,
+    debugValues: {
+      metrics: RepCounter.lastMetrics,
+      paused: CountingHandler._paused,
+      fps,
+    },
+  };
 }
 
 // ─── requestAnimationFrame loop ───────────────────────────────────────────────
@@ -69,8 +83,7 @@ let lastVideoTime = -1;
 function loop() {
   requestAnimationFrame(loop);
 
-  // Render phase + coach message — single DOM write point for #status-bar.
-  renderStatus();
+  DisplayLayer.render(buildState());
 
   // Skip inference until model and camera are both ready.
   if (!poseLandmarker || !video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
@@ -90,6 +103,8 @@ function loop() {
 
   // 3. EMA smoothing.
   const smoothedLandmarks = EMASmoother.smooth(rawLandmarks);
+  lastLandmarks = smoothedLandmarks;
+  updateFps(performance.now());
 
   // 4. Route to active phase handler.
   PhaseController.onFrame(smoothedLandmarks);
@@ -99,12 +114,12 @@ function loop() {
 
 document.addEventListener('DOMContentLoaded', () => {
   setCoach('Starting up…');
-  renderStatus();
+  DisplayLayer.render(buildState());
 
   init().catch((err) => {
     console.error('[main] Uncaught init error:', err);
     setCoach(String(err));
-    renderStatus();
+    DisplayLayer.render(buildState());
   });
 });
 
@@ -115,25 +130,27 @@ async function init() {
 
   // ── PoseLandmarker ────────────────────────────────────────────────────────
   PoseLandmarkerLoader.onProgress((fraction) => {
-    setCoach(`Loading… ${Math.round(fraction * 100)}%`);
-    renderStatus();
+    loadProgress = fraction;
+    DisplayLayer.render(buildState());
   });
 
   try {
     poseLandmarker = await PoseLandmarkerLoader.load();
+    loadProgress = null;
     console.info('[main] PoseLandmarker ready');
     setCoach('Model ready — camera next');
-    renderStatus();
+    DisplayLayer.render(buildState());
   } catch (err) {
+    loadProgress = null;
     console.error('[main] PoseLandmarkerLoader error:', err);
     setCoach("Couldn't load the pose model. Check your connection and reload.");
-    renderStatus();
+    DisplayLayer.render(buildState());
     return;
   }
 
   // ── CameraManager ─────────────────────────────────────────────────────────
   setCoach('Tap Allow so the camera can see you.');
-  renderStatus();
+  DisplayLayer.render(buildState());
 
   try {
     await CameraManager.start();
@@ -145,7 +162,7 @@ async function init() {
       setCoach(`Camera error: ${err.message}`);
     }
     console.error('[main] CameraManager error:', err);
-    renderStatus();
+    DisplayLayer.render(buildState());
     return;
   }
 

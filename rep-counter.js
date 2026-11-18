@@ -49,6 +49,9 @@ export const RepCounter = {
   /** @type {RepResult[]} */
   repList: [],
 
+  /** @type {{depthRatio:number, kneeWidthRatio:number|null, leftDepthRatio:number, rightDepthRatio:number}|null} */
+  lastMetrics: null,
+
   /** @type {RepState} */
   _state: {
     phase:            'idle',
@@ -80,6 +83,15 @@ export const RepCounter = {
     const leftDepthRatio  = (lm[25].y - lm[23].y) / baseline.standingHipKneeDistance;
     const rightDepthRatio = (lm[26].y - lm[24].y) / baseline.standingHipKneeDistance;
     const legDivergence   = Math.abs(leftDepthRatio - rightDepthRatio);
+
+    // Expose per-frame metrics for the debug panel (read-only; no logic depends on it).
+    const hipWidth = Math.abs(lm[23].x - lm[24].x);
+    this.lastMetrics = {
+      depthRatio,
+      kneeWidthRatio: hipWidth > 0 ? Math.abs(lm[25].x - lm[26].x) / hipWidth : null,
+      leftDepthRatio,
+      rightDepthRatio,
+    };
 
     const s = this._state;
 
@@ -203,6 +215,7 @@ export const RepCounter = {
   reset() {
     this.repCount = 0;
     this.repList  = [];
+    this.lastMetrics = null;
     this._state = {
       phase:            'idle',
       startTimestampMs: null,

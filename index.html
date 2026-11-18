@@ -63,9 +63,11 @@
     /* Rep count — large enough to read from 2 m */
     #rep-count {
       position: absolute;
-      top: 50%;
+      /* Below the status bar, above the coach message; debug panel is at the bottom-right */
+      top: 22vh;
       left: 50%;
-      transform: translate(-50%, -50%);
+      transform: translateX(-50%);
+      line-height: 1;
       font-size: 15vh;
       font-weight: 900;
       text-shadow: 0 0 8px rgba(0,0,0,0.9);
@@ -77,9 +79,14 @@
     /* Coach message — readable from 2 m */
     #coach-message {
       position: absolute;
+      /* Bottom-anchored; font size is set by DisplayLayer by message length.
+         max-height keeps it clear of #rep-count (22–37vh) above it. */
       bottom: 22vh;
       left: 0;
       right: 0;
+      max-height: 40vh;
+      overflow: hidden;
+      line-height: 1.15;
       font-size: 8vh;
       font-weight: 700;
       text-align: center;
@@ -87,6 +94,27 @@
       padding: 0 4vw;
       z-index: 10;
       pointer-events: none;
+    }
+
+    /* Model load progress bar (loading phase only) */
+    #load-progress {
+      position: absolute;
+      bottom: 10vh;
+      left: 10vw;
+      width: 80vw;
+      height: 2vh;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 1vh;
+      overflow: hidden;
+      z-index: 10;
+      display: none; /* DisplayLayer shows it while loading */
+    }
+
+    #load-progress-bar {
+      width: 0%;
+      height: 100%;
+      background: #3ddc84;
+      transition: width 0.3s ease;
     }
 
     /* Scrollable rep history list */
@@ -105,13 +133,14 @@
       display: none; /* shown only during counting phase */
     }
 
-    /* Debug panel — bottom-right, semi-transparent, small font */
+    /* Debug panel — bottom-right, beside #rep-list, below #coach-message (bottom 22vh+).
+       border-box: occupies 54vw–99vw horizontally, 80vh–98vh vertically. */
     #debug-panel {
       position: absolute;
       bottom: 2vh;
-      right: 2vw;
-      width: 42vw;
-      max-height: 40vh;
+      right: 1vw;
+      width: 45vw;
+      max-height: 18vh;
       overflow-y: auto;
       font-size: 1.6vh;
       background: rgba(0, 0, 0, 0.6);
@@ -119,7 +148,11 @@
       padding: 1vh 1.5vw;
       z-index: 10;
       display: none; /* shown only during counting phase */
-      line-height: 1.6;
+      line-height: 1.4;
+    }
+
+    #debug-panel summary {
+      cursor: pointer;
     }
 
     #debug-panel label {
@@ -154,6 +187,9 @@
 
   <!-- Coach message in large text (shown during pre-check, calibration, counting) -->
   <div id="coach-message"></div>
+
+  <!-- Model load progress (loading phase) -->
+  <div id="load-progress"><div id="load-progress-bar"></div></div>
 
   <!-- Scrollable rep history (shown during counting phase) -->
   <div id="rep-list"></div>

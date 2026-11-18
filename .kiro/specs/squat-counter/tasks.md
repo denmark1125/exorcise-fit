@@ -223,8 +223,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 12. DisplayLayer
-  - [ ] 12.1 Implement the `DisplayLayer` render function
+- [x] 12. DisplayLayer
+  - [x] 12.1 Implement the `DisplayLayer` render function
     - Create `display-layer.js`.
     - Export a single `render(state)` function called once per rAF frame.
     - `state` shape: `{ phase, repCount, coachMessage, repList, debugValues }`.
@@ -235,7 +235,7 @@ Tasks follow the component order defined in the design document. No visual styli
     - Resize and position the overlay `<canvas>` to match the `<video>` element on each frame; draw dots for landmarks 23–26 (use a different colour per landmark for clarity).
     - _Requirements: 6.1, 6.2, 6.3, 2.5_
 
-  - [ ] 12.2 Implement phase-specific UI states
+  - [x] 12.2 Implement phase-specific UI states
     - During `"loading"`: show loading progress bar mapped from `PoseLandmarkerLoader.onProgress` fraction; show "Loading… won't be long." coach message.
     - During `"precheck"` and `"calibration"`: hide `#rep-count` and `#rep-list`; show coach message only.
     - During `"counting"`: show all UI elements.
@@ -246,8 +246,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 13. DebugPanel
-  - [ ] 13.1 Implement `DebugPanel`
+- [x] 13. DebugPanel
+  - [x] 13.1 Implement `DebugPanel`
     - Create `debug-panel.js`.
     - Render live values into `#debug-panel`: depth ratio, knee-width ratio, EMA-smoothed `x`/`y` for landmarks 23–26, FPS (computed as `1000 / frameDeltaMs`).
     - For each configurable threshold in `Config`, render a labelled `<input type="range">` or `<input type="number">` that writes back to `Config` on `input` event immediately (no reload).
@@ -259,8 +259,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 14. Visibility pause / resume wiring
-  - [ ] 14.1 Wire visibility loss handling in the counting phase
+- [x] 14. Visibility pause / resume wiring
+  - [x] 14.1 Wire visibility loss handling in the counting phase
     - In `PhaseController`'s counting-phase handler: call `VisibilityGuard.allVisible()` on every frame.
     - If not all visible: set a `_paused` flag; pass "I can't see your knees — step back a little." to `DisplayLayer`; do NOT call `RepCounter.onFrame()` or `FormChecker.onFrame()` while paused.
     - When all landmarks return to high-visibility: clear `_paused`; resume calling `RepCounter.onFrame()` and `FormChecker.onFrame()` from the current state (no reset).
@@ -277,8 +277,8 @@ Tasks follow the component order defined in the design document. No visual styli
 
 ---
 
-- [ ] 15. Privacy structural check
-  - [ ] 15.1 Add a build-time check confirming no landmark data is sent off-device — Property 9
+- [x] 15. Privacy structural check
+  - [x] 15.1 Add a build-time check confirming no landmark data is sent off-device — Property 9
     - Write a Vitest test that imports the bundled (or transpiled) source and asserts no `fetch`, `XMLHttpRequest`, `WebSocket`, or `sendBeacon` call references landmark coordinates or video frame data at construction time.
     - As a lightweight alternative: scan source files for patterns (`fetch(`, `xhr.open(`, `new WebSocket(`) and assert they appear only in `pose-landmarker-loader.js` (model CDN fetch) and nowhere else.
     - Tag: `// Feature: squat-counter, Property 9: Privacy invariant`

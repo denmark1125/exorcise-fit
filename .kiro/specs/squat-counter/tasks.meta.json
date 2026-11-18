@@ -244,6 +244,104 @@
         "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
         "timestamp": 1794979601056
       }
+    ],
+    "12.1 Implement the `DisplayLayer` render function": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794980002891
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794980131408
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981342715
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981677723
+      }
+    ],
+    "12.2 Implement phase-specific UI states": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794980002974
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794980431514
+      }
+    ],
+    "12. DisplayLayer": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794980431582
+      }
+    ],
+    "13.1 Implement `DebugPanel`": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794980431618
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981069157
+      }
+    ],
+    "13. DebugPanel": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981069220
+      }
+    ],
+    "14.1 Wire visibility loss handling in the counting phase": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981070133
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981678704
+      }
+    ],
+    "15.1 Add a build-time check confirming no landmark data is sent off-device — Property 9": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981070747
+      },
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981679568
+      }
+    ],
+    "14. Visibility pause / resume wiring": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981678746
+      }
+    ],
+    "15. Privacy structural check": [
+      {
+        "executionId": "1559a708-32c5-4fd9-97ea-f68d4810d977",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1794981679622
+      }
     ]
   }
 }

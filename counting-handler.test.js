@@ -1,0 +1,122 @@
+/**
+ * counting-handler.test.js — visibility pause behaviour (task 14.1, Req 5.5, 5.6).
+ *
+ * The handler reads time from performance.now(), so the test drives that clock.
+ */
+
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+vi.mock('./status-bus.js', () => {
+  let _msg = '';
+  return {
+    setCoach: vi.fn((msg) => { _msg = msg; }),
+    getCoach: () => _msg,
+  };
+});
+
+import { CountingHandler } from './counting-handler.js';
+import { RepCounter } from './rep-counter.js';
+import { FormChecker } from './form-checker.js';
+import { PhaseController } from './phase-controller.js';
+import { getCoach, setCoach } from './status-bus.js';
+
+const PAUSE_MSG = "I can't see your knees — step back a little.";
+const STANDING_HIP_Y = 0.4;
+const DIST = 0.25;
+const BASELINE = {
+  standingHipKneeDistance: DIST,
+  standingKneeWidthRatio: 1.0,
+  standingHipY: STANDING_HIP_Y,
+  hipToKneeLength: DIST,
+};
+
+function lm({ hipY, ratio, visibility = 1 }) {
+  const a = Array.from({ length: 27 }, () => ({ x: 0.5, y: 0.5, visibility }));
+  a[23] = { x: 0.4, y: hipY, visibility };
+  a[24] = { x: 0.6, y: hipY, visibility };
+  a[25] = { x: 0.4, y: hipY + ratio * DIST, visibility };
+  a[26] = { x: 0.6, y: hipY + ratio * DIST, visibility };
+  return a;
+}
+
+// standing → mid-descent → bottom → mid-ascent → standing (hip drop 0.1 ≥ 0.0625)
+const FRAMES = [
+  { t: 1000, hipY: 0.4,  ratio: 1.0 },
+  { t: 1100, hipY: 0.45, ratio: 0.75 },
+  { t: 1500, hipY: 0.5,  ratio: 0.5 },
+  { t: 1700, hipY: 0.45, ratio: 0.75 },
+  { t: 1900, hipY: 0.4,  ratio: 1.0 },
+];
+
+let now = 0;
+function feed(landmarks, t) {
+  now = t;
+  CountingHandler.onFrame(landmarks);
+}
+const feedFrame = (f, visibility = 1) => feed(lm({ ...f, visibility }), f.t);
+
+beforeEach(() => {
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  PhaseController.baseline = BASELINE;
+  CountingHandler.reset();
+  RepCounter.reset();
+  FormChecker.reset();
+  setCoach('');
+  vi.mocked(setCoach).mockClear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  PhaseController.baseline = null;
+});
+
+describe('CountingHandler visibility pause', () => {
+  it('control: a gap-free squat counts exactly once and shows no pause message', () => {
+    FRAMES.forEach((f) => feedFrame(f));
+    expect(RepCounter.repCount).toBe(1);
+    expect(CountingHandler._paused).toBe(false);
+    expect(getCoach()).not.toBe(PAUSE_MSG);
+  });
+
+  it('pauses mid-squat: no count change, message shown, RepCounter not called; resumes and counts once', () => {
+    const spy = vi.spyOn(RepCounter, 'onFrame');
+
+    feedFrame(FRAMES[0]);
+    feedFrame(FRAMES[1]);
+    feedFrame(FRAMES[2]);               // at bottom
+    expect(spy).toHaveBeenCalledTimes(3);
+    const phaseBefore = RepCounter._state.phase;
+    expect(phaseBefore).toBe('atBottom');
+
+    // Gap: low-visibility frames, a zero-pose frame, then low visibility again.
+    feedFrame(FRAMES[3], 0.1);
+    expect(CountingHandler._paused).toBe(true);
+    expect(getCoach()).toBe(PAUSE_MSG);
+    feed([], 1750);
+    feedFrame(FRAMES[4], 0.1);
+    expect(spy).toHaveBeenCalledTimes(3);            // not called during the gap
+    expect(RepCounter.repCount).toBe(0);
+    expect(RepCounter._state.phase).toBe(phaseBefore); // state untouched
+    expect(getCoach()).toBe(PAUSE_MSG);
+
+    // Visibility returns: resume from current state (no reset).
+    feedFrame({ t: 1950, hipY: 0.45, ratio: 0.75 }); // ascending
+    expect(CountingHandler._paused).toBe(false);
+    expect(getCoach()).not.toBe(PAUSE_MSG);
+    expect(RepCounter.repCount).toBe(0);
+    feedFrame({ t: 2000, hipY: 0.4, ratio: 1.0 });   // standing → rep completes
+    expect(RepCounter.repCount).toBe(1);
+
+    // Standing frames afterwards must not double count.
+    feedFrame({ t: 2100, hipY: 0.4, ratio: 1.0 });
+    expect(RepCounter.repCount).toBe(1);
+  });
+
+  it('a zero-pose (empty landmarks) frame alone pauses counting', () => {
+    const spy = vi.spyOn(RepCounter, 'onFrame');
+    feed([], 1000);
+    expect(CountingHandler._paused).toBe(true);
+    expect(getCoach()).toBe(PAUSE_MSG);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

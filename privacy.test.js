@@ -1,0 +1,196 @@
+// Feature: squat-counter, Property 9: Privacy invariant
+// Validates: Requirements 1.7, 7.1, 7.2, 7.4
+//
+// Static text scan of the app's own source. It cannot see network calls made
+// inside the MediaPipe library, or calls built dynamically (e.g. string
+// concatenation, bracket access). The authoritative check is the browser's
+// Network tab during a real session.
+
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Remove // and block comments from JS while leaving string/template literal
+ * contents intact (so "https://..." constants survive).
+ */
+export function stripJsComments(src) {
+  let out = '';
+  let i = 0;
+  let quote = null;
+  while (i < src.length) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (quote) {
+      out += c;
+      if (c === '\\') {
+        out += n ?? '';
+        i += 2;
+        continue;
+      }
+      if (c === quote) quote = null;
+      i++;
+    } else if (c === '/' && n === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+    } else if (c === '/' && n === '*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end === -1 ? src.length : end + 2;
+      out += ' ';
+    } else {
+      if (c === '"' || c === "'" || c === '`') quote = c;
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
+function stripHtmlComments(src) {
+  return src.replace(/<!--[\s\S]*?-->/g, '');
+}
+
+function loadSources(dir = ROOT) {
+  const files = readdirSync(dir).filter(
+    (f) => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'vite.config.js',
+  );
+  const sources = {};
+  for (const f of files) sources[f] = stripJsComments(readFileSync(join(dir, f), 'utf8'));
+  sources['index.html'] = stripHtmlComments(readFileSync(join(dir, 'index.html'), 'utf8'));
+  return sources;
+}
+
+const NETWORK_PATTERNS = [
+  ['fetch(', /\bfetch\s*\(/],
+  ['XMLHttpRequest', /XMLHttpRequest/],
+  ['new WebSocket', /new\s+WebSocket/],
+  ['WebSocket(', /WebSocket\s*\(/],
+  ['sendBeacon', /sendBeacon/],
+  ['EventSource', /EventSource/],
+  ['<form action', /<form\b[^>]*\baction\s*=/i],
+  ['<img src="http', /<img\b[^>]*\bsrc\s*=\s*["']?\s*(https?:)?\/\//i],
+  ['<script src="http', /<script\b[^>]*\bsrc\s*=\s*["']?\s*(https?:)?\/\//i],
+];
+
+const MEDIA_PATTERNS = [
+  ['getDisplayMedia', /getDisplayMedia/],
+  ['MediaRecorder', /MediaRecorder/],
+  ['SpeechRecognition', /SpeechRecognition/], // also matches webkitSpeechRecognition
+  ['audio: true', /audio\s*:\s*(true|\{|!0)/],
+];
+
+const PERSISTENCE_PATTERNS = [
+  ['localStorage', /localStorage/],
+  ['sessionStorage', /sessionStorage/],
+  ['indexedDB', /indexedDB/i],
+  ['toDataURL', /toDataURL/],
+  ['toBlob', /toBlob/],
+  ['captureStream', /captureStream/],
+  ['ImageCapture', /ImageCapture/],
+];
+
+const ALLOWED_URLS = new Set([
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
+]);
+
+/** Returns a list of human-readable violation strings for the given sources. */
+export function findViolations(sources) {
+  const v = [];
+  const scan = (patterns, label) => {
+    for (const [file, text] of Object.entries(sources)) {
+      for (const [name, re] of patterns) {
+        if (re.test(text)) v.push(`${file}: forbidden ${label} pattern "${name}"`);
+      }
+    }
+  };
+  scan(NETWORK_PATTERNS, 'network');
+  scan(MEDIA_PATTERNS, 'media');
+  scan(PERSISTENCE_PATTERNS, 'persistence');
+
+  // getUserMedia only in camera-manager.js, and with audio: false.
+  for (const [file, text] of Object.entries(sources)) {
+    if (file !== 'camera-manager.js' && /getUserMedia/.test(text)) {
+      v.push(`${file}: getUserMedia used outside camera-manager.js`);
+    }
+  }
+  const cam = sources['camera-manager.js'] ?? '';
+  if (!/getUserMedia\s*\(/.test(cam)) v.push('camera-manager.js: getUserMedia call not found');
+  if (!/audio\s*:\s*false/.test(cam)) v.push('camera-manager.js: missing "audio: false"');
+
+  // index.html: only the local module main.js may be loaded as a script.
+  const html = sources['index.html'] ?? '';
+  for (const m of html.matchAll(/<script\b[^>]*>/gi)) {
+    const src = /\bsrc\s*=\s*["']([^"']*)["']/i.exec(m[0]);
+    if (!src || src[1] !== 'main.js') {
+      v.push(`index.html: unexpected script tag ${m[0]}`);
+    }
+  }
+
+  // Absolute URLs anywhere in code must be exactly the allowed constants,
+  // and only in pose-landmarker-loader.js.
+  const found = new Map();
+  for (const [file, text] of Object.entries(sources)) {
+    for (const m of text.matchAll(/https?:\/\/[^\s'"`<>)]+/g)) {
+      if (!ALLOWED_URLS.has(m[0]) || file !== 'pose-landmarker-loader.js') {
+        v.push(`${file}: unexpected absolute URL "${m[0]}"`);
+      }
+      found.set(m[0], file);
+    }
+  }
+  for (const url of ALLOWED_URLS) {
+    if (!found.has(url)) v.push(`pose-landmarker-loader.js: expected URL constant missing "${url}"`);
+  }
+
+  // Requirement 7.4: camera release handlers.
+  for (const ev of ['visibilitychange', 'beforeunload', 'pagehide']) {
+    const re = new RegExp(`addEventListener\\(\\s*['"]${ev}['"]`);
+    if (!re.test(cam)) v.push(`camera-manager.js: no "${ev}" handler registered`);
+  }
+  if (!/addEventListener\(\s*['"]beforeunload['"]\s*,\s*stop\s*\)/.test(cam)) {
+    v.push('camera-manager.js: beforeunload handler does not call stop()');
+  }
+  if (!/addEventListener\(\s*['"]pagehide['"]\s*,\s*stop\s*\)/.test(cam)) {
+    v.push('camera-manager.js: pagehide handler does not call stop()');
+  }
+  if (!/['"]visibilitychange['"][\s\S]*?\bstop\s*\(\s*\)/.test(cam)) {
+    v.push('camera-manager.js: visibilitychange handler does not call stop()');
+  }
+  return v;
+}
+
+describe('Property 9: Privacy invariant', () => {
+  const sources = loadSources();
+
+  it('scans the expected app files', () => {
+    expect(Object.keys(sources)).toEqual(
+      expect.arrayContaining(['main.js', 'camera-manager.js', 'pose-landmarker-loader.js', 'index.html']),
+    );
+    expect(Object.keys(sources)).not.toContain('vite.config.js');
+  });
+
+  it('app source has no network, microphone, persistence or capture APIs, and releases the camera on exit', () => {
+    expect(findViolations(sources), 'privacy violations').toEqual([]);
+  });
+
+  it('scanner detects planted violations (not vacuous)', () => {
+    const bad = (file, extra) => findViolations({ ...sources, [file]: sources[file] + '\n' + extra });
+    expect(bad('main.js', "fetch('/x')").join()).toContain('main.js: forbidden network pattern "fetch("');
+    expect(bad('main.js', 'localStorage.setItem(1,2)').join()).toContain('"localStorage"');
+    expect(bad('main.js', "const u='https://evil.example/a'").join()).toContain('unexpected absolute URL');
+    expect(bad('camera-manager.js', 'x({audio: true})').join()).toContain('"audio: true"');
+    expect(bad('index.html', '<script src="https://x/y.js"></script>').join()).toContain('index.html');
+    expect(
+      findViolations({ ...sources, 'camera-manager.js': sources['camera-manager.js'].replace("'pagehide'", "'x'") }).join(),
+    ).toContain('"pagehide"');
+  });
+
+  it('ignores forbidden words that appear only in comments', () => {
+    const commented = stripJsComments("const a = 1;\n// fetch('/x')\n/* localStorage */\nconst b = 'ok';");
+    expect(commented).not.toMatch(/fetch|localStorage/);
+    const v = findViolations({ ...sources, 'main.js': sources['main.js'] + commented });
+    expect(v).toEqual([]);
+  });
+});
