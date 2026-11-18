@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests when counting logic is saved",
+      "description": "When rep-counter.js, form-checker.js or counting-handler.js is saved, run the full test suite and report in Traditional Chinese.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(rep-counter|form-checker|counting-handler)\\.js$",
+      "action": {
+        "type": "agent",
+        "prompt": "A counting-logic file (rep-counter.js, form-checker.js or counting-handler.js) was just saved. Run `npm test` in the project root. Report the result to the user in Traditional Chinese, briefly: the number of test files and tests passed and failed. For each failing test, give the test name and a one-sentence plain-language reason. If everything passes, one line is enough. Do NOT modify any files in response to this hook: report only, and let the user decide what to fix."
+      }
+    }
+  ]
+}

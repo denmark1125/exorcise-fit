@@ -1,0 +1,40 @@
+# Kiro development journal
+
+How Kiro was used to build Exorcise Fit, written as we go.
+Each entry covers one batch of work: what we did, where Kiro helped, and where we got stuck.
+The goal is an honest record, including the mistakes.
+
+## Template for new entries
+
+```
+### YYYY-MM-DD — <batch name>
+- **Done:** ...
+- **Where Kiro helped:** ...
+- **Where we got stuck:** ...
+```
+
+---
+
+## Entries so far
+
+### Spec-driven development from day one
+- **Done:** Build-order step 1 (the squat counter) started as a Kiro spec. We wrote requirements first, then the design, then tasks. The product owner reviewed each document before the next one was written. Steering files (`product.md`, `tech.md`, `structure.md`, `ux.md`) hold the product rules, so every task starts from the same context.
+- **Where Kiro helped:** The product owner is not a programmer. The spec let them review behaviour in plain language and catch contradictions before any code existed. For example, Requirement 4 started a rep at the Down threshold, while the 0.6 s timing rule assumed it started at the Up threshold. The task list put a hand test on a real phone after every task, as `structure.md` requires.
+- **Where we got stuck:** The first task list assumed an `app/` subfolder and console-only output. The owner had to ask for files in the project root, LAN HTTPS testing on the phone (`@vitejs/plugin-basic-ssl`), and an on-screen status bar from task 1, so they could check results without opening the console.
+
+### 2026-11-05 — Hands-on test found false counts, fed back into the requirements
+- **Done:** A hands-on test of an earlier prototype counted lifting one leg, raising both arms, kneeling and walking as squats. We wrote these failures back into the requirements instead of patching the code. A rep is now valid only if all of these hold: both knees bend together (leg-lift guard), the hip midpoint drops at least 25 % of the standing hip-to-knee length (hip-descent check), and the motion from leaving the standing position to returning to it takes at least 0.6 s. "Go a little lower" is shown only after a shallow rep, never during a normal descent. The four false-count motions became explicit steps in the design's hand-test checklist.
+- **Where Kiro helped:** Because the fix went into `requirements.md` first, the design, tasks and tests all inherited it. Tasks 9.4 and 9.5 (property tests for the leg-lift and hip-descent guards) were made required instead of optional, because these guards were the root cause of the false counts. A later automatic test run confirmed that leg lifts, arm raises and kneeling-and-rocking are no longer counted.
+- **Where we got stuck:** Thresholds (0.60, 0.88, 0.25, 0.15) come from one test setup. We decided not to tune them until new test videos are recorded, so all thresholds stay editable in the on-screen debug panel.
+
+### Property tests caught a vacuous pass, confirmed with mutation testing
+- **Done:** The first version of the leg-lift and hip-descent property tests passed 100/100 runs, but proved nothing. Each test fed "standing → bottom → standing", and the state machine treats that as an abandoned shallow rep, so the validation code never ran. We found this by mutation testing: we disabled each guard, and the tests still passed. We rewrote the tests with a full squat sequence (standing → mid-descent → bottom → mid-ascent → standing) and added a positive control: a clean squat must be counted. With the new tests, removing the leg-lift guard, the hip-descent guard or the shallow-rep message each makes a test fail. The same review found two spec mismatches in the code ("Go a little lower" fired on any hip-descent failure, not only when it was the sole failure, and a stale message stayed on screen), and both were fixed.
+- **Where Kiro helped:** The correctness properties in `design.md` gave each test a precise claim to check, which made it clear what the test should have been exercising.
+- **Where we got stuck:** "All tests green" was not enough evidence. We now treat a new test as unproven until a deliberate mutation makes it fail. We also added `wiring.test.js` after a second "green but broken" case (below).
+
+### Other lessons worth recording
+- **Status bar overwrite:** After calibration was added, the phone showed only "calibration" and never the countdown. The agent had first claimed the render loop and the handlers would not conflict; the owner's phone test proved otherwise. The fix was a single writer: handlers call `setCoach()`, and only the display layer writes to the screen.
+- **Parallel agents and git:** Two sub-agents worked at the same time, and one ran `git checkout -- main.js` to undo a temporary test edit. That silently discarded the other batch's uncommitted wiring. Tests and the build still passed, because the new modules existed but were not connected. We restored the wiring, added `wiring.test.js` to fail if `main.js` stops using the display layer, and wrote a rule against these git commands into `competition.md`.
+- **Hooks added:** Three agent hooks in `.kiro/hooks/`. One runs `npm test` when counting logic is saved. One checks UI text against `product.md` (no Mazu, no medical wording, no blaming the user). One checks that no `.js` file can send camera or landmark data off the device.
+
+<!-- Add new batch entries below this line, newest last. -->
