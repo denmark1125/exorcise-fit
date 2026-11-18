@@ -16,6 +16,7 @@ import { VisibilityGuard } from './visibility-guard.js';
 import { PhaseController } from './phase-controller.js';
 import { PreCheckHandler } from './pre-check-handler.js';
 import { setCoach } from './status-bus.js';
+import { MSG, getReady } from './messages.js';
 
 const COUNTDOWN_DURATION_MS = 5000;
 const SAMPLING_DURATION_MS  = 2000;
@@ -48,7 +49,7 @@ export const CalibrationEngine = {
       this._phase = 'countdown';
       this._startMs = now;
       this._lastDisplayedSecond = 5;
-      setCoach('Get ready… 5');
+      setCoach(getReady(5));
       return;
     }
 
@@ -61,14 +62,14 @@ export const CalibrationEngine = {
         this._startMs = now;
         this._frames = [];
         this._lastDisplayedSecond = null;
-        setCoach('Hold still…');
+        setCoach(MSG.HOLD_STILL);
         return;
       }
 
       const secondsRemaining = Math.ceil((COUNTDOWN_DURATION_MS - elapsed) / 1000);
       if (secondsRemaining !== this._lastDisplayedSecond) {
         this._lastDisplayedSecond = secondsRemaining;
-        setCoach(`Get ready… ${secondsRemaining}`);
+        setCoach(getReady(secondsRemaining));
       }
       return;
     }
@@ -131,13 +132,13 @@ export const CalibrationEngine = {
 
     console.info('[CalibrationEngine] baseline:', baseline);
     PhaseController.setBaseline(baseline);
-    setCoach('Calibration done! Starting…');
+    setCoach(MSG.CALIBRATION_DONE);
     PhaseController.advance('counting');
   },
 
   _restartPreCheck() {
     console.warn('[CalibrationEngine] Low visibility — restarting Pre-Check');
-    setCoach("Couldn't get a clear reading — step back a little and we'll try again.");
+    setCoach(MSG.CALIBRATION_RETRY);
     this.reset();
     PreCheckHandler.reset();
     PhaseController.advance('precheck');

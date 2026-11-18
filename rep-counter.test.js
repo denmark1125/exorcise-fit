@@ -18,7 +18,7 @@ import * as fc from 'fast-check';
 vi.mock('./status-bus.js', () => {
   let _msg = '';
   return {
-    setCoach: vi.fn((msg) => { _msg = msg; }),
+    setCoach: vi.fn((msg) => { _msg = typeof msg === 'string' ? msg : msg.text; }),
     getCoach: () => _msg,
   };
 });
@@ -51,7 +51,7 @@ function landmarks({ hipY, leftRatio, rightRatio }) {
 }
 
 const lowerCalls = () =>
-  vi.mocked(setCoach).mock.calls.filter(([m]) => m === 'Go a little lower.').length;
+  vi.mocked(setCoach).mock.calls.filter(([m]) => (m?.text ?? m) === 'Go a little lower.').length;
 
 /**
  * Feed one full squat. Returns the "Go a little lower." call count after each
@@ -124,7 +124,7 @@ describe('controls', () => {
   it('a clean squat after a failed one clears the stale message', () => {
     runSquat({ bottomRatio: 0.75 });                 // shows "Go a little lower."
     runSquat();                                      // new rep starts → message cleared
-    const last = vi.mocked(setCoach).mock.calls.at(-1)[0];
+    const last = vi.mocked(setCoach).mock.calls.at(-1)[0]?.text ?? '';
     expect(last).not.toBe('Go a little lower.');
     expect(RepCounter.repCount).toBe(1);
   });

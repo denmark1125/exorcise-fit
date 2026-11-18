@@ -1,0 +1,126 @@
+/**
+ * messages.test.js — checks that every coach message fits its font size, and
+ * that every setCoach() call goes through the catalogue in messages.js.
+ *
+ * The fit check is a pure ESTIMATE, not a real layout. Assumptions:
+ *   - Viewport 390 x 844 px, so 1vh = 8.44 px.
+ *   - #coach-message inner width = 390 - 2 x 4vw padding (4vw = 15.6 px).
+ *   - Average glyph width = 0.55 em; line-height = 1.15.
+ *   - Greedy word wrap on spaces; a word wider than a line is split.
+ *   - Font size: 8vh for 'far' messages, 4vh for 'near' messages.
+ *   - Height available below the message's top edge (status bar hidden):
+ *     non-counting phases 81vh (top 19vh); counting 61vh (the rep list and
+ *     debug panel sit at the bottom).
+ *   - 'near' messages are checked in the loading phase (81vh).
+ * Real glyph widths differ (CJK-free English, but the em dash, ellipsis and
+ * capitals are wider than average), so keep a safety margin when editing text.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join, dirname } from 'node:path';
+import { MSG, getReady, cameraError, initError } from './messages.js';
+
+const VH = 844 / 100;
+const INNER_W = 390 - 2 * 0.04 * 390;
+const GLYPH_EM = 0.55;
+const LINE_HEIGHT = 1.15;
+const FONT_VH = { far: 8, near: 4 };
+const AVAILABLE_VH = { nonCounting: 81, counting: 61 };
+
+/** Greedy word wrap; returns the number of lines. */
+export function countLines(text, fontPx, innerW = INNER_W) {
+  const cw = fontPx * GLYPH_EM;
+  const perLine = Math.max(1, Math.floor(innerW / cw));
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    let len = word.length;
+    const sep = used === 0 ? 0 : 1;
+    if (len + sep <= perLine - used) {
+      used += len + sep;
+      continue;
+    }
+    if (used > 0) { lines += 1; used = 0; }
+    while (len > perLine) { lines += 1; len -= perLine; } // split an over-long word
+    used = len;
+  }
+  return lines;
+}
+
+function estimate(entry, availableVh) {
+  const size = FONT_VH[entry.distance];
+  const lines = countLines(entry.text, size * VH);
+  const heightVh = lines * size * LINE_HEIGHT;
+  return { size, lines, heightVh, availableVh, fits: heightVh <= availableVh };
+}
+
+// Messages that can appear in the counting phase (less room); others use 81vh.
+const COUNTING = new Set([MSG.CANT_SEE_KNEES, MSG.GO_LOWER, MSG.KNEES_OUT]);
+
+const samples = [
+  ...Object.entries(MSG).map(([name, e]) => [name, e]),
+  ['getReady(5)', getReady(5)],
+  ['cameraError(short)', cameraError('NotFoundError')],
+  ['initError(short)', initError(new Error('init failed'))],
+];
+
+describe('coach messages fit their font size (estimate)', () => {
+  const rows = samples.map(([name, e]) => {
+    const avail = COUNTING.has(e) ? AVAILABLE_VH.counting : AVAILABLE_VH.nonCounting;
+    return { name, e, r: estimate(e, avail) };
+  });
+
+  it('prints the fit table', () => {
+    const table = rows.map(({ name, e, r }) =>
+      `${name.padEnd(20)} ${e.distance.padEnd(5)} ${String(r.size).padStart(2)}vh  ` +
+      `lines=${r.lines}  height=${r.heightVh.toFixed(1)}vh  available=${r.availableVh}vh  ` +
+      `${r.fits ? 'ok' : 'TOO TALL'}`);
+    console.log(`\nCoach message fit table (estimate)\n${table.join('\n')}`);
+    expect(table.length).toBe(samples.length);
+  });
+
+  for (const { name, e, r } of rows) {
+    it(`${name} (${e.distance}) fits at ${r.size}vh`, () => {
+      expect(r.fits, `${name}: ${r.lines} lines = ${r.heightVh.toFixed(1)}vh > ${r.availableVh}vh`).toBe(true);
+    });
+  }
+
+  it('far messages are never larger than 8vh and near messages use 4vh', () => {
+    expect(FONT_VH).toEqual({ far: 8, near: 4 });
+    for (const [, e] of samples) expect(['far', 'near']).toContain(e.distance);
+  });
+
+  it('the long fixed errors are classed as near', () => {
+    expect(MSG.CAMERA_BLOCKED.distance).toBe('near');
+    expect(MSG.MODEL_FAILED.distance).toBe('near');
+    expect(cameraError('x').distance).toBe('near');
+    expect(initError('x').distance).toBe('near');
+  });
+});
+
+describe('every setCoach() call uses the catalogue', () => {
+  const dir = dirname(fileURLToPath(import.meta.url));
+  const files = readdirSync(dir).filter(
+    (f) => f.endsWith('.js') && !f.endsWith('.test.js') && !f.includes('vite.config'));
+
+  it('no source file passes a string literal to setCoach() except the empty string', () => {
+    const re = /\bsetCoach\(\s*(['"`])(.*?)\1/g;
+    const offenders = [];
+    for (const f of files) {
+      if (f === 'messages.js') continue;
+      const text = readFileSync(join(dir, f), 'utf8');
+      for (const m of text.matchAll(re)) if (m[2] !== '') offenders.push(`${f}: ${m[0]}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('every MSG.* name used in source exists in the catalogue', () => {
+    const used = new Set();
+    for (const f of files) {
+      if (f === 'messages.js') continue;
+      for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/\bMSG\.([A-Z_]+)/g)) used.add(m[1]);
+    }
+    expect([...used].filter((n) => !(n in MSG))).toEqual([]);
+  });
+});

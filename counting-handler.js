@@ -15,6 +15,7 @@ import { RepCounter } from './rep-counter.js';
 import { FormChecker } from './form-checker.js';
 import { PhaseController } from './phase-controller.js';
 import { setCoach } from './status-bus.js';
+import { MSG } from './messages.js';
 import { Config } from './config.js';
 
 export const CountingHandler = {
@@ -42,7 +43,7 @@ export const CountingHandler = {
         this._paused = true;
         this._pauseStartMs = timestamp;
         this._aborted = false;
-        setCoach("I can't see your knees — step back a little.");
+        setCoach(MSG.CANT_SEE_KNEES);
       }
       // Hidden for more than maxPauseMs with a rep in progress: void that rep (once).
       if (!this._aborted && timestamp - this._pauseStartMs > Config.maxPauseMs) {

@@ -10,6 +10,7 @@
 import { VisibilityGuard } from './visibility-guard.js';
 import { PhaseController } from './phase-controller.js';
 import { setCoach } from './status-bus.js';
+import { MSG } from './messages.js';
 
 /** Minimum continuous high-visibility duration before advancing (ms). */
 const REQUIRED_VISIBLE_MS = 1000;
@@ -23,7 +24,7 @@ export const PreCheckHandler = {
 
     if (!allVisible) {
       this.visibleSince = null;
-      setCoach("I can't see your knees — step back a little.");
+      setCoach(MSG.CANT_SEE_KNEES);
       return;
     }
 
@@ -39,7 +40,7 @@ export const PreCheckHandler = {
       PhaseController.advance('calibration');
       // CalibrationEngine will set its own coach message on first onFrame call.
     } else {
-      setCoach('Step back until your whole body is in the frame.');
+      setCoach(MSG.STEP_BACK);
     }
   },
 

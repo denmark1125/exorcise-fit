@@ -74,7 +74,7 @@ Build Order Step 1: a single-player squat counter running entirely in a phone br
 2. WHEN the 5-second countdown ends, THE System SHALL sample landmark positions for 2 seconds while the user stands still.
 3. WHILE sampling, THE System SHALL apply EMA (alpha ≈ 0.35) to all landmark coordinates before computing any ratio.
 4. WHEN the 2-second sample completes, THE System SHALL record the Calibration baseline: (a) the mean vertical hip-to-knee distance and (b) the mean knee-width ratio relative to hip width, computed from the EMA-smoothed landmarks.
-5. IF any required landmark has a visibility score below 0.5 for more than half the sampling window, THEN THE System SHALL restart Pre-Check and display the Coach Message: "Couldn't get a clear reading — step back a little and we'll try again."
+5. IF any required landmark has a visibility score below 0.5 for more than half the sampling window, THEN THE System SHALL restart Pre-Check and display the Coach Message: "Step back a little — let's try again."
 6. WHEN Calibration succeeds, THE System SHALL automatically enter the Rep-Counting phase.
 7. THE System SHALL make all detection thresholds (Down threshold 0.60, Up threshold 0.88, Knees-caving-in threshold 0.95, EMA alpha 0.35, minimum rep duration 0.6 s, landmark visibility minimum 0.5, leg-lift divergence limit 0.15, hip-descent threshold 0.25, maximum pause during a rep 1000 ms) configurable via the Debug panel without a page reload.
 
@@ -123,7 +123,7 @@ Build Order Step 1: a single-player squat counter running entirely in a phone br
 #### Acceptance Criteria
 
 1. THE System SHALL display the current rep count in text large enough to be legible from 2 m (minimum 15% of viewport height).
-2. THE System SHALL display the current Coach Message at a fixed size of 8% of viewport height; long messages SHALL wrap onto more lines and SHALL NOT be shrunk.
+2. THE System SHALL display every far-distance Coach Message (one the user reads from about 2 m) at a fixed size of at least 8% of viewport height; such messages SHALL wrap onto more lines, SHALL NOT be shrunk, and SHALL be short enough to fit on screen at that size. Near-phone error messages, seen only while the user is holding the phone (camera blocked, pose model failed, camera error, start-up error), MAY use a smaller size of about 4% of viewport height.
 3. THE System SHALL display a scrollable list of Rep Results, each showing rep number and form tag.
 4. THE System SHALL display a Debug panel showing: live depth ratio, live knee-width ratio, EMA-smoothed landmark coordinates for landmarks 23–26, current FPS, and all configurable thresholds with their current values.
 5. THE System SHALL keep the Debug panel visible at all times during the Rep-Counting phase without obscuring the rep count or Coach Message.

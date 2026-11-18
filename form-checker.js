@@ -10,6 +10,7 @@
 
 import { Config } from './config.js';
 import { setCoach } from './status-bus.js';
+import { MSG } from './messages.js';
 
 export const FormChecker = {
   /** @type {boolean} True if a knees-caving-in event occurred during the current rep. */
@@ -44,7 +45,7 @@ export const FormChecker = {
 
     if (kneeWidthRatio < Config.kneeWidthThreshold * baseline.standingKneeWidthRatio) {
       this._cavedIn = true;
-      setCoach('Knees out!');
+      setCoach(MSG.KNEES_OUT);
     }
   },
 

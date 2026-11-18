@@ -399,9 +399,11 @@ If only criterion (d) fails, also emit "Go a little lower" coach message.
 | Camera permission pending | Show coach message: "Tap Allow so the camera can see you." |
 | PoseLandmarker model load failure | Show coach message: "Couldn't load the pose model. Check your connection and reload." |
 | Landmarks lost during Rep-Counting | Pause counting; show "I can't see your knees — step back a little." Resume automatically when landmarks return. |
-| Landmarks lost during Calibration sample | Restart Pre-Check; show "Couldn't get a clear reading — step back a little and we'll try again." |
+| Landmarks lost during Calibration sample | Restart Pre-Check; show "Step back a little — let's try again." |
 | Page hidden / unloaded | `CameraManager.stop()` called in `visibilitychange` and `beforeunload` / `pagehide` handlers to release the media stream immediately. |
 | PoseLandmarker returns zero poses | Treat as landmark loss — same path as above. |
+
+All coach messages live in one catalogue, `messages.js`. Each entry is `{ text, distance }`: `far` messages are read from about 2 m and render at 8vh; `near` messages are error messages read while holding the phone and render at 4vh (class `coach-near`). `messages.test.js` estimates the wrapped height of every message on a 390×844 viewport and fails if a far message does not fit at 8vh, or a near message does not fit at 4vh. It also fails if any `setCoach()` call uses a string literal instead of a catalogue entry.
 
 All errors are surfaced to the user as plain-language coach messages. Raw error objects are logged to `console.error` for developer debugging only and never shown in the UI.
 

@@ -15,24 +15,37 @@
 
 /** @type {string} */
 let _coachMessage = '';
-
+/** @type {'far'|'near'} */
+let _coachDistance = 'far';
 /**
  * setCoach — store a new coach message.
- * Called by PreCheckHandler, CalibrationEngine, PhaseController, etc.
- * Does NOT touch the DOM.
+ * Accepts a messages.js entry {text, distance} or a plain string (treated as
+ * 'far'). Does NOT touch the DOM.
  *
- * @param {string} msg
+ * @param {string | {text: string, distance: 'far'|'near'}} msg
  */
 export function setCoach(msg) {
-  _coachMessage = msg;
+  if (typeof msg === 'string') {
+    _coachMessage = msg;
+    _coachDistance = 'far';
+  } else {
+    _coachMessage = msg?.text ?? '';
+    _coachDistance = msg?.distance === 'near' ? 'near' : 'far';
+  }
 }
-
 /**
- * getCoach — retrieve the current coach message.
- * Called by main.js's rAF loop to compose the #status-bar text.
+ * getCoach — retrieve the current coach message text.
  *
  * @returns {string}
  */
 export function getCoach() {
   return _coachMessage;
+}
+/**
+ * getCoachDistance — 'far' (read from 2 m) or 'near' (read at the phone).
+ *
+ * @returns {'far'|'near'}
+ */
+export function getCoachDistance() {
+  return _coachDistance;
 }

@@ -25,6 +25,7 @@
 import { Config } from './config.js';
 import { FormChecker } from './form-checker.js';
 import { setCoach } from './status-bus.js';
+import { MSG } from './messages.js';
 
 /**
  * @typedef {"idle" | "descending" | "atBottom" | "ascending"} RepPhase
@@ -159,7 +160,7 @@ export const RepCounter = {
         } else if (depthRatio > Config.upThreshold) {
           // Transition: Descending → Idle (never reached downThreshold)
           s.phase = 'idle';
-          setCoach('Go a little lower.');
+          setCoach(MSG.GO_LOWER);
         }
         break;
       }
@@ -232,7 +233,7 @@ export const RepCounter = {
       // criterion. Any other failure (leg lift, too fast, not deep enough)
       // is discarded silently.
       if (aDepth && bDuration && cLegLift && !dHipDescent) {
-        setCoach('Go a little lower.');
+        setCoach(MSG.GO_LOWER);
       }
     }
   },

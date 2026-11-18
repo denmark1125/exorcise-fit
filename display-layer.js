@@ -66,7 +66,7 @@ export function composeStatusText(phase, repCount, repList, coach) {
 
 let els = null;
 const last = {
-  status: null, rep: null, coach: null, listLen: -1, cw: 0, ch: 0,
+  status: null, rep: null, coach: null, coachNear: null, listLen: -1, cw: 0, ch: 0,
   showRep: null, showList: null, showDebug: null, showProgress: null, showStatus: null, statusClass: null, progress: null,
 };
 
@@ -160,7 +160,7 @@ function drawOverlay(e, landmarks) {
 
 /**
  * render — call once per rAF frame (and for pre-loop status messages).
- * @param {{phase:string, repCount:number, coachMessage:string,
+ * @param {{phase:string, repCount:number, coachMessage:string, coachDistance?:'far'|'near',
  *          repList:Array<{repNumber:number, formTag:string}>,
  *          landmarks:Array, debugValues?:object, loadProgress?:number|null}} state
  */
@@ -171,6 +171,11 @@ export function render(state) {
     composeStatusText(state.phase, state.repCount, repList, state.coachMessage));
   setText(e.rep, 'rep', String(state.repCount));
   setText(e.coach, 'coach', state.coachMessage);
+  const near = state.coachDistance === 'near';
+  if (e.coach && last.coachNear !== near) {
+    e.coach.classList.toggle('coach-near', near);
+    last.coachNear = near;
+  }
   const vis = visibilityForPhase(state.phase, {
     debugDetailsOpen: DebugPanel.isDetailsOpen(),
   });

@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 vi.mock('./status-bus.js', () => {
   let _msg = '';
   return {
-    setCoach: vi.fn((msg) => { _msg = msg; }),
+    setCoach: vi.fn((msg) => { _msg = typeof msg === 'string' ? msg : msg.text; }),
     getCoach: () => _msg,
   };
 });

@@ -18,7 +18,8 @@ import { PreCheckHandler } from './pre-check-handler.js';
 import { CalibrationEngine } from './calibration-engine.js';
 import { RepCounter } from './rep-counter.js';
 import { CountingHandler } from './counting-handler.js';
-import { setCoach, getCoach } from './status-bus.js';
+import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
+import { MSG, cameraError, initError } from './messages.js';
 import { DisplayLayer } from './display-layer.js';
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
@@ -51,8 +52,12 @@ function updateFps(now) {
 }
 
 /** Coach text shown on screen. While the model downloads it is fixed (Req 1.5). */
+function coachDistance() {
+  if (loadProgress !== null && loadProgress < 1) return MSG.LOADING.distance;
+  return getCoachDistance();
+}
 function coachText() {
-  if (loadProgress !== null && loadProgress < 1) return "Loading… won't be long.";
+  if (loadProgress !== null && loadProgress < 1) return MSG.LOADING.text;
   return getCoach();
 }
 
@@ -61,6 +66,7 @@ function buildState() {
     phase: PhaseController.currentPhase,
     repCount: RepCounter.repCount,
     coachMessage: coachText(),
+    coachDistance: coachDistance(),
     repList: RepCounter.repList,
     landmarks: lastLandmarks,
     loadProgress,
@@ -113,12 +119,12 @@ function loop() {
 // ─── Startup ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-  setCoach('Starting up…');
+  setCoach(MSG.STARTING_UP);
   DisplayLayer.render(buildState());
 
   init().catch((err) => {
     console.error('[main] Uncaught init error:', err);
-    setCoach(String(err));
+    setCoach(initError(err));
     DisplayLayer.render(buildState());
   });
 });
@@ -138,18 +144,18 @@ async function init() {
     poseLandmarker = await PoseLandmarkerLoader.load();
     loadProgress = null;
     console.info('[main] PoseLandmarker ready');
-    setCoach('Model ready — camera next');
+    setCoach(MSG.MODEL_READY);
     DisplayLayer.render(buildState());
   } catch (err) {
     loadProgress = null;
     console.error('[main] PoseLandmarkerLoader error:', err);
-    setCoach("Couldn't load the pose model. Check your connection and reload.");
+    setCoach(MSG.MODEL_FAILED);
     DisplayLayer.render(buildState());
     return;
   }
 
   // ── CameraManager ─────────────────────────────────────────────────────────
-  setCoach('Tap Allow so the camera can see you.');
+  setCoach(MSG.TAP_ALLOW);
   DisplayLayer.render(buildState());
 
   try {
@@ -157,9 +163,9 @@ async function init() {
     console.info('[main] CameraManager state:', CameraManager.state);
   } catch (err) {
     if (CameraManager.state === 'denied') {
-      setCoach('Camera access was blocked. Open your browser settings and allow the camera, then reload the page.');
+      setCoach(MSG.CAMERA_BLOCKED);
     } else {
-      setCoach(`Camera error: ${err.message}`);
+      setCoach(cameraError(err.message));
     }
     console.error('[main] CameraManager error:', err);
     DisplayLayer.render(buildState());
