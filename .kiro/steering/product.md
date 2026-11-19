@@ -11,15 +11,16 @@ Open a web page, allow the camera, and train. No app install, no hardware.
 ## The hook: the Sitting Demon and 2-minute "exercise snacks"
 Evidence base: short bouts of activity spread through the day ("exercise snacks") improve fitness in inactive adults (2026 meta-analysis, British Journal of Sports Medicine); office workers prefer them to long workouts.
 - **Sitting Demon (boss)**: during the user's own work hours (user sets them, e.g. 9:00–18:00), it grows the longer it has been since the user's last session with us. Outside work hours and on days off it does not grow.
-- **Exorcism route (the snack, played like a level map)**: the entry screen is a procession route map with 3 stops, one demon per stop; the last stop is the boss.
-  - Stop 1, **Sitting Demon**: palanquin squats only, about 1 minute, doubles as the tutorial.
-  - Stop 2, **Phone-Scroll Demon**: palanquin squats + Song Jiang horse stance punches, about 1.5 minutes.
-  - Stop 3, **Late-Night Boss**: three moves (squats → punches → lion dance lateral steps, optional), about 2 minutes. This is the original "2-minute exorcism".
+- **Temple Fair Map (the snack, played like levels)**: the theme is a temple fair (not a procession). The entry screen is the Temple Fair Map with 3 stops climbing from bottom to top, one demon per stop; the last stop is the boss.
+  - Stop 1, **Temple Plaza** — **Sitting Demon**: palanquin squats only, about 1 minute, doubles as the tutorial.
+  - Stop 2, **Troupe Ground** — **Phone-Scroll Demon**: palanquin squats + Song Jiang horse stance punches, about 1.5 minutes.
+  - Stop 3, **Lion Dance Stage** — **Night-Owl Boss**: three moves (squats → punches → lion dance lateral steps; if lion steps are disabled: squats → punches → squats), about 2 minutes. This is the original "2-minute exorcism".
   - If punch detection proves unreliable, punches are replaced everywhere by a sumo squat hold (hips and knees only).
-  - Clearing a stop unlocks the next one immediately (no waiting for the next day), so a judge can clear the whole route in one sitting. The route map doubles as the stamp book: each stop's first clear adds a stamp; clearing all three shows a route-cleared screen. Progress lives only in the browser (localStorage). Stops can be replayed.
-  - Stops are described by configuration data (demon, move order, seconds per segment); all stops share one session flow.
-  - The growing Sitting Demon still shows on the route map; every finished stop pushes it back.
-  - "Stop" is the word for a point on this route. "Station" stays reserved for the 15-minute weekend sessions.
+  - Clearing a stop unlocks the next one immediately (no waiting for the next day), so a judge can clear the whole map in one sitting. A stop is cleared only when every segment counted at least one move. The map doubles as the stamp book: each stop's first clear adds its stamp (gong, drum, lion head); clearing all three shows a map-cleared screen. Progress lives only in the browser (localStorage). Stops can be replayed.
+  - Stops are described by configuration data (place, demon, background, move order, seconds per segment); all stops share one session flow.
+  - The growing Sitting Demon still shows on the map; every finished stop pushes it back.
+  - "Stop" is the word for a point on this map. "Station" stays reserved for the 15-minute weekend sessions.
+  - Art: finished AI-generated art lives outside the repository in `../美術/`, with generation records in `../美術/AI生成紀錄/`. Used files are copied and compressed into `public/art/`; the records are summarised in `docs/art-sources.md`, which the submission write-up cites.
   - Spec: `.kiro/specs/exorcism-snack/`.
 - **"I just moved" button**: if the user walked or climbed stairs on their own, one tap shrinks the demon. We never accuse the user of sitting when we cannot know.
 - Honest wording: the web app cannot read Apple Health or sensors. The demon shows "time since you last moved with us", never "your measured sitting time".
