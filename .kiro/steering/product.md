@@ -11,7 +11,7 @@ Open a web page, allow the camera, and train. No app install, no hardware.
 ## The hook: the Sitting Demon and 2-minute "exercise snacks"
 Evidence base: short bouts of activity spread through the day ("exercise snacks") improve fitness in inactive adults (2026 meta-analysis, British Journal of Sports Medicine); office workers prefer them to long workouts.
 - **Sitting Demon (boss)**: during the user's own work hours (user sets them, e.g. 9:00–18:00), it grows the longer it has been since the user's last session with us. Outside work hours and on days off it does not grow.
-- **2-minute exorcism**: a short snack (e.g. 30 s palanquin squats + 30 s Song Jiang punches + 30 s lion steps + 30 s stretch) pushes the demon back. Several snacks in a day = demon won back + a stamp.
+- **2-minute exorcism**: a short snack of three 30 s moves: palanquin squats → Song Jiang horse stance + punches (or a sumo squat hold, if punch detection proves unreliable) → lion dance lateral steps (optional). No stretch segment in the snack; standing stretches belong to the longer station sessions. Finishing a snack pushes the demon back and stamps today's stamp. Spec: `.kiro/specs/exorcism-snack/`.
 - **"I just moved" button**: if the user walked or climbed stairs on their own, one tap shrinks the demon. We never accuse the user of sitting when we cannot know.
 - Honest wording: the web app cannot read Apple Health or sensors. The demon shows "time since you last moved with us", never "your measured sitting time".
 - Reminders: optional web push (iPhone requires adding to Home Screen), only inside work hours, few per day, off by default.
