@@ -15,7 +15,18 @@ Before submitting, check them against the official rules page; if they differ, t
 - **Submission materials in English.** README, write-up, video narration or subtitles, and code comments are in English.
 
 ## Kiro journal
-- After every completed batch of tasks, add one entry to `docs/kiro-journal.md` with three lines: **Done**, **Where Kiro helped**, **Where we got stuck**. Write it in English, and be honest about mistakes.
+- After every completed batch of tasks, add one entry to `docs/kiro-journal.md` with two parts:
+  - **My decisions** — what the product owner decided: the direction they set, what their hands-on tests found, what they rejected.
+  - **What Kiro did** — what Kiro built, checked or caught.
+- Keep it short and concrete (facts, numbers, file names). No promotional wording. Write it in English, and be honest about mistakes.
+
+## Working rules (aim: win, without drowning in documents)
+- Spec-driven: every task names the requirement numbers it covers.
+- Key rules get fast-check property tests; important guards get a mutation check proving the test fails when the guard is removed.
+- The agent hooks in `.kiro/hooks/` must actually fire during work, so edit app files with Kiro's file tools rather than shell redirection.
+- Every batch passes `npm test` and `npx vite build --mode development` before it is committed.
+- `tasks.md` entries list only: what to do, which requirements, how to verify. Do not copy the design into tasks.
+- Do not rewrite `requirements.md` or `design.md` at length unless the owner asks. When a small contradiction turns up, note it in the task, fix it while working, then add one line to the spec.
 
 ## Git rules
 - Commit with the system's default git identity. Never override it: no `git -c user.name=...`, no `git -c user.email=...`, no `--author`, and no edits to git config.
