@@ -19,7 +19,7 @@ import { CalibrationEngine } from './calibration-engine.js';
 import { RepCounter } from './rep-counter.js';
 import { CountingHandler } from './counting-handler.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
-import { MSG, cameraError, initError } from './messages.js';
+import { MSG } from './messages.js';
 import { DisplayLayer } from './display-layer.js';
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   init().catch((err) => {
     console.error('[main] Uncaught init error:', err);
-    setCoach(initError(err));
+    setCoach(MSG.START_ERROR);
     DisplayLayer.render(buildState());
   });
 });
@@ -165,7 +165,7 @@ async function init() {
     if (CameraManager.state === 'denied') {
       setCoach(MSG.CAMERA_BLOCKED);
     } else {
-      setCoach(cameraError(err.message));
+      setCoach(MSG.CAMERA_ERROR);
     }
     console.error('[main] CameraManager error:', err);
     DisplayLayer.render(buildState());

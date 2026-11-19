@@ -19,7 +19,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
-import { MSG, getReady, cameraError, initError } from './messages.js';
+import { MSG, getReady } from './messages.js';
 
 const VH = 844 / 100;
 const INNER_W = 390 - 2 * 0.04 * 390;
@@ -61,8 +61,6 @@ const COUNTING = new Set([MSG.CANT_SEE_KNEES, MSG.GO_LOWER, MSG.KNEES_OUT]);
 const samples = [
   ...Object.entries(MSG).map(([name, e]) => [name, e]),
   ['getReady(5)', getReady(5)],
-  ['cameraError(short)', cameraError('NotFoundError')],
-  ['initError(short)', initError(new Error('init failed'))],
 ];
 
 describe('coach messages fit their font size (estimate)', () => {
@@ -94,8 +92,23 @@ describe('coach messages fit their font size (estimate)', () => {
   it('the long fixed errors are classed as near', () => {
     expect(MSG.CAMERA_BLOCKED.distance).toBe('near');
     expect(MSG.MODEL_FAILED.distance).toBe('near');
-    expect(cameraError('x').distance).toBe('near');
-    expect(initError('x').distance).toBe('near');
+    expect(MSG.CAMERA_ERROR.distance).toBe('near');
+    expect(MSG.START_ERROR.distance).toBe('near');
+    expect(MSG.CAMERA_ERROR.text).toBe('Something went wrong with the camera. Reload the page to try again.');
+    expect(MSG.START_ERROR.text).toBe('Something went wrong while starting. Reload the page to try again.');
+  });
+});
+
+describe('no message is built from an error', () => {
+  it('no catalogue text has a template placeholder or error wording', () => {
+    for (const [name, e] of [...Object.entries(MSG), ['getReady(5)', getReady(5)]]) {
+      expect(e.text, name).not.toMatch(/\$\{|\{\{|%s|undefined|\[object|Error:/);
+    }
+  });
+
+  it('the catalogue exports no error-formatting helper', async () => {
+    const mod = await import('./messages.js');
+    expect(Object.keys(mod).sort()).toEqual(['MSG', 'getReady']);
   });
 });
 
@@ -122,5 +135,25 @@ describe('every setCoach() call uses the catalogue', () => {
       for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/\bMSG\.([A-Z_]+)/g)) used.add(m[1]);
     }
     expect([...used].filter((n) => !(n in MSG))).toEqual([]);
+  });
+
+  it('every setCoach() argument is \'\', MSG.<NAME> or getReady(...)', () => {
+    const offenders = [];
+    for (const f of files) {
+      if (f === 'messages.js') continue;
+      const text = readFileSync(join(dir, f), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replace(/\s\/\/.*$/gm, '');
+      for (const m of text.matchAll(/\bsetCoach\(/g)) {
+        const before = text.slice(Math.max(0, m.index - 20), m.index);
+        if (/function\s*$/.test(before)) continue; // the definition itself
+        const rest = text.slice(m.index + m[0].length);
+        if (!/^\s*(''\s*\)|""\s*\)|MSG\.[A-Z_]+\s*\)|getReady\([^()]*\)\s*\))/.test(rest)) {
+          offenders.push(`${f}: setCoach(${rest.split('\n')[0]}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });

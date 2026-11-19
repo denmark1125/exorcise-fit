@@ -20,6 +20,8 @@ export const MSG = Object.freeze({
     'Camera access was blocked. Open your browser settings and allow the camera, then reload the page.',
   ),
   MODEL_FAILED: near("Couldn't load the pose model. Check your connection and reload."),
+  CAMERA_ERROR: near('Something went wrong with the camera. Reload the page to try again.'),
+  START_ERROR: near('Something went wrong while starting. Reload the page to try again.'),
   CANT_SEE_KNEES: far("I can't see your knees — step back a little."),
   STEP_BACK: far('Step back until your whole body is in the frame.'),
   HOLD_STILL: far('Hold still…'),
@@ -31,9 +33,3 @@ export const MSG = Object.freeze({
 
 /** Countdown shown during calibration: "Get ready… N" (far). */
 export const getReady = (n) => far(`Get ready… ${n}`);
-
-/** Dynamic camera failure text (near). */
-export const cameraError = (message) => near(`Camera error: ${message}`);
-
-/** Uncaught init error (near). */
-export const initError = (err) => near(String(err));
