@@ -10,18 +10,18 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
 ## Tasks
 
 - [ ] 1. Deploy the current squat counter to Vercel
-  - [ ] 1.1 Add Vercel config for the Vite static build
+  - [x] 1.1 Add Vercel config for the Vite static build
     - Build `npm run build`, output `dist`; add `vercel.json` only if the defaults fail
     - No secrets or tokens in the repository
     - _Requirements: Squat_Counter_Spec Req 1.1, 7.1; tech.md_
     - Verify: `npx vite build` succeeds; `git diff` shows no secrets
 
-  - [ ] 1.2 Production deploy
+  - [-] 1.2 Production deploy
     - Deploy with the Vercel CLI or Git integration; note the HTTPS URL
     - _Requirements: Squat_Counter_Spec Req 1.1, 7.1; tech.md_
     - Verify: on a phone the HTTPS URL opens, the camera prompt appears, the squat counter runs; the Network tab shows only MediaPipe asset requests
 
-  - [ ] 1.3 Write `docs/deploy.md`
+  - [x] 1.3 Write `docs/deploy.md`
     - Short steps: how to redeploy, where the URL is, how to roll back
     - _Requirements: Squat_Counter_Spec Req 1.1; tech.md_
     - Verify: a second redeploy by following only this file works

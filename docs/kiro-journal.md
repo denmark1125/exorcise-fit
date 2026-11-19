@@ -68,3 +68,16 @@ The goal is an honest record, including the mistakes.
 - **Done:** Renamed the theme to a temple fair: the Temple Fair Map with Temple Plaza (Sitting Demon), Troupe Ground (Phone-Scroll Demon) and Lion Dance Stage (Night-Owl Boss). Applied three decisions: Stop 3 without lion steps runs squats → second move → squats, a stop clears only when every segment counted a move, and map text may be small because it is read in hand. The owner's finished AI art replaced the placeholder: the design now has an art pipeline (copy and compress into `public/art/`, cut the three stamps out of one sheet and remove the paper), marker positions on the map as data, and `docs/art-sources.md` so provenance is inside the public repository.
 - **Where Kiro helped:** Viewing the actual images turned guesses into numbers: stamp crop boxes, marker positions, a check that all three markers stay visible on four phone sizes, and a measured art budget (about 1.1 MB of 2 MB).
 - **Where we got stuck:** The generation records do not say how the six cut-out files were made, and two cut-outs touch their image edge; both need the owner's eye. The art lives outside the repository, so provenance has to be copied in rather than linked.
+
+<!-- From here on, entries use the two-part format in competition.md: My decisions / What Kiro did. -->
+
+### 2026-11-19 — Tasks written, current version deployed
+**My decisions**
+- Aim for first place without document overload: keep spec traceability, property tests, mutation checks, working hooks and test-before-commit; keep tasks lean and stop large spec rewrites.
+- Approved the 7 design choices; supplied the cut-out provenance (rembg `isnet-general-use`, 2026-11-04 and 2026-11-19) and judged the two edge cases: Night-Owl Boss edge is faint steam to clean up, Shallow Imp's cropped legs are intentional.
+- Deploy first so I can test on my phone this weekend.
+
+**What Kiro did**
+- Changed Req 21.4 so only segments with at least one move shrink the demon; wrote `tasks.md` (14 tasks, 39 required and 18 optional sub-tasks, each with requirement numbers and a Verify line).
+- Deployed the squat counter to https://exorcise-fit.vercel.app with Vercel's defaults (no `vercel.json`); checked that only `dist/` is public (source, `.kiro/`, `.env.local` return 404) and that the bundle contains only the two MediaPipe URLs; redeployed once by following `docs/deploy.md` alone.
+- Found that the hooks have never fired: most edits so far went through shell redirection, which is not an agent file save. Task 2.1 checks this, and the working rules now say to edit app files with Kiro's file tools.
