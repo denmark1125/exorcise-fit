@@ -1,0 +1,220 @@
+// snack-app.test.js: the screen flow with fake camera, storage, model and pipeline.
+// Validates: Requirements 1.1, 8.1-8.3, 20.8-20.10, 21.7-21.9, 23
+import { describe, it, expect, beforeEach } from 'vitest';
+import { createSnackApp, buildResults, resultSentence } from './snack-app.js';
+import { createStorage } from './storage.js';
+import { setCoach } from './status-bus.js';
+
+const VISIBLE = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
+
+function memoryBackend() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+/** A detector that counts one clean Unit per second of frames. */
+function fakeSquats(everyMs = 1000) {
+  let count = 0;
+  let next = 0;
+  return {
+    id: 'squats',
+    unitName: { one: 'squat', many: 'squats' },
+    reset(now) { count = 0; next = now + everyMs; },
+    onFrame({ nowMs }) {
+      if (everyMs > 0 && nowMs >= next) { next = nowMs + everyMs; count += 1; return [{ type: 'unit', move: 'squat', clean: true, index: count }]; }
+      return [];
+    },
+    missing: (lm) => (lm.length >= 27 ? null : 'knees'),
+    abort() {},
+    view: () => ({ count }),
+  };
+}
+
+function setup({ everyMs = 1000, cameraFails = null } = {}) {
+  const log = [];
+  let t = 0;
+  const camera = {
+    streaming: false,
+    state: 'pending',
+    get isStreaming() { return this.streaming; },
+    start() {
+      log.push('camera.start');
+      if (cameraFails) { this.state = cameraFails; return Promise.reject(new Error('x')); }
+      this.streaming = true;
+      this.state = 'granted';
+      return Promise.resolve();
+    },
+    stop() { log.push('camera.stop'); this.streaming = false; },
+  };
+  // A phase controller whose Pre-Check and Calibration pass immediately.
+  const phase = {
+    currentPhase: 'loading',
+    baseline: null,
+    advance(p) { this.currentPhase = p; },
+    reset() { this.currentPhase = 'loading'; },
+    onFrame() {
+      if (this.currentPhase === 'precheck') this.currentPhase = 'calibration';
+      else if (this.currentPhase === 'calibration') { this.baseline = { standingHipKneeDistance: 0.25 }; this.currentPhase = 'counting'; }
+    },
+  };
+  const audio = {
+    unlock: () => log.push('audio.unlock'),
+    say: (text) => log.push(`say:${text}`),
+    cues: (e) => log.push(`cue:${e.type}`),
+    cancel: () => {},
+    isAvailable: () => true,
+  };
+  const storage = createStorage(memoryBackend(), { clock: () => 1_800_000_000_000 });
+  const app = createSnackApp({
+    storage,
+    camera,
+    loader: { load: () => Promise.resolve({}) },
+    phase,
+    resetPipeline: () => log.push('reset'),
+    detectors: { squats: fakeSquats(everyMs) },
+    audio,
+    mono: () => t,
+    wall: () => 1_800_000_000_000 + t,
+  });
+  app.mount();
+  const advance = async (ms) => {
+    const end = t + ms;
+    for (; t <= end; t += 33) {
+      app.onPoseFrame(VISIBLE, t);
+      app.tick(t);
+      if (t % 990 === 0) await Promise.resolve();
+    }
+  };
+  return { app, camera, log, storage, advance, flush: () => new Promise((r) => setTimeout(r, 0)) };
+}
+
+describe('snack flow', () => {
+  beforeEach(() => setCoach(''));
+
+  it('the page starts on the Temple Fair Map with "Start: Stop 1"; the camera is not asked for yet', () => {
+    const { app, log } = setup();
+    const vm = app.viewModel();
+    expect(vm.screen).toBe('fair-map');
+    expect(vm.fairMap.primary.label).toBe('Start: Stop 1');
+    expect(vm.fairMap.stops.map((s) => s.state)).toEqual(['next', 'locked', 'locked']);
+    expect(log).not.toContain('camera.start');
+  });
+
+  it('the Start tap unlocks audio and speaks before it asks for the camera (Requirement 8.2, 8.3)', () => {
+    const { app, log } = setup();
+    app.intent('primary');
+    const i = (s) => log.findIndex((l) => l.startsWith(s));
+    expect(i('audio.unlock')).toBeGreaterThanOrEqual(0);
+    expect(i('audio.unlock')).toBeLessThan(i("say:Let's go."));
+    expect(i("say:Let's go.")).toBeLessThan(i('camera.start'));
+    expect(app.state.screen).toBe('starting');
+  });
+
+  it('Stop 1 cleared: stamp, next unlocked, "Next stop" keeps the camera and asks for nothing', async () => {
+    const { app, camera, log, flush, advance, storage } = setup();
+    app.intent('primary');
+    await flush();
+    await flush();
+    expect(app.state.screen).toBe('precheck');
+    await advance(120000);
+    const vm = app.viewModel();
+    expect(vm.screen).toBe('results');
+    expect(vm.results.caseKind).toBe('cleared');
+    expect(vm.results.stampText).toBe('Stop stamp earned!');
+    expect(vm.results.info).toContain('Next stop unlocked.');
+    expect(vm.results.primaryLabel).toBe('Next stop');
+    expect(vm.results.secondaryLabel).toBe('Back to the map');
+    expect(storage.load().progress.cleared['stop-1']).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const starts = log.filter((l) => l === 'camera.start').length;
+    app.intent('primary');
+    expect(camera.isStreaming).toBe(true);
+    expect(log.filter((l) => l === 'camera.start').length).toBe(starts);
+    expect(app.state.screen).toBe('precheck');
+    expect(app.state.stop.id).toBe('stop-2');
+  });
+
+  it('Back to the map releases the camera; the map then shows Continue: Stop 2', async () => {
+    const { app, camera, flush, advance } = setup();
+    app.intent('primary');
+    await flush(); await flush();
+    await advance(120000);
+    app.intent('secondary');
+    expect(camera.isStreaming).toBe(false);
+    expect(app.viewModel().fairMap.primary.label).toBe('Continue: Stop 2');
+    expect(app.viewModel().fairMap.stops[0].state).toBe('cleared');
+  });
+
+  it('the camera is released after 60 s idle on the result screen; the buttons still work', async () => {
+    const { app, camera, flush, advance } = setup();
+    app.intent('primary');
+    await flush(); await flush();
+    await advance(120000);
+    expect(camera.isStreaming).toBe(true);
+    await advance(61000);
+    expect(camera.isStreaming).toBe(false);
+    expect(app.state.screen).toBe('results');
+    app.intent('primary'); // "Next stop" asks for the camera again
+    expect(app.state.screen).toBe('starting');
+  });
+
+  it('a Stop tap during Pre-Check ends with 0 Units: "That\'s okay", no stamp, demon untouched', async () => {
+    const { app, flush, storage } = setup();
+    app.intent('primary');
+    await flush(); await flush();
+    app.intent('stop');
+    const vm = app.viewModel();
+    expect(vm.screen).toBe('results');
+    expect(vm.results.lines).toEqual(["That's okay. Come back whenever you like."]);
+    expect(vm.results.stampText).toBe('No stamp yet.');
+    expect(vm.results.primaryLabel).toBe('Back to the map');
+    expect(storage.load().lastMoved).toBeNull();
+  });
+
+  it('camera blocked: back on the map with the plain message, map still usable', async () => {
+    const { app, flush } = setup({ cameraFails: 'denied' });
+    app.intent('primary');
+    await flush(); await flush();
+    expect(app.state.screen).toBe('fair-map');
+    expect(app.viewModel().notice.text).toMatch(/^Camera access was blocked/);
+  });
+
+  it('"I just moved" shrinks the demon by 1, saves the time, uses no camera (Requirement 23)', () => {
+    const { app, log, storage } = setup();
+    app.intent('justMoved');
+    expect(app.viewModel().notice.text).toBe('Thanks for telling us. The demon shrank.');
+    expect(storage.load().lastMoved).not.toBeNull();
+    expect(log).not.toContain('camera.start');
+    expect(storage.load().progress.cleared).toEqual({});
+  });
+});
+
+describe('result screen cases (Requirements 20, 21)', () => {
+  const stop = { id: 'stop-1', art: { stamp: 's', demon: 'd', background: 'b' } };
+  const map = [stop, { id: 'stop-2' }];
+  const base = { data: { progress: { cleared: {} } }, firstClear: false, nextUnlocked: null, mapClearedNow: false };
+  const unit = { one: 'squat', many: 'squats' };
+
+  it('segment missed: acknowledging line first, then the sentence; no Next stop, no stamp text', () => {
+    const summary = { squatTally: { n: 4, k: 0, s: 0 }, formErrors: { knees: 0, shallow: 0 }, totalUnits: 4, segments: [], converted: 0 };
+    const r = buildResults({ stop, map, fin: { ...base, kind: 'segmentMissed', totalUnits: 4 }, summary, unitName: unit, demonBefore: 2, demonAfter: 1 });
+    expect(r.lines).toEqual(['Nice moving! Do every move once to clear this stop.', '4 reps, all with good form. Nice work!']);
+    expect(r.primary).toBe('back');
+    expect(r.stampText).toBe('No stamp yet.');
+    expect(r.stopDemonState).toBe('pushedBack');
+  });
+
+  it('stopped with Units: sentence plus "not cleared yet"; spoken acknowledgement names the count', () => {
+    const summary = { squatTally: { n: 7, k: 2, s: 0 }, formErrors: { knees: 2, shallow: 0 }, totalUnits: 7, segments: [], converted: 1 };
+    const r = buildResults({ stop, map, fin: { ...base, kind: 'stopped', totalUnits: 7 }, summary, unitName: unit, demonBefore: 2, demonAfter: 1 });
+    expect(r.lines[0]).toBe('7 reps, 2 with knees caving in — widen your stance next time.');
+    expect(r.info).toContain("This stop isn't cleared yet. Try it again any time.");
+    expect(r.info).toContain('1 demon converted.');
+    expect(r.spoken[0]).toBe('Thanks for moving with us. 7 squats counted.');
+  });
+
+  it('the sentence uses moves when the Stop had no squat Segment', () => {
+    expect(resultSentence({ squatTally: null, totalUnits: 5, formErrors: { knees: 0, shallow: 1 } })).toBe(
+      '5 moves, 1 a little shallow — go a bit lower if it feels steady.',
+    );
+  });
+});

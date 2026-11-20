@@ -28,6 +28,14 @@ export const PhaseController = {
 
   /** CalibrationBaseline — null until CalibrationEngine calls setBaseline(). */
   baseline: null,
+  /** Video width / height. main.js sets it each frame; CalibrationEngine reads it. */
+  aspect: 1,
+  /** Back to the start of the pipeline (used by the snack app between Stops). */
+  reset() {
+    this.currentPhase = 'loading';
+    this.baseline = null;
+    setCoach('');
+  },
 
   // ─── Public API ────────────────────────────────────────────────────────────
 

@@ -1,0 +1,610 @@
+/**
+ * snack-app.js: the Temple Fair Map snack (Requirements 1, 3, 8, 9, 19, 20, 21, 22, 23).
+ *
+ * Owns the top-level screen: fair-map -> starting -> precheck -> calibration -> session -> results
+ * (-> map-cleared) -> fair-map. It never writes the DOM: DisplayLayer renders viewModel(), and button
+ * taps arrive here as intents. Every dependency is injected, so the flow is tested without a browser.
+ *
+ * The existing PreCheckHandler and CalibrationEngine run unchanged through PhaseController; when the
+ * phase becomes 'counting' this module starts a SessionRunner instead of the step-1 CountingHandler.
+ */
+import { MSG, getResultsSentence, getStoppedAck, getConverted, getSegmentResult, getStopLabel } from './messages.js';
+import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
+import { createSessionRunner } from './session-runner.js';
+import { resolveSegments, chooseMap } from './stop-plan.js';
+import { MAP_CONFIG, FALLBACK_MAP } from './stops.js';
+import { ART } from './art-manifest.js';
+import { finishSession } from './snack-data.js';
+import { entryView, mapTimeText, applyGrowth, shrink, validateSettings } from './demon-time.js';
+import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
+import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
+import {
+  JUST_MOVED_SHRINK_STEPS,
+  RESULTS_IDLE_MS,
+  TUTORIAL_STEPS,
+  DEMON_SCALE_BASE,
+  DEMON_SCALE_PER_STEP,
+} from './snack-constants.js';
+
+/** On-screen move name and default cue per detector (Requirement 18 criterion 9). */
+const MOVE_TEXT = Object.freeze({ squats: MSG.MOVE_SQUATS });
+const DEFAULT_CUE = Object.freeze({ squats: MSG.CUE_SQUATS });
+
+/** The on-screen cue for an event: a catalogue entry, or null to leave the cue as it is. */
+export function cueFor(event) {
+  switch (event.type) {
+    case 'formError':
+      return event.kind === 'knees' ? MSG.KNEES_OUT : MSG.GO_LOWER;
+    case 'pause':
+      return MSG.PAUSED;
+    case 'resumeCountdown':
+      return MSG.RESUME;
+    case 'stopRequest':
+      return MSG.STOP_REQUEST;
+    case 'encourage':
+      return event.n === 0 ? MSG.KEEP_GOING : MSG.YOU_GOT_THIS;
+    case 'demonConvert':
+      return MSG.CONVERTED;
+    default:
+      return null;
+  }
+}
+
+/** Events after which the cue goes back to the move's default cue. */
+const CLEARS_CUE = new Set(['segmentStart', 'resume', 'stopRequestExpired', 'segmentAnnounce']);
+
+/** Audio that does nothing: used until voice and tones are wired, and in tests. */
+export const SILENT_AUDIO = Object.freeze({
+  unlock() {},
+  say() {},
+  cues() {},
+  cancel() {},
+  isAvailable: () => true,
+});
+
+/**
+ * Plays a Stop's plan with the detectors we have. A move without a detector yet runs as squats, so
+ * every Stop stays playable while the other moves are being built (tasks 13 and 14).
+ */
+export function playablePlan(stop, detectors, opts) {
+  return resolveSegments(stop, opts).map((p) => (detectors[p.detectorId] ? p : { ...p, detectorId: 'squats' }));
+}
+
+/** The first-match sentence of Requirement 21 criterion 2 for a Session summary. */
+export function resultSentence(summary) {
+  if (summary.squatTally) {
+    const { n, k, s } = summary.squatTally;
+    return getResultsSentence(n, k, s, 'reps');
+  }
+  return getResultsSentence(summary.totalUnits, summary.formErrors.knees, summary.formErrors.shallow, 'moves');
+}
+
+const RULE_D = getResultsSentence(0, 0, 0);
+
+/**
+ * The Stop result view model and its spoken lines (Requirements 20, 21; design "Stop result").
+ * fin = finishSession() result; summary = SessionRunner summary.
+ */
+export function buildResults({ stop, map, fin, summary, unitName, demonBefore, demonAfter }) {
+  const progress = fin.data.progress;
+  const sentence = resultSentence(summary);
+  const lines = [];
+  const info = [];
+  const spoken = [];
+  let caseKind = fin.kind;
+  if (summary.endReason === 'auto') spoken.push(MSG.AUTO_STOP.spoken);
+  if (summary.endReason === 'error') spoken.push(MSG.RUNTIME_ERROR.spoken);
+
+  if (fin.kind === 'cleared') {
+    lines.push(sentence);
+    spoken.push(sentence);
+  } else if (fin.totalUnits === 0) {
+    caseKind = 'stopped';
+    lines.push(MSG.STOPPED_ZERO.text);
+    spoken.push(MSG.STOPPED_ZERO.spoken);
+  } else if (fin.kind === 'segmentMissed') {
+    lines.push(MSG.NOT_CLEARED_ACK.text);
+    spoken.push(MSG.NOT_CLEARED_ACK.spoken);
+    if (sentence !== RULE_D) {
+      lines.push(sentence);
+      spoken.push(sentence);
+    }
+  } else {
+    lines.push(sentence);
+    info.push(MSG.NOT_CLEARED_YET.text);
+    spoken.push(getStoppedAck(fin.totalUnits, unitName));
+  }
+
+  let stampState = 'none';
+  if (fin.kind === 'cleared') stampState = fin.firstClear ? 'new' : 'have';
+  else if (isCleared(progress, stop.id)) stampState = 'owned';
+  const stampText =
+    stampState === 'new' ? MSG.STAMP_NEW.text : stampState === 'have' ? MSG.STAMP_HAVE.text : stampState === 'none' ? MSG.NO_STAMP.text : '';
+  if (stampState === 'new') spoken.push(MSG.STAMP_NEW.spoken);
+
+  const i = map.findIndex((s) => s.id === stop.id);
+  const next = map[i + 1];
+  const nextOpen = fin.kind === 'cleared' && next && unlockedIds(progress, map).includes(next.id) ? next.id : null;
+  if (fin.nextUnlocked) {
+    info.unshift(MSG.NEXT_UNLOCKED.text);
+    spoken.push(MSG.NEXT_UNLOCKED.spoken);
+  }
+  if (summary.converted > 0) info.push(getConverted(summary.converted));
+
+  return {
+    caseKind,
+    lines,
+    info,
+    spoken,
+    stampState,
+    stampText,
+    stampKey: stop.art.stamp,
+    demonKey: stop.art.demon,
+    backgroundKey: stop.art.background,
+    stopDemonState: fin.kind === 'cleared' ? 'defeated' : 'pushedBack',
+    sittingBefore: DEMON_SCALE_BASE + DEMON_SCALE_PER_STEP * demonBefore,
+    sittingAfter: DEMON_SCALE_BASE + DEMON_SCALE_PER_STEP * demonAfter,
+    nextStopId: nextOpen,
+    primary: nextOpen ? 'next-stop' : 'back',
+    primaryLabel: nextOpen ? MSG.BTN_NEXT_STOP.text : MSG.BTN_BACK_TO_MAP.text,
+    secondaryLabel: nextOpen ? MSG.BTN_BACK_TO_MAP.text : null,
+    mapClearedNext: fin.mapClearedNow,
+    segmentLines: summary.segments.map((s, k) => getSegmentResult(s.units, summary.unitNames?.[k] ?? unitName)),
+  };
+}
+
+/**
+ * @param deps {
+ *   storage, camera: { start(), stop(), isStreaming, state }, loader: { load() },
+ *   phase: PhaseController, precheck, calibration, resetPipeline(),
+ *   detectors: { [detectorId]: MoveDetector }, gesture?, smallDemons?, audio?, art?,
+ *   mono(): performance clock, wall(): Date.now(), secondMove?, lionEnabled?, debug? }
+ */
+export function createSnackApp(deps) {
+  const audio = deps.audio ?? SILENT_AUDIO;
+  const mono = deps.mono;
+  const wall = deps.wall;
+  const map = chooseMap(MAP_CONFIG, FALLBACK_MAP, ART);
+
+  const app = {
+    screen: 'fair-map',
+    data: null,
+    stop: null,
+    runner: null,
+    results: null,
+    notice: null,
+    noticeSinceMs: 0,
+    picker: false,
+    settingsOpen: false,
+    settingsError: null,
+    lm: [],
+    newFrame: false,
+    intents: [],
+    resultsSinceMs: 0,
+    lastPhase: null,
+    lastPrompt: '',
+    smallDemons: [],
+    converted: 0,
+    gestureState: null,
+    resultsGesture: false,
+    cue: null,
+    popCount: 0,
+    loading: null,
+  };
+
+  const persist = (key, value) => deps.storage.save(key, value);
+
+  function setNotice(entry) {
+    app.notice = entry;
+    app.noticeSinceMs = mono();
+  }
+
+  function mount() {
+    app.data = deps.storage.load();
+    app.screen = 'fair-map';
+    if (deps.storage.consumeUnavailableNotice?.()) setNotice(MSG.STORAGE_UNAVAILABLE);
+    if (!audio.isAvailable()) setNotice(MSG.VOICE_UNAVAILABLE);
+    // The pose model preloads while the map is shown; a failure is reported only when a Stop starts.
+    app.loading = Promise.resolve()
+      .then(() => deps.loader.load())
+      .catch(() => null);
+    deps.art?.preloadMap?.(map);
+  }
+
+  // ── Start (Requirement 8): unlock audio, speak, then ask for the camera, all inside the tap ──
+  function handleStartTap(stopId, { fromGesture = false } = {}) {
+    if (!['fair-map', 'results', 'map-cleared'].includes(app.screen)) return false;
+    const stop = map.find((s) => s.id === stopId);
+    if (!stop || !canStart(app.data.progress, stopId, map)) return false;
+    if (!fromGesture) audio.unlock();
+    audio.cancel();
+    audio.say(MSG.SESSION_START.spoken, { priority: 'normal' });
+    deps.resetPipeline();
+    app.stop = stop;
+    app.runner = null;
+    app.results = null;
+    app.picker = false;
+    app.smallDemons = [];
+    app.converted = 0;
+    app.lastPrompt = '';
+    app.startedWallMs = wall();
+    deps.art?.preloadStop?.(stop);
+    if (deps.camera.isStreaming) {
+      app.screen = 'precheck';
+      deps.phase.advance('precheck');
+      app.lastPhase = 'precheck';
+    } else {
+      app.screen = 'starting';
+      const cam = deps.camera.start(); // getUserMedia is issued synchronously inside this tap
+      startAsync(cam);
+    }
+    return true;
+  }
+
+  async function startAsync(cam) {
+    let model = null;
+    try {
+      model = await deps.loader.load();
+    } catch {
+      model = null;
+    }
+    try {
+      await cam;
+    } catch {
+      if (app.screen !== 'starting') return;
+      setNotice(deps.camera.state === 'denied' ? MSG.CAMERA_BLOCKED : MSG.CAMERA_ERROR);
+      audio.say(deps.camera.state === 'denied' ? MSG.CAMERA_BLOCKED.spoken : null);
+      app.screen = 'fair-map';
+      return;
+    }
+    if (app.screen !== 'starting') return;
+    if (!model) {
+      setNotice(MSG.MODEL_FAILED);
+      audio.say(MSG.MODEL_FAILED.spoken);
+      deps.camera.stop();
+      app.screen = 'fair-map';
+      return;
+    }
+    deps.onModel?.(model);
+    if (deps.art?.whenStopReady) await deps.art.whenStopReady(app.stop);
+    if (app.screen !== 'starting') return;
+    app.screen = 'precheck';
+    deps.phase.advance('precheck');
+    app.lastPhase = 'precheck';
+  }
+
+  function startSession(nowMs) {
+    const stop = app.stop;
+    const plan = playablePlan(stop, deps.detectors, {
+      secondMove: deps.secondMove ?? 'sumo-hold',
+      lionEnabled: deps.lionEnabled ?? true,
+    });
+    app.runner = createSessionRunner({
+      stopId: stop.id,
+      intro: stop.intro,
+      tutorial: stop.tutorial,
+      plan,
+      baseline: deps.phase.baseline,
+      detectors: deps.detectors,
+      gesture: deps.gesture ?? null,
+      startedAtMs: app.startedWallMs,
+    });
+    app.plan = plan;
+    app.screen = 'session';
+    app.cue = null;
+    setCoach('');
+    dispatch(app.runner.step({ nowMs, lm: [], newFrame: false, intents: [] }), nowMs);
+  }
+
+  // ── Events of one tick → tally, small demons, audio, cue (design "Event flow") ──
+  function dispatch(events, nowMs) {
+    let all = events;
+    if (deps.smallDemons) {
+      const r = deps.smallDemons.apply(app.smallDemons, events);
+      app.smallDemons = r.state;
+      app.converted += r.converted;
+      all = events.concat(r.derived);
+    }
+    const ctx = { stop: app.stop, plan: app.plan, runner: app.runner, nowMs };
+    for (const e of all) {
+      audio.cues(e, ctx);
+      if (e.type === 'unit') app.popCount += 1;
+      if (CLEARS_CUE.has(e.type)) setCoach('');
+      else if (cueFor(e)) setCoach(cueFor(e));
+    }
+  }
+
+  function endBeforeSession(reason) {
+    // Ended in Starting, Pre-Check or Calibration: a stopped Session with 0 Units.
+    const stop = app.stop;
+    const plan = playablePlan(stop, deps.detectors, { secondMove: deps.secondMove ?? 'sumo-hold', lionEnabled: deps.lionEnabled ?? true });
+    const summary = {
+      stopId: stop.id,
+      startedAtMs: app.startedWallMs,
+      endReason: reason,
+      segments: plan.map((p) => ({ moveId: p.moveId, units: 0, completed: false })),
+      formErrors: { knees: 0, shallow: 0 },
+      squatTally: plan.some((p) => p.detectorId === 'squats') ? { n: 0, k: 0, s: 0 } : null,
+      totalUnits: 0,
+    };
+    finish(summary);
+  }
+
+  function finish(summary) {
+    const stop = app.stop;
+    summary.converted = app.converted;
+    const before = app.data;
+    const nowWall = wall();
+    const demonBefore = entryView(before, nowWall).size;
+    const fin = finishSession(before, stop, summary, nowWall, map);
+    app.data = fin.data;
+    for (const [key, value] of [
+      [KEY_DEMON, fin.data.demon],
+      [KEY_LAST_MOVED, fin.data.lastMoved],
+      [KEY_PROGRESS, fin.data.progress],
+      [KEY_SESSIONS, fin.data.sessions],
+    ]) {
+      if (value !== null && value !== undefined) persist(key, value);
+    }
+    const unitName = deps.detectors[app.plan?.[0]?.detectorId ?? 'squats']?.unitName ?? { one: 'move', many: 'moves' };
+    app.results = buildResults({
+      stop,
+      map,
+      fin,
+      summary,
+      unitName,
+      demonBefore,
+      demonAfter: fin.totalUnits >= 1 ? fin.data.demon.size : demonBefore,
+    });
+    app.screen = 'results';
+    app.smallDemons = [];
+    app.resultsSinceMs = mono();
+    app.gestureState = deps.gesture ? deps.gesture.create() : null;
+    setCoach('');
+    audio.cancel();
+    for (const line of app.results.spoken) audio.say(line, { priority: 'normal', staleAfterMs: 60000 });
+    audio.cues({ type: 'results', stamp: app.results.stampState === 'new' }, { stop });
+    app.runner = null;
+  }
+
+  function backToMap() {
+    deps.camera.stop();
+    if (app.results?.mapClearedNext) {
+      app.results = { ...app.results, mapClearedNext: false };
+      app.screen = 'map-cleared';
+      audio.cancel();
+      audio.say(MSG.MAP_CLEARED_TITLE.spoken, { priority: 'normal' });
+      audio.cues({ type: 'mapCleared' }, {});
+      return;
+    }
+    app.screen = 'fair-map';
+    app.results = null;
+    deps.resetPipeline();
+  }
+
+  function justMoved() {
+    const now = wall();
+    const d = app.data;
+    const grown = d.hasRecord ? applyGrowth(d.demon, now, d.settings) : { size: 0, updatedAtMs: now };
+    const demon = shrink(grown, JUST_MOVED_SHRINK_STEPS);
+    app.data = { ...d, hasRecord: true, demon, lastMoved: { atMs: now } };
+    persist(KEY_DEMON, demon);
+    persist(KEY_LAST_MOVED, { atMs: now });
+    setNotice(MSG.JUST_MOVED);
+    audio.say(MSG.JUST_MOVED.spoken, { priority: 'normal' });
+    audio.cues({ type: 'justMoved' }, {});
+  }
+
+  function changeSettings(change) {
+    const r = validateSettings(app.data.settings, change);
+    app.settingsError = r.message;
+    if (!r.ok) return;
+    // Grow the demon up to now with the old hours, then switch (Requirement 6).
+    const now = wall();
+    const demon = app.data.hasRecord ? applyGrowth(app.data.demon, now, app.data.settings) : app.data.demon;
+    app.data = { ...app.data, settings: r.settings, demon };
+    persist(KEY_SETTINGS, r.settings);
+    if (app.data.hasRecord) persist(KEY_DEMON, demon);
+  }
+
+  /** Every tap and gesture ends up here. Runs synchronously inside the click handler. */
+  function intent(name, arg) {
+    const s = app.screen;
+    if (name === 'noticeClose') { app.notice = null; return; }
+    if (s === 'fair-map') {
+      if (name === 'primary') {
+        const p = primaryAction(app.data.progress, map);
+        if (p.kind === 'replay') app.picker = true;
+        else handleStartTap(p.stopId);
+      } else if (name === 'startStop') handleStartTap(arg);
+      else if (name === 'pickerClose') app.picker = false;
+      else if (name === 'justMoved') justMoved();
+      else if (name === 'settings') { app.settingsOpen = !app.settingsOpen; app.settingsError = null; }
+      else if (name === 'settingsChange') changeSettings(arg);
+      return;
+    }
+    if (s === 'results') {
+      if (name === 'primary') {
+        if (app.results.primary === 'next-stop') handleStartTap(app.results.nextStopId, { fromGesture: arg === 'gesture' });
+        else backToMap();
+      } else if (name === 'secondary') backToMap();
+      return;
+    }
+    if (s === 'map-cleared') {
+      if (name === 'primary') {
+        app.screen = 'fair-map';
+        app.results = null;
+        deps.resetPipeline();
+      }
+      return;
+    }
+    if (name === 'stop' || name === 'hidden') {
+      if (s === 'session') app.intents.push(name);
+      else if (['starting', 'precheck', 'calibration'].includes(s)) {
+        if (name === 'hidden' || s !== 'starting') deps.camera.stop();
+        endBeforeSession(name === 'stop' ? 'tap' : 'hidden');
+      }
+    }
+  }
+
+  // ── Frames and ticks ──
+  function onPoseFrame(lm, nowMs) {
+    app.lm = lm;
+    app.newFrame = true;
+    if (app.screen === 'precheck' || app.screen === 'calibration') deps.phase.onFrame(lm);
+    if (app.screen === 'results' && deps.gesture && deps.camera.isStreaming && app.gestureState) {
+      const depthRatio = deps.depthRatio ? deps.depthRatio(lm) : 1;
+      const r = deps.gesture.step(app.gestureState, { lm, depthRatio, nowMs });
+      app.gestureState = r.state;
+      app.resultsGesture = r.holding;
+      if (r.fired) intent('primary', 'gesture');
+    }
+  }
+
+  function tick(nowMs) {
+    if (app.notice && nowMs - app.noticeSinceMs > 6000) app.notice = null; // banner hides after 6 s
+    const phase = deps.phase.currentPhase;
+    if (app.screen === 'precheck' || app.screen === 'calibration') {
+      if (phase === 'calibration' && app.lastPhase !== 'calibration') {
+        app.screen = 'calibration';
+        audio.cues({ type: 'calibrationStart' }, {});
+      } else if (phase === 'precheck' && app.lastPhase === 'calibration') {
+        app.screen = 'precheck';
+        audio.cues({ type: 'calibrationRetry' }, {});
+      } else if (phase === 'counting' && app.lastPhase !== 'counting') {
+        audio.cues({ type: 'calibrationDone' }, {});
+        app.lastPhase = phase;
+        startSession(nowMs);
+        return;
+      }
+      app.lastPhase = phase;
+      // Speak the Pre-Check prompts that the unchanged handlers show (text edge).
+      const text = getCoach();
+      if (text !== app.lastPrompt) {
+        app.lastPrompt = text;
+        const entry = Object.values(MSG).find((e) => e.text === text && e.spoken);
+        if (entry) audio.cues({ type: 'prompt', entry }, {});
+      }
+    }
+    if (app.screen === 'session' && app.runner) {
+      const intents = app.intents;
+      app.intents = [];
+      let events;
+      try {
+        events = app.runner.step({ nowMs, lm: app.lm, newFrame: app.newFrame, intents });
+      } catch (err) {
+        console.error('[SnackApp] runtime error', err);
+        events = [];
+        const summary = app.runner.summary();
+        summary.endReason = 'error';
+        app.newFrame = false;
+        finish(summary);
+        return;
+      }
+      app.newFrame = false;
+      dispatch(events, nowMs);
+      if (app.runner.phase === 'ended') {
+        const summary = app.runner.summary();
+        summary.unitNames = app.plan.map((p) => deps.detectors[p.detectorId].unitName);
+        finish(summary);
+      }
+      return;
+    }
+    app.newFrame = false;
+    if (app.screen === 'results' && deps.camera.isStreaming && nowMs - app.resultsSinceMs > RESULTS_IDLE_MS) {
+      deps.camera.stop();
+    }
+  }
+
+  // ── View model for DisplayLayer ──
+  function mapView(nowWall) {
+    const progress = app.data.progress;
+    const ev = entryView(app.data, nowWall);
+    const open = new Set(unlockedIds(progress, map));
+    const primary = primaryAction(progress, map);
+    return {
+      timeText: mapTimeText(ev),
+      demonScale: ev.scale,
+      demonKey: map[0].art.demon,
+      demonName: map[0].demonName,
+      primary,
+      picker: app.picker
+        ? map.filter((s) => open.has(s.id)).map((s, i) => ({ id: s.id, label: getStopLabel(i + 1, s.placeName) }))
+        : null,
+      cleared: mapCleared(progress, map),
+      settingsOpen: app.settingsOpen,
+      settings: app.data.settings,
+      settingsError: app.settingsError,
+      stops: map.map((s, i) => {
+        const state = isCleared(progress, s.id) ? 'cleared' : open.has(s.id) ? 'next' : 'locked';
+        return {
+          id: s.id,
+          number: i + 1,
+          label: getStopLabel(i + 1, s.placeName),
+          demonName: s.demonName,
+          state,
+          hint: lockedHint(progress, s.id, map),
+          noStamp: state !== 'cleared',
+          marker: s.marker,
+          stampKey: s.art.stamp,
+          demonKey: s.art.demon,
+        };
+      }),
+    };
+  }
+
+  function segmentView(nowMs) {
+    const v = app.runner ? app.runner.view(nowMs) : null;
+    if (!v) return null;
+    const det = v.detectorId;
+    const counting = v.phase === 'announce' && v.countdownN !== null && v.countdownN <= 3 && v.countdownN >= 1;
+    return {
+      phase: v.phase,
+      moveName: det ? MOVE_TEXT[det]?.text ?? '' : '',
+      count: counting ? String(v.countdownN) : String(v.count),
+      countdown: counting,
+      timeLeft: det ? `${v.timeLeftS}s` : '',
+      defaultCue: det ? DEFAULT_CUE[det] ?? null : null,
+      tutorialStep: v.phase === 'tutorial' ? TUTORIAL_STEPS[v.tutorialStepIndex] ?? null : null,
+      hint: v.phase === 'stopRequest' || (v.phase === 'tutorial' && TUTORIAL_STEPS[v.tutorialStepIndex]?.shape === 'hands'),
+      smallDemons: app.smallDemons.map((d) => d.kind),
+      popCount: app.popCount,
+      demonKey: app.stop.art.demon,
+      demonName: app.stop.demonName,
+    };
+  }
+
+  /** The coach line DisplayLayer shows in #coach-message. */
+  function coach(seg) {
+    const s = app.screen;
+    if (s === 'session' && seg) {
+      if (seg.phase === 'intro') return { text: app.stop.demonName, distance: 'near' };
+      if (seg.tutorialStep) return MSG[seg.tutorialStep.key];
+      if (seg.phase === 'announce') return { text: seg.countdown ? '' : seg.moveName, distance: 'far' };
+      const t = getCoach();
+      if (t) return { text: t, distance: getCoachDistance() };
+      return seg.defaultCue ?? { text: '', distance: 'far' };
+    }
+    if (s === 'precheck' || s === 'calibration') return { text: getCoach(), distance: getCoachDistance() };
+    if (s === 'starting') return MSG.TAP_ALLOW;
+    return { text: '', distance: 'far' };
+  }
+
+  function viewModel(nowMs = mono()) {
+    const seg = app.screen === 'session' ? segmentView(nowMs) : null;
+    return {
+      screen: app.screen,
+      notice: app.notice,
+      stop: app.stop ? { id: app.stop.id, backgroundKey: app.stop.art.background, colour: app.stop.colour } : null,
+      fairMap: app.screen === 'fair-map' ? mapView(wall()) : null,
+      segment: seg,
+      results: app.results ? { ...app.results, cameraOn: deps.camera.isStreaming, holding: app.resultsGesture } : null,
+      mapCleared: app.screen === 'map-cleared' ? { stamps: map.map((s) => s.art.stamp) } : null,
+      coach: coach(seg),
+      showVideo: app.screen === 'precheck' || app.screen === 'calibration' || app.screen === 'starting',
+      debug: !!deps.debug,
+    };
+  }
+
+  return { mount, intent, tick, onPoseFrame, viewModel, handleStartTap, get state() { return app; }, map };
+}

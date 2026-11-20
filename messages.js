@@ -1,35 +1,146 @@
 /**
  * messages.js — the single catalogue of every user-facing coach message.
  *
- * Each entry is { text, distance }:
+ * Each entry is { text, distance, spoken?, screen? }:
  *   'far'  — read from about 2 m away; shown at 8vh, so it must be short.
  *   'near' — read while holding the phone (errors); shown at 4vh.
+ *   spoken — the voice line (at most 10 words unless exempt, Requirement 16 criterion 7).
+ *   screen — 'segment' for cues, move names and Tutorial texts (at most 28 characters on screen).
+ * Spoken-only entries have text ''. They are never passed to setCoach().
  * messages.test.js estimates whether each message fits its font size.
  * Callers pass these entries to setCoach(); no other file may pass a string
  * literal to setCoach() (except '' to clear).
  */
-const far = (text) => Object.freeze({ text, distance: 'far' });
-const near = (text) => Object.freeze({ text, distance: 'near' });
+const entry = (distance) => (text, extra = {}) => Object.freeze({ text, distance, ...extra });
+const far = entry('far');
+const near = entry('near');
+const seg = (text, spoken) => far(text, spoken ? { spoken, screen: 'segment' } : { screen: 'segment' });
+const say = (spoken) => Object.freeze({ text: '', distance: 'far', spoken, spokenOnly: true });
 
 export const MSG = Object.freeze({
   STARTING_UP: far('Starting up…'),
-  LOADING: far("Loading… won't be long."),
+  LOADING: far("Loading… won't be long.", { spoken: "Loading. It won't take long." }),
   MODEL_READY: far('Model ready — camera next'),
   TAP_ALLOW: far('Tap Allow so the camera can see you.'),
   CAMERA_BLOCKED: near(
     'Camera access was blocked. Open your browser settings and allow the camera, then reload the page.',
+    { spoken: 'The camera is blocked. Please allow it in settings.' },
   ),
-  MODEL_FAILED: near("Couldn't load the pose model. Check your connection and reload."),
+  MODEL_FAILED: near("Couldn't load the pose model. Check your connection and reload.", {
+    spoken: "Couldn't load. Please check your connection and reload.",
+  }),
   CAMERA_ERROR: near('Something went wrong with the camera. Reload the page to try again.'),
   START_ERROR: near('Something went wrong while starting. Reload the page to try again.'),
-  CANT_SEE_KNEES: far("I can't see your knees — step back a little."),
-  STEP_BACK: far('Step back until your whole body is in the frame.'),
-  HOLD_STILL: far('Hold still…'),
-  CALIBRATION_RETRY: far("Step back a little — let's try again."),
+  CANT_SEE_KNEES: far("I can't see your knees — step back a little.", {
+    spoken: "I can't see your knees. Step back a little.",
+  }),
+  STEP_BACK: far('Step back until your whole body is in the frame.', { spoken: 'Take one step back.' }),
+  HOLD_STILL: far('Hold still…', { spoken: 'Stand tall. Get ready.' }),
+  CALIBRATION_RETRY: far("Step back a little — let's try again.", {
+    spoken: "Step back a little. Let's try again.",
+  }),
   CALIBRATION_DONE: far('Calibration done! Starting…'),
-  GO_LOWER: far('Go a little lower.'),
-  KNEES_OUT: far('Knees out!'),
+  GO_LOWER: far('Go a little lower.', { spoken: 'Go a little lower.' }),
+  KNEES_OUT: far('Knees out!', { spoken: 'Knees out!' }),
+
+  // ── Segment screen (Requirement 18; at most 28 characters on screen) ──────
+  STEP_BACK_KNEES: seg('Step back. Show your knees.', "I can't see your knees. Step back a little."),
+  PAUSED: seg('Paused. Step back in.', "Paused. Step back in when you're ready."),
+  RESUME: seg('Welcome back. 3, 2, 1, go.', 'Welcome back. Three, two, one, go.'),
+  STOP_REQUEST: seg('Stop now? Raise hands again.', 'Stop now? Raise both hands again.'),
+  RAISE_HINT: near('Raise both hands, 1 second', { screen: 'segment' }),
+  TUT_STAND: seg('Feet apart. Face the phone.', 'Feet shoulder-width apart. Face the phone. Whole body in view.'),
+  TUT_SQUAT: seg('Sit back. Knees over toes.', 'Sit back like a palanquin chair, then stand up.'),
+  TUT_STOP: seg('Hands up 1 second to stop.', 'Stand tall, raise both hands one second. Again to stop.'),
+  CONVERTED: seg("Nice, that one's gone.", "Nice, that one's gone."),
+  KEEP_GOING: seg('Keep going.', 'Keep going.'),
+  YOU_GOT_THIS: seg("You've got this.", "You've got this."),
+  CUE_SQUATS: seg('Sink low, stand tall.'),
+  MOVE_SQUATS: seg('SQUATS', 'Palanquin squats.'),
+  GO: seg('Go!', 'Go!'),
+
+  // ── Spoken only ───────────────────────────────────────────────────────────
+  SESSION_START: say("Let's go. Step back until I can see your knees."),
+  SEG1_PACE: say('Go at your own pace. Stop any time.'),
+  CALIBRATION_GOT_IT: say('Got it. Here we go.'),
+
+  // ── Temple Fair Map (near, read with the phone in hand) ───────────────────
+  MAP_TITLE: near('Temple Fair Map'),
+  NO_STAMP: near('No stamp yet.'),
+  JUST_MOVED_BTN: near('I just moved'),
+  JUST_MOVED: near('Thanks for telling us. The demon shrank.', {
+    spoken: 'Thanks for telling us. The demon shrank.',
+  }),
+  STORAGE_UNAVAILABLE: near("Your progress can't be saved in this browser. You can still play."),
+  VOICE_UNAVAILABLE: near("Voice isn't available in this browser. You'll see the coach on screen instead."),
+
+  // ── Stop result and Map-cleared screens (near) ────────────────────────────
+  NOT_CLEARED_ACK: near('Nice moving! Do every move once to clear this stop.', {
+    spoken: 'Nice moving! Do every move once to clear this stop.',
+  }),
+  NOT_CLEARED_YET: near("This stop isn't cleared yet. Try it again any time."),
+  STOPPED_ZERO: near("That's okay. Come back whenever you like.", {
+    spoken: "That's okay. Come back whenever you like.",
+  }),
+  AUTO_STOP: near('No problem. We saved what you did.', { spoken: 'No problem. We saved what you did.' }),
+  RUNTIME_ERROR: near('Something went wrong. We saved what you did.', {
+    spoken: 'Something went wrong. We saved what you did.',
+  }),
+  STAMP_NEW: near('Stop stamp earned!', { spoken: 'Stop stamp earned!' }),
+  STAMP_HAVE: near('Stamp already earned.'),
+  NEXT_UNLOCKED: near('Next stop unlocked.', { spoken: 'Next stop unlocked.' }),
+  BTN_NEXT_STOP: near('Next stop'),
+  BTN_BACK_TO_MAP: near('Back to the map'),
+  BTN_STOP: near('Stop'),
+  MAP_CLEARED_TITLE: far('Map cleared! Well done.', {
+    spoken: 'You cleared the whole map. Thank you for moving with us.',
+  }),
 });
 
 /** Countdown shown during calibration: "Get ready… N" (far). */
 export const getReady = (n) => far(`Get ready… ${n}`);
+
+// ── Builders. Each takes integers and falls back to 0 for anything else. ─────
+const int = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three'];
+
+/** Segment countdown: 3, 2, 1 (far, spoken "Three." ...). */
+export const getCountdown = (n) => {
+  const k = Math.min(3, int(n));
+  return Object.freeze({ text: String(k), distance: 'far', screen: 'segment', spoken: `${NUMBER_WORDS[k]}.` });
+};
+
+/** "12 squats." */
+export const getSegmentResult = (count, unit) => {
+  const n = int(count);
+  const u = unit && typeof unit === 'object' ? unit : { one: 'move', many: 'moves' };
+  return `${n} ${n === 1 ? u.one : u.many}.`;
+};
+
+/** Rep total every 5th Unit: "Five." / "10." */
+export const getRepCall = (n) => `${int(n)}.`;
+
+/**
+ * Requirement 21 criterion 2, first matching rule. unitWord 'reps' or 'moves'.
+ */
+export const getResultsSentence = (n, k, s, unitWord = 'reps') => {
+  const [N, K, S] = [int(n), int(k), int(s)];
+  const w = unitWord === 'moves' ? 'moves' : 'reps';
+  if (K >= 1) return `${N} ${w}, ${K} with knees caving in — widen your stance next time.`;
+  if (S >= 1) return `${N} ${w}, ${S} a little shallow — go a bit lower if it feels steady.`;
+  if (N >= 1) return `${N} ${w}, all with good form. Nice work!`;
+  return 'Thanks for moving with us. See you next time.';
+};
+
+/** Requirement 20 criterion 2: "Thanks for moving with us. 7 squats counted." */
+export const getStoppedAck = (count, unit) =>
+  `Thanks for moving with us. ${getSegmentResult(count, unit).slice(0, -1)} counted.`;
+
+/** "3 demons converted." */
+export const getConverted = (n) => {
+  const k = int(n);
+  return `${k} ${k === 1 ? 'demon' : 'demons'} converted.`;
+};
+
+/** Stop label first line: "Stop 1: Temple Plaza". */
+export const getStopLabel = (number, placeName) => `Stop ${int(number)}: ${placeName}`;

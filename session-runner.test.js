@@ -1,0 +1,158 @@
+// Feature: exorcism-snack, Property 18: One shared flow runs every Stop
+// Validates: Requirements 4.3, 4.4, 4.10, 9
+import { describe, it, expect } from 'vitest';
+import * as fc from 'fast-check';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createSessionRunner } from './session-runner.js';
+import { resolveSegments } from './stop-plan.js';
+import { MAP_CONFIG } from './stops.js';
+import { INTRO_SLOT_MS, TUTORIAL_PLANNED_MS } from './snack-constants.js';
+
+const DIR = dirname(fileURLToPath(import.meta.url));
+const VISIBLE = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
+
+/** Synthetic detector: one clean unit every `everyMs` while frames arrive; `missing` follows lm. */
+function fakeDetector(id, everyMs = 1000) {
+  let count = 0;
+  let next = 0;
+  return {
+    id,
+    unitName: { one: 'unit', many: 'units' },
+    reset(nowMs) { count = 0; next = nowMs + everyMs; },
+    onFrame({ nowMs }) {
+      if (everyMs > 0 && nowMs >= next) {
+        next = nowMs + everyMs;
+        count += 1;
+        return [{ type: 'unit', move: id, clean: true, index: count, atMs: nowMs }];
+      }
+      return [];
+    },
+    missing: (lm) => (lm && lm.length >= 27 ? null : 'knees'),
+    abort() {},
+    view: () => ({ count }),
+  };
+}
+const detectors = (everyMs) => ({
+  squats: fakeDetector('squats', everyMs),
+  'sumo-hold': fakeDetector('sumo-hold', everyMs),
+  punch: fakeDetector('punch', everyMs),
+  lion: fakeDetector('lion', everyMs),
+});
+
+/** Run a runner at 30 fps until it ends or maxMs passes. Returns { events, endMs }. */
+function run(runner, { maxMs = 400000, frame = () => VISIBLE, intentsAt = () => [] } = {}) {
+  const events = [];
+  for (let t = 0; t <= maxMs; t += 33) {
+    events.push(...runner.step({ nowMs: t, lm: frame(t), newFrame: true, intents: intentsAt(t) }).map((e) => ({ ...e, t })));
+    if (runner.phase === 'ended') return { events, endMs: t };
+  }
+  return { events, endMs: null };
+}
+
+const makeRunner = (stop, everyMs = 1000, extra = {}) =>
+  createSessionRunner({
+    stopId: stop.id,
+    intro: stop.intro,
+    tutorial: stop.tutorial,
+    plan: resolveSegments(stop, { secondMove: 'sumo-hold', lionEnabled: true }),
+    baseline: { standingHipKneeDistance: 0.25 },
+    detectors: detectors(everyMs),
+    ...extra,
+  });
+
+describe('Property 18: one shared flow runs every Stop', () => {
+  for (const stop of MAP_CONFIG) {
+    it(`${stop.id}: intro, tutorial only when flagged, every Segment in order, finished`, () => {
+      const r = makeRunner(stop);
+      const { events, endMs } = run(r);
+      const types = events.map((e) => e.type);
+      expect(types[0]).toBe('intro');
+      expect(types.includes('tutorialStep')).toBe(stop.tutorial);
+      const starts = events.filter((e) => e.type === 'segmentStart').map((e) => e.moveId);
+      expect(starts).toEqual(stop.segments.map((s) => s.moveId));
+      expect(events.at(-1)).toMatchObject({ type: 'sessionEnd', reason: 'finished' });
+      const sum = r.summary();
+      expect(sum.segments.every((s) => s.completed && s.units >= 1)).toBe(true);
+      // Real run time: intro + tutorial + per Segment (6 s lead-in + seconds), Requirement 9.7.
+      const segSec = stop.segments.reduce((a, s) => a + s.seconds, 0);
+      const expected = INTRO_SLOT_MS + (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + stop.segments.length * 5500 + segSec * 1000;
+      expect(Math.abs(endMs - expected)).toBeLessThan(200);
+    });
+  }
+
+  it('property: for any Stop config shape, the runner plays the Segments in order and ends', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ moveId: fc.constantFrom('squat', 'second'), seconds: fc.integer({ min: 5, max: 40 }) }), { minLength: 1, maxLength: 4 }),
+        fc.boolean(),
+        (segments, tutorial) => {
+          const stop = { id: 'x', intro: 'Hi.', tutorial, segments };
+          const r = makeRunner(stop);
+          const { events } = run(r);
+          expect(events.filter((e) => e.type === 'segmentStart').map((e) => e.moveId)).toEqual(segments.map((s) => s.moveId));
+          expect(events.at(-1).reason).toBe('finished');
+        },
+      ),
+      { numRuns: 25 },
+    );
+  });
+
+  it('static scan: no source file except stops.js names a Stop id, place or demon', () => {
+    const names = MAP_CONFIG.flatMap((s) => [s.id, s.placeName, s.demonName]);
+    const offenders = [];
+    for (const f of readdirSync(DIR)) {
+      if (!f.endsWith('.js') || f.endsWith('.test.js') || f === 'stops.js' || f.includes('vite.config')) continue;
+      const text = readFileSync(join(DIR, f), 'utf8');
+      for (const n of names) if (text.includes(`'${n}'`) || text.includes(`"${n}"`) || text.includes(`\`${n}\``)) offenders.push(`${f}: ${n}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe('ending early, pause and silence', () => {
+  const stop1 = MAP_CONFIG[0];
+
+  it('a Stop tap ends the Session as stopped and keeps the counted Units', () => {
+    const r = makeRunner(stop1);
+    const tapAt = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500 + 10000;
+    const { events } = run(r, { intentsAt: (t) => (t >= tapAt ? ['stop'] : []) });
+    expect(events.at(-1)).toMatchObject({ type: 'sessionEnd', reason: 'tap' });
+    expect(r.summary().segments[0]).toMatchObject({ completed: false });
+    expect(r.summary().segments[0].units).toBeGreaterThanOrEqual(9);
+  });
+
+  it('the Tutorial never feeds the detector (no Units before the first Segment starts)', () => {
+    const r = makeRunner(stop1, 33);
+    const { events } = run(r, { maxMs: INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5000 });
+    expect(events.some((e) => e.type === 'unit')).toBe(false);
+  });
+
+  it('out of frame over 1 s pauses the clock; 1 s visible + 3 s welcome back resumes; over 60 s ends', () => {
+    const start = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500;
+    const r = makeRunner(stop1);
+    const away = (t) => t > start + 5000 && t < start + 20000;
+    const { events } = run(r, { frame: (t) => (away(t) ? [] : VISIBLE) });
+    const pause = events.find((e) => e.type === 'pause');
+    expect(pause.t - (start + 5000)).toBeGreaterThan(1000);
+    const resume = events.find((e) => e.type === 'resume');
+    expect(resume.t - (start + 20000)).toBeGreaterThanOrEqual(4000);
+    // The Segment still ran its full 30 s of unpaused time.
+    const end0 = events.find((e) => e.type === 'segmentEnd');
+    expect(end0.t - start - (resume.t - pause.t)).toBeGreaterThanOrEqual(29900);
+
+    const r2 = makeRunner(stop1);
+    const { events: ev2 } = run(r2, { frame: (t) => (t > start + 5000 ? [] : VISIBLE) });
+    expect(ev2.at(-1)).toMatchObject({ type: 'sessionEnd', reason: 'auto' });
+  });
+
+  it('no silence longer than 5 s while Running', () => {
+    const r = makeRunner(stop1, 0); // detector never counts
+    const { events } = run(r);
+    const running = events.filter((e) => e.type === 'encourage');
+    expect(running.length).toBeGreaterThan(5);
+    const times = events.map((e) => e.t);
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeLessThanOrEqual(5500 + 33);
+  });
+});

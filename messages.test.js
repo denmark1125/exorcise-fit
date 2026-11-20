@@ -108,7 +108,59 @@ describe('no message is built from an error', () => {
 
   it('the catalogue exports no error-formatting helper', async () => {
     const mod = await import('./messages.js');
-    expect(Object.keys(mod).sort()).toEqual(['MSG', 'getReady']);
+    // Builders take integers and enums only (design "Message catalogue entry"); none formats an error.
+    expect(Object.keys(mod).sort()).toEqual([
+      'MSG', 'getConverted', 'getCountdown', 'getReady', 'getRepCall', 'getResultsSentence',
+      'getSegmentResult', 'getStopLabel', 'getStoppedAck',
+    ]);
+  });
+  it('builders fall back to 0 for junk input', async () => {
+    const m = await import('./messages.js');
+    for (const junk of [undefined, null, NaN, -1, 2.5, '3', {}]) {
+      expect(m.getResultsSentence(junk, junk, junk)).toBe('Thanks for moving with us. See you next time.');
+      expect(m.getSegmentResult(junk)).toBe('0 moves.');
+    }
+  });
+});
+
+describe('Segment screen texts (Requirement 18 criteria 3, 9, 11)', () => {
+  const segment = Object.entries(MSG).filter(([, e]) => e.screen === 'segment');
+  it('every segment text is at most 28 characters', () => {
+    const long = segment.filter(([, e]) => e.text.length > 28).map(([n]) => n);
+    expect(long).toEqual([]);
+    expect(segment.length).toBeGreaterThan(10);
+  });
+  it('every spoken line has at most 10 words, except the exempt lines', () => {
+    const EXEMPT = new Set(['MAP_CLEARED_TITLE']);
+    const long = Object.entries(MSG)
+      .filter(([n, e]) => e.spoken && !EXEMPT.has(n) && e.spoken.split(/\s+/).length > 10)
+      .map(([n]) => n);
+    expect(long).toEqual([]);
+  });
+  it('the move name SQUATS is shown and "Palanquin squats." is spoken', () => {
+    expect(MSG.MOVE_SQUATS.text).toBe('SQUATS');
+    expect(MSG.MOVE_SQUATS.spoken).toBe('Palanquin squats.');
+  });
+});
+
+describe('Requirement 21 criterion 2: result sentence, first matching rule', () => {
+  it('a to d', async () => {
+    const { getResultsSentence: f } = await import('./messages.js');
+    expect(f(12, 3, 2)).toBe('12 reps, 3 with knees caving in — widen your stance next time.');
+    expect(f(12, 0, 2)).toBe('12 reps, 2 a little shallow — go a bit lower if it feels steady.');
+    expect(f(12, 0, 0)).toBe('12 reps, all with good form. Nice work!');
+    expect(f(0, 0, 0)).toBe('Thanks for moving with us. See you next time.');
+    expect(f(5, 0, 0, 'moves')).toBe('5 moves, all with good form. Nice work!');
+  });
+});
+
+describe('banned words (Requirements 20.5, 25)', () => {
+  it('no text or spoken line says fail, failed, Station, sitting time or Mazu', async () => {
+    const m = await import('./messages.js');
+    const texts = Object.values(MSG).flatMap((e) => [e.text, e.spoken ?? '']);
+    texts.push(m.getResultsSentence(3, 1, 1), m.getStoppedAck(3), m.getConverted(2));
+    const bad = texts.filter((t) => /\bfail(ed)?\b|station|sitting time|you have been sitting|mazu|媽祖/i.test(t));
+    expect(bad).toEqual([]);
   });
 });
 
@@ -149,7 +201,8 @@ describe('every setCoach() call uses the catalogue', () => {
         const before = text.slice(Math.max(0, m.index - 20), m.index);
         if (/function\s*$/.test(before)) continue; // the definition itself
         const rest = text.slice(m.index + m[0].length);
-        if (!/^\s*(''\s*\)|""\s*\)|MSG\.[A-Z_]+\s*\)|getReady\([^()]*\)\s*\))/.test(rest)) {
+        // cueFor(...) returns only catalogue entries (design "Event flow").
+        if (!/^\s*(''\s*\)|""\s*\)|MSG\.[A-Z_]+\s*\)|getReady\([^()]*\)\s*\)|cueFor\([^()]*\)\s*\))/.test(rest)) {
           offenders.push(`${f}: setCoach(${rest.split('\n')[0]}`);
         }
       }

@@ -164,34 +164,34 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
   - _Requirements: competition.md working rules_
   - Verify: both commands exit 0; `.gitignore` does not exclude `.kiro`; journal entry exists
 
-- [ ] 8. App flow, segment engine and squat detector
-  - [ ] 8.1 Add the mode switch and `snack-app.js` shell
+- [x] 8. App flow, segment engine and squat detector
+  - [x] 8.1 Add the mode switch and `snack-app.js` shell
     - `main.js`: default is snack, `?mode=squat` keeps the step-1 page; `?debug=1` shows the Debug panel
     - Additive `PhaseController.aspect`/`reset()` and `CameraManager.isStreaming`; screen flow Map → Stop → result → next Stop or map; camera kept for "Next stop"
     - _Requirements: 1.1, 1.4, 1.5, 20.8, 20.9, 20.10, 26.1, 26.2_
     - Verify: `npm test` passes; `?mode=squat` on a phone behaves as before
 
-  - [ ] 8.2 Create `frame-metrics.js` and `squat-detector.js` (wraps the existing `RepCounter`)
+  - [x] 8.2 Create `frame-metrics.js` and `squat-detector.js` (wraps the existing `RepCounter`)
     - Squat rules referenced by Squat_Counter_Spec number, not re-specified
     - _Requirements: 1.1, 11.1, 11.6_
     - Verify: `npx vitest --run frame-metrics.test.js squat-detector.test.js`
 
-  - [ ] 8.3 Create `segment-clock.js` and `session-runner.js` (one shared flow driven by the resolved Segments)
+  - [x] 8.3 Create `segment-clock.js` and `session-runner.js` (one shared flow driven by the resolved Segments)
     - Intro, Segments with countdown, result lines, pause/resume, 60 s auto-end, page-hidden stop
     - _Requirements: 4.3, 4.7, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.8, 9.10, 19.2, 19.3, 19.4, 26.6_
     - Verify: `npx vitest --run segment-clock.test.js session-runner.test.js`
 
-  - [ ] 8.4 Add the Segment screen: snack branch in `display-layer.js`, `index.html` containers, Stop button, catalogue entries
+  - [x] 8.4 Add the Segment screen: snack branch in `display-layer.js`, `index.html` containers, Stop button, catalogue entries
     - Exactly three Far items (move name, count/time, cue ≤ 28 characters); Stop button never overlaps them
     - _Requirements: 1.6, 1.8, 11.2, 18.1, 18.2, 18.3, 18.4, 18.6, 18.7, 18.8, 18.9, 18.11, 19.8_
     - Verify: `npx vitest --run messages.test.js display-layer.test.js` pass; on a phone the Segment screen shows three items
 
-  - [ ] 8.5 Write property test for the segment clock
+  - [x] 8.5 Write property test for the segment clock
     - **Property 20: The segment clock never advances while paused**
     - _Requirements: 9.4, 19.2, 19.3, 19.5_
     - Verify: `npx vitest --run segment-clock.test.js`; mutation: let `elapsedMs` add time while paused, goes red
 
-  - [ ] 8.6 Write property test for the shared flow
+  - [x] 8.6 Write property test for the shared flow
     - **Property 18: One shared flow runs every Stop**
     - _Requirements: 4.3, 4.4, 4.10_
     - Verify: `npx vitest --run session-runner.test.js`; mutation: add `if (stopId === 'stop-3')` to `session-runner.js`, the static scan goes red

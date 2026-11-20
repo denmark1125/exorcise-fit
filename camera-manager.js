@@ -106,6 +106,10 @@ export const CameraManager = (() => {
       return _state;
     },
 
+    /** True while a camera stream is alive (state stays 'granted' after stop()). */
+    get isStreaming() {
+      return _stream !== null;
+    },
     start,
     stop,
   };

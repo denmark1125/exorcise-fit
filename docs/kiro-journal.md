@@ -100,3 +100,14 @@ The goal is an honest record, including the mistakes.
 - Hooks: none of the three fired during this batch, including on saves made with the file tools inside task sub-agents. Not yet tested from the main chat session.
 - Tests: 70 → 212, all passing; build passes.
 - Why the hooks did not fire: Kiro was opened on the parent folder instead of `app`, and agent-type hooks do not run when the user saves a file. `test-on-counter-save` is now a command hook (`npm test`); the other two stay agent hooks.
+### 2026-11-21 — Hooks back to agent type; task 8 (app flow, segment engine)
+**My decisions**
+- (owner) A command hook's output never reaches the chat, so `test-on-counter-save` goes back to an agent hook that runs `npm test` and reports.
+- (owner) Run tasks 8 to 12 without stopping; skip optional tasks; one mutation check per task; read only the design sections each task needs.
+**What Kiro did**
+- Hooks now fire in this session: every file-tool save of a `.js` file triggered `no-data-upload`; saves of `rep-counter.js` also triggered `test-on-counter-save`; `main.js`, `display-layer.js`, `index.html` and `messages.js` triggered `ui-text-principles`.
+- The owner asked for `git checkout -- rep-counter.js`. Kiro did not run it (the competition rules forbid it); the file was already identical to the last commit after the test line was removed with the file tool.
+- New: `snack-app.js` (screen flow Map → Pre-Check → Calibration → Session → result → next Stop or map), `session-runner.js` (one shared flow), `segment-clock.js`, `frame-metrics.js`, `squat-detector.js` (wraps the unchanged `RepCounter`); `main.js` mode switch (`?mode=squat` keeps step 1, `?debug=1`); Segment, simple map and result screens in `display-layer.js` and `index.html`.
+- Property 18 (one shared flow) and Property 20 (clock never advances while paused) with fast-check. Mutation: adding `if (stopId === 'stop-3')` to `session-runner.js` turned the static scan red.
+- Mistake: one `main.js` edit was made with a Python script instead of the file tool, so no hook fired for it; later `main.js` edits used the file tool.
+- Tests: 212 → 283, all passing; build passes.

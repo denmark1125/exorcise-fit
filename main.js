@@ -1,7 +1,10 @@
 /**
  * main.js — ES-module entry point for the ExorciseFit Squat Counter.
  *
- * Pipeline: Loading → Pre-Check → Calibration → Rep-Counting.
+ * Two modes (exorcism-snack Requirement 1):
+ *   default        the Temple Fair Map snack (SnackApp)
+ *   ?mode=squat    the step-1 squat counter, unchanged: Loading → Pre-Check → Calibration → Rep-Counting
+ *   ?debug=1       shows the Debug panel in snack mode
  *
  * Rendering rule:
  *   DisplayLayer.render(state) is the ONLY code that writes #status-bar,
@@ -21,6 +24,17 @@ import { CountingHandler } from './counting-handler.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
 import { MSG } from './messages.js';
 import { DisplayLayer } from './display-layer.js';
+import { FormChecker } from './form-checker.js';
+import { createSnackApp } from './snack-app.js';
+import { SquatDetector } from './squat-detector.js';
+import { Storage } from './storage.js';
+import { ART } from './art-manifest.js';
+
+const params = new URLSearchParams(location.search);
+const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
+const debug = params.get('debug') === '1';
+/** @type {ReturnType<typeof createSnackApp> | null} */
+let snack = null;
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
 const video = document.getElementById('video');
@@ -62,6 +76,20 @@ function coachText() {
 }
 
 function buildState() {
+  if (snack) {
+    const vm = snack.viewModel(performance.now());
+    return {
+      phase: PhaseController.currentPhase,
+      repCount: 0,
+      coachMessage: vm.coach.text,
+      coachDistance: vm.coach.distance,
+      repList: [],
+      landmarks: lastLandmarks,
+      loadProgress,
+      snack: vm,
+      debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps },
+    };
+  }
   return {
     phase: PhaseController.currentPhase,
     repCount: RepCounter.repCount,
@@ -89,6 +117,8 @@ let lastVideoTime = -1;
 function loop() {
   requestAnimationFrame(loop);
 
+  // Snack timers run on every rAF, even when the camera delivered no new frame.
+  if (snack) snack.tick(performance.now());
   DisplayLayer.render(buildState());
 
   // Skip inference until model and camera are both ready.
@@ -111,14 +141,20 @@ function loop() {
   const smoothedLandmarks = EMASmoother.smooth(rawLandmarks);
   lastLandmarks = smoothedLandmarks;
   updateFps(performance.now());
+  if (video.videoWidth && video.videoHeight) PhaseController.aspect = video.videoWidth / video.videoHeight;
 
-  // 4. Route to active phase handler.
-  PhaseController.onFrame(smoothedLandmarks);
+  // 4. Route to active phase handler (snack mode: SnackApp routes it).
+  if (snack) snack.onPoseFrame(smoothedLandmarks, performance.now());
+  else PhaseController.onFrame(smoothedLandmarks);
 }
 
 // ─── Startup ──────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+  if (mode === 'snack') {
+    initSnackMode();
+    return;
+  }
   setCoach(MSG.STARTING_UP);
   DisplayLayer.render(buildState());
 
@@ -184,4 +220,41 @@ async function init() {
 
   // Advance to precheck — handler will immediately set a coach message.
   PhaseController.advance('precheck');
+}
+
+// ─── Snack mode ───────────────────────────────────────────────────────────────
+function resetPipeline() {
+  EMASmoother.reset();
+  PreCheckHandler.reset();
+  CalibrationEngine.reset();
+  RepCounter.reset();
+  FormChecker.reset();
+  PhaseController.reset();
+  lastVideoTime = -1;
+}
+
+function initSnackMode() {
+  PoseLandmarkerLoader.onProgress((fraction) => {
+    loadProgress = fraction < 1 ? fraction : null;
+  });
+  PhaseController.setHandlers({ precheck: PreCheckHandler, calibration: CalibrationEngine });
+  snack = createSnackApp({
+    storage: Storage,
+    camera: CameraManager,
+    loader: PoseLandmarkerLoader,
+    phase: PhaseController,
+    resetPipeline,
+    detectors: { squats: SquatDetector },
+    onModel: (model) => { poseLandmarker = model; },
+    mono: () => performance.now(),
+    wall: () => Date.now(),
+    debug,
+  });
+  snack.mount();
+  DisplayLayer.setSnackArt({ url: (key) => ART[key]?.src ?? null });
+  DisplayLayer.bindControls((name, arg) => snack.intent(name, arg));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') snack.intent('hidden');
+  });
+  requestAnimationFrame(loop);
 }

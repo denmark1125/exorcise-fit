@@ -1,0 +1,59 @@
+/**
+ * squat-detector.js: the squat MoveDetector. Wraps the unchanged RepCounter.
+ *
+ * Interface (shared by all move detectors, see design "Segment engine"):
+ *   reset(nowMs, baseline, durationMs), onFrame(frame) -> MoveEvent[], missing(lm), abort(), view()
+ *
+ * It reads RepCounter.repCount for new reps and watches the coach text for the edges
+ * GO_LOWER (shallow) and KNEES_OUT (knees). It never calls setCoach() itself.
+ *
+ * Requirements: 1.1, 11.1, 11.6 (squat rules are Squat_Counter_Spec's, not re-specified here)
+ */
+import { RepCounter } from './rep-counter.js';
+import { VisibilityGuard } from './visibility-guard.js';
+import { getCoach } from './status-bus.js';
+import { MSG } from './messages.js';
+
+export const SquatDetector = {
+  id: 'squats',
+  unitName: Object.freeze({ one: 'squat', many: 'squats' }),
+  _count: 0,
+  _lastText: '',
+
+  reset() {
+    RepCounter.reset();
+    this._count = 0;
+    this._lastText = getCoach();
+  },
+
+  /** @param {{ lm:Array, baseline:object, nowMs:number }} frame */
+  onFrame(frame) {
+    const events = [];
+    RepCounter.onFrame(frame.lm, frame.baseline, frame.nowMs);
+    const text = getCoach();
+    if (text !== this._lastText) {
+      if (text === MSG.GO_LOWER.text) events.push({ type: 'formError', move: 'squat', kind: 'shallow', atMs: frame.nowMs });
+      if (text === MSG.KNEES_OUT.text) events.push({ type: 'formError', move: 'squat', kind: 'knees', atMs: frame.nowMs });
+      this._lastText = text;
+    }
+    while (this._count < RepCounter.repCount) {
+      this._count += 1;
+      const tag = RepCounter.repList[this._count - 1]?.formTag;
+      events.push({ type: 'unit', move: 'squat', clean: tag === 'Good', index: this._count, atMs: frame.nowMs });
+    }
+    return events;
+  },
+
+  /** What the pause logic must wait for: 'knees' when hips or knees are not clearly visible. */
+  missing(lm) {
+    return VisibilityGuard.allVisible(lm) ? null : 'knees';
+  },
+
+  abort() {
+    RepCounter.abortCandidate();
+  },
+
+  view() {
+    return { count: this._count };
+  },
+};

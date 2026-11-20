@@ -166,6 +166,10 @@ function drawOverlay(e, landmarks) {
  */
 export function render(state) {
   const e = getEls();
+  if (state.snack) {
+    renderSnack(state, e);
+    return;
+  }
   const repList = state.repList ?? [];
   setText(e.status, 'status',
     composeStatusText(state.phase, state.repCount, repList, state.coachMessage));
@@ -195,4 +199,229 @@ export function render(state) {
   drawOverlay(e, state.landmarks);
 }
 
-export const DisplayLayer = { render };
+// ─── Snack mode (exorcism-snack) ──────────────────────────────────────────────
+//
+// render() hands state.snack (SnackApp.viewModel()) to renderSnack(). Each screen is rebuilt from a
+// template only when its structure key changes; per-frame values (count, time) are written in place.
+// Buttons carry data-intent / data-arg; bindControls() turns a click into one intent call.
+
+/** Which shared elements a snack screen shows (pure). */
+export function visibilityForScreen(screen, { debug = false } = {}) {
+  const camera = screen === 'starting' || screen === 'precheck' || screen === 'calibration';
+  return {
+    video: camera,
+    stage: !camera,
+    coach: camera || screen === 'session',
+    debugPanel: debug && (camera || screen === 'session'),
+    progress: screen === 'starting',
+  };
+}
+
+export const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** Markup for a drawn shape: [{ tag, attrs, text? }] using only safe SVG tags (snack-art.js). */
+export function shapeMarkup(shape, cls = '') {
+  if (!shape) return '';
+  const node = (n) => {
+    const attrs = Object.entries(n.attrs ?? {}).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
+    const kids = (n.children ?? []).map(node).join('');
+    return `<${n.tag}${attrs}>${esc(n.text ?? '')}${kids}</${n.tag}>`;
+  };
+  return `<svg class="${cls}" viewBox="${esc(shape.viewBox)}" aria-hidden="true">${shape.nodes.map(node).join('')}</svg>`;
+}
+
+const snackLast = { key: null, count: null, time: null, pop: 0, screenClass: null, stageSrc: null, notice: null, vis: null };
+let snackEls = null;
+let renderers = {};
+let snackArt = { url: () => null, shape: () => null, onStage: () => {} };
+
+/** snack-app art adapter: url(key) -> local '/art/..' or null; shape(name) -> drawn shape. */
+export function setSnackArt(art) {
+  snackArt = { ...snackArt, ...art };
+}
+
+/** Screen renderers can be replaced per screen: { [screen]: (vm) => { key, html } }. */
+export function setSnackRenderers(r) {
+  renderers = { ...renderers, ...r };
+}
+
+function getSnackEls() {
+  if (!snackEls) {
+    snackEls = {
+      stage: document.getElementById('snack-stage'),
+      layer: document.getElementById('snack-layer'),
+      notice: document.getElementById('snack-notice'),
+    };
+  }
+  return snackEls;
+}
+
+function img(key, cls, alt = '') {
+  const url = snackArt.url(key);
+  return url ? `<img class="${cls}" src="${esc(url)}" alt="${esc(alt)}" decoding="async">` : `<div class="${cls} art-fallback">${esc(alt)}</div>`;
+}
+export { img as artImg };
+
+function hintMarkup() {
+  return `<div class="raise-hint">${shapeMarkup(snackArt.shape('hands'), 'hint-icon')}<span>Raise both hands, 1 second</span></div>`;
+}
+
+// Default renderers. Each returns { key, html }; the key decides when to rebuild.
+renderers.session = (vm) => {
+  const s = vm.segment;
+  const step = s.tutorialStep;
+  const demons = s.smallDemons
+    .map((k) => img(k === 'knees' ? 'demon_knee' : 'demon_shallow', 'small-demon', k === 'knees' ? 'Knee Pincher' : 'Shallow Imp'))
+    .join('');
+  const showCount = s.phase !== 'intro' && s.phase !== 'tutorial';
+  const key = ['session', s.phase === 'announce' ? 'announce' : s.phase, s.moveName, step?.key, s.hint, s.smallDemons.join(','), showCount].join('|');
+  const html = `
+    ${showCount ? `<div class="seg-move far-panel">${esc(s.moveName)}</div>
+    <div class="seg-row"><span class="seg-count" data-live="count"></span><span class="seg-time" data-live="time"></span></div>` : ''}
+    ${step ? `<div class="tut-illustration">${shapeMarkup(snackArt.shape(step.shape), 'tut-shape')}</div>${img('coach', 'tut-coach', 'Coach')}` : ''}
+    ${s.hint ? hintMarkup() : ''}
+    <div class="small-demons">${demons}</div>
+    ${showCount ? img(s.demonKey, 'seg-demon', s.demonName) : ''}
+    <button class="btn btn-stop" data-intent="stop">Stop</button>`;
+  return { key, html };
+};
+
+renderers['fair-map'] = (vm) => {
+  const m = vm.fairMap;
+  const stops = m.stops
+    .map((s) => `<button class="map-stop ${s.state}" ${s.state === 'locked' ? 'disabled' : `data-intent="startStop" data-arg="${esc(s.id)}"`}>
+        <span class="map-stop-label">${esc(s.label)}<br>${esc(s.demonName)}</span>
+        ${s.hint ? `<span class="map-hint">${esc(s.hint)}</span>` : ''}
+        ${s.noStamp ? '<span class="map-hint">No stamp yet.</span>' : ''}
+      </button>`)
+    .reverse()
+    .join('');
+  const html = `<div class="map-title near-panel">Temple Fair Map</div>
+    <div class="map-list">${stops}</div>
+    <div class="map-time near-panel">${esc(m.timeText)}</div>
+    <div class="map-bottom">
+      <div class="map-demon-slot">${img(m.demonKey, 'map-demon', m.demonName)}</div>
+      <div class="map-buttons">
+        <button class="btn btn-primary" data-intent="primary">${esc(m.primary.label)}</button>
+        <button class="btn" data-intent="justMoved">I just moved</button>
+      </div>
+    </div>`;
+  return { key: html, html };
+};
+
+renderers.results = (vm) => {
+  const r = vm.results;
+  const html = `<div class="res-lines near-panel">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
+    <div class="res-demons">${img(r.demonKey, `res-stop-demon ${r.stopDemonState}`, '')}</div>
+    <div class="res-stamp near-panel">${r.stampState !== 'none' ? img(r.stampKey, 'res-stamp-img', 'Stamp') : ''}<span>${esc(r.stampText)}</span></div>
+    <div class="res-info near-panel">${r.info.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
+    ${r.cameraOn ? hintMarkup() : ''}
+    <button class="btn btn-primary res-primary" data-intent="primary">${esc(r.primaryLabel)}</button>
+    ${r.secondaryLabel ? `<button class="btn res-secondary" data-intent="secondary">${esc(r.secondaryLabel)}</button>` : ''}
+    ${img('coach', 'res-coach', 'Coach')}`;
+  return { key: html, html };
+};
+
+renderers['map-cleared'] = (vm) => {
+  const html = `<div class="cleared-title far-panel">Map cleared! Well done.</div>
+    <div class="cleared-stamps">${vm.mapCleared.stamps.map((k) => img(k, 'cleared-stamp', 'Stamp')).join('')}</div>
+    <button class="btn btn-primary" data-intent="primary">Back to the map</button>`;
+  return { key: html, html };
+};
+
+renderers.starting = () => ({ key: 'starting', html: '' });
+renderers.precheck = () => ({ key: 'precheck', html: '<button class="btn btn-stop" data-intent="stop">Stop</button>' });
+renderers.calibration = () => ({ key: 'calibration', html: '<button class="btn btn-stop" data-intent="stop">Stop</button>' });
+
+function stageFor(vm) {
+  if (vm.screen === 'fair-map' || vm.screen === 'map-cleared') return { key: 'bg_fairmap', colour: '#2a1d14' };
+  if (vm.stop) return { key: vm.stop.backgroundKey, colour: vm.stop.colour };
+  return { key: null, colour: '#000' };
+}
+
+function renderSnack(state, e) {
+  const vm = state.snack;
+  const se = getSnackEls();
+  const vis = visibilityForScreen(vm.screen, { debug: vm.debug });
+  const visKey = JSON.stringify(vis) + vm.screen;
+  if (snackLast.vis !== visKey) {
+    snackLast.vis = visKey;
+    if (e.video) e.video.style.visibility = vis.video ? 'visible' : 'hidden';
+    if (e.canvas) e.canvas.style.visibility = vis.video ? 'visible' : 'hidden';
+    if (se.stage) se.stage.style.display = vis.stage ? 'block' : 'none';
+    document.body.className = `snack screen-${vm.screen}`;
+  }
+  // Stage background: the art when it is ready, else the fallback colour (Requirement 24.12).
+  const st = stageFor(vm);
+  const src = st.key ? snackArt.url(st.key) : null;
+  const stageKey = `${src}|${st.colour}`;
+  if (se.stage && snackLast.stageSrc !== stageKey) {
+    snackLast.stageSrc = stageKey;
+    se.stage.style.backgroundColor = st.colour;
+    if (src) se.stage.setAttribute('src', src);
+    else se.stage.removeAttribute('src');
+  }
+  // Screen body.
+  const r = (renderers[vm.screen] ?? (() => ({ key: vm.screen, html: '' })))(vm);
+  if (se.layer && snackLast.key !== r.key) {
+    snackLast.key = r.key;
+    se.layer.innerHTML = r.html;
+    snackLast.count = null;
+    snackLast.time = null;
+  }
+  // Live values of the Segment screen, with the count pop (Requirement 18 criterion 6).
+  if (vm.screen === 'session' && se.layer) {
+    const c = se.layer.querySelector('[data-live="count"]');
+    const t = se.layer.querySelector('[data-live="time"]');
+    if (c && snackLast.count !== vm.segment.count) {
+      c.textContent = vm.segment.count;
+      snackLast.count = vm.segment.count;
+      if (vm.segment.popCount !== snackLast.pop && typeof c.animate === 'function') {
+        c.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' });
+      }
+      snackLast.pop = vm.segment.popCount;
+    }
+    if (t && snackLast.time !== vm.segment.timeLeft) {
+      t.textContent = vm.segment.countdown ? '' : vm.segment.timeLeft;
+      snackLast.time = vm.segment.timeLeft;
+    }
+  }
+  // Notice banner (near messages; hides after 6 s or on tap).
+  const n = vm.notice ? vm.notice.text : '';
+  if (se.notice && snackLast.notice !== n) {
+    snackLast.notice = n;
+    se.notice.textContent = n;
+    se.notice.style.display = n ? 'block' : 'none';
+  }
+  // Shared elements.
+  setText(e.coach, 'coach', state.coachMessage);
+  const near = state.coachDistance === 'near';
+  if (e.coach && last.coachNear !== near) {
+    e.coach.classList.toggle('coach-near', near);
+    last.coachNear = near;
+  }
+  setDisplay(e.coach, 'showCoach', vis.coach && !!state.coachMessage);
+  setDisplay(e.rep, 'showRep', false);
+  setDisplay(e.list, 'showList', false);
+  setDisplay(e.status, 'showStatus', false);
+  setDisplay(e.debug, 'showDebug', vis.debugPanel);
+  if (vis.debugPanel) DebugPanel.render(state);
+  const lp = state.loadProgress;
+  renderProgress(e, vis.progress && lp != null && lp < 1, lp);
+  if (vis.video) drawOverlay(e, state.landmarks);
+}
+
+/** Delegated click handling: one call per tap, inside the browser's click event (audio unlock). */
+export function bindControls(onIntent) {
+  const se = getSnackEls();
+  const handler = (ev) => {
+    const btn = ev.target.closest?.('[data-intent]');
+    if (!btn || btn.disabled) return;
+    onIntent(btn.getAttribute('data-intent'), btn.getAttribute('data-arg') ?? undefined);
+  };
+  se.layer?.addEventListener('click', handler);
+  se.notice?.addEventListener('click', () => onIntent('noticeClose'));
+}
+
+export const DisplayLayer = { render, bindControls, setSnackArt, setSnackRenderers };
