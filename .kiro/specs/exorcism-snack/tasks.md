@@ -158,7 +158,7 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 3.10, 3.11, 3.13, 5.10_
     - Verify: `npx vitest --run map-progress.test.js`; mutation: `canStart` always true, goes red
 
-- [-] 7. Checkpoint: art and foundation
+- [x] 7. Checkpoint: art and foundation
   - Run `npm test` and `npx vite build --mode development`; both must pass.
   - Commit; add a journal entry (My decisions / What Kiro did).
   - _Requirements: competition.md working rules_

@@ -99,3 +99,4 @@ The goal is an honest record, including the mistakes.
 - Fixed while working: fractional demon sizes were dropped by storage; duplicated work-hour defaults; shrink wording in the design. Notes added to design.md "Implementation notes".
 - Hooks: none of the three fired during this batch, including on saves made with the file tools inside task sub-agents. Not yet tested from the main chat session.
 - Tests: 70 → 212, all passing; build passes.
+- Why the hooks did not fire: Kiro was opened on the parent folder instead of `app`, and agent-type hooks do not run when the user saves a file. `test-on-counter-save` is now a command hook (`npm test`); the other two stay agent hooks.
