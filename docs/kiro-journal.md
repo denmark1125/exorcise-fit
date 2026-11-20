@@ -100,7 +100,7 @@ The goal is an honest record, including the mistakes.
 - Hooks: none of the three fired during this batch, including on saves made with the file tools inside task sub-agents. Not yet tested from the main chat session.
 - Tests: 70 → 212, all passing; build passes.
 - Why the hooks did not fire: Kiro was opened on the parent folder instead of `app`, and agent-type hooks do not run when the user saves a file. `test-on-counter-save` is now a command hook (`npm test`); the other two stay agent hooks.
-### 2026-11-21 — Hooks back to agent type; task 8 (app flow, segment engine)
+### 2026-11-20 — Hooks back to agent type; task 8 (app flow, segment engine)
 **My decisions**
 - (owner) A command hook's output never reaches the chat, so `test-on-counter-save` goes back to an agent hook that runs `npm test` and reports.
 - (owner) Run tasks 8 to 12 without stopping; skip optional tasks; one mutation check per task; read only the design sections each task needs.
@@ -111,7 +111,7 @@ The goal is an honest record, including the mistakes.
 - Property 18 (one shared flow) and Property 20 (clock never advances while paused) with fast-check. Mutation: adding `if (stopId === 'stop-3')` to `session-runner.js` turned the static scan red.
 - Mistake: one `main.js` edit was made with a Python script instead of the file tool, so no hook fired for it; later `main.js` edits used the file tool.
 - Tests: 212 → 283, all passing; build passes.
-### 2026-11-21 — Task 9 (voice, tones, iOS unlock)
+### 2026-11-20 — Task 9 (voice, tones, iOS unlock)
 **My decisions**
 - (owner) No new decisions in this batch; it follows the approved design.
 **What Kiro did**
@@ -120,7 +120,7 @@ The goal is an honest record, including the mistakes.
 - Found while working: the catalogue scan's `MSG.[A-Z_]+` pattern cannot see digits, so `SEG1_PACE` was renamed `FIRST_SEGMENT_PACE`. The first Segment speaks the move name and the pace line as one 10-word utterance, so the countdown cannot cut it off.
 - Mutation: deleting the `pause` entry from the director turned Property 38 red.
 - Tests: 283 → 322, all passing; build passes.
-### 2026-11-21 — Task 10 (stop gesture, Small demons)
+### 2026-11-20 — Task 10 (stop gesture, Small demons)
 **My decisions**
 - (owner) No new decisions in this batch.
 **What Kiro did**
@@ -129,3 +129,14 @@ The goal is an honest record, including the mistakes.
 - Required tests of Requirement 19.15: Low stance with hands up for 2.5 s gives no Stop request; standing for 1 s does. Mutation: removing the depth-ratio clause turned the negative and boundary tests red.
 - Found by that mutation: the fast-check property stayed green, because its random streams were mostly shorter than the 1 s hold. Fixed by requiring at least 40 frames.
 - Tests: 322 → 332, all passing; build passes.
+- Correction: the task 8 to 10 entries were first dated 2026-11-21; the work was done on 2026-11-20.
+### 2026-11-20 — Task 11 (Temple Fair Map, Stop result, Map-cleared, Tutorial)
+**My decisions**
+- (owner) No new decisions in this batch; the marker positions stay at the starting values until the owner's hands-on check.
+**What Kiro did**
+- `art-loader.js` (decode before showing, 8 s per-file timeout, `whenReady` always settles), `snack-art.js` (lock, gear, raised hands and Tutorial figures drawn in code; fallbacks), `map-view.js` (markers placed with the camera overlay's cover mapping), `map-screen.js` (markers with lock / number / stamp, labels, time line, Sitting Demon, primary button, "I just moved", replay picker, settings sheet). Debug panel gets an art on/off switch (`artEnabled`).
+- Result screen: coach sentence by the first-match rule, Stop demon defeated or pushed back, Sitting Demon at its new size, stamp text, "Next stop unlocked.", "Next stop" / "Back to the map", Raise-hands as the primary action, camera released after 60 s idle. Map-cleared screen after the first full clear. Tutorial: three steps, 14 s, no counting, no gesture.
+- Checked in headless Chrome with a fake camera: the map renders with the art; one tap on "Start: Stop 1" reaches Pre-Check with "I can't see your knees" and no script errors; the Stop button there gives the "That's okay" result. Headless Chrome has no speech voice, so the "Voice isn't available" notice appeared, which is the planned fallback. Not checked: a real person squatting, voice on a real iPhone.
+- Found in the screenshot: the Stop 1 label ran into the time line, because "No stamp yet." had its own line. It now sits on the demon line, as the design says.
+- Mutation: calling the gesture detector in the Tutorial phase turned the Tutorial test red.
+- Tests: 332 → 348, all passing; build passes.

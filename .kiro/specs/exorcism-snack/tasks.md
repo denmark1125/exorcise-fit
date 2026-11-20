@@ -270,25 +270,25 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 11.3, 11.4, 15.1, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8_
     - Verify: `npx vitest --run small-demons.test.js`; mutations: drop the "already present" check (29 red); drop the `clean` check (29 red)
 
-- [ ] 11. Temple Fair Map, Stop result and Map-cleared screens
-  - [ ] 11.1 Create `snack-art.js` and `art-loader.js`: manifest lookup, fallback shapes, pre-decode before a Session
+- [x] 11. Temple Fair Map, Stop result and Map-cleared screens
+  - [x] 11.1 Create `snack-art.js` and `art-loader.js`: manifest lookup, fallback shapes, pre-decode before a Session
     - Local `/art/` paths only; a missing file never blocks play; art switch in the Debug panel
     - _Requirements: 24.11, 24.12, 24.15, 26.2_
     - Verify: `npx vitest --run snack-art.test.js`
 
-  - [ ] 11.2 Build the Temple Fair Map screen (`map-view.js`, `display-layer.js`, `index.html`)
+  - [x] 11.2 Build the Temple Fair Map screen (`map-view.js`, `display-layer.js`, `index.html`)
     - Map background, markers by the cover mapping, Sitting Demon with time line, primary button, "I just moved", settings gear
     - Extend `messages.test.js` fit table for the Map texts (390×844)
     - _Requirements: 3.1, 3.8, 3.9, 3.12, 3.13, 3.14, 3.15, 3.16, 3.17, 6.3, 6.4, 6.5, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 24.6, 24.7, 24.8_
     - Verify: `npx vitest --run map-view.test.js messages.test.js`; on a phone the Map fits one screen and "I just moved" shrinks the demon without a camera
 
-  - [ ] 11.3 Build the Stop result and Map-cleared screens
+  - [x] 11.3 Build the Stop result and Map-cleared screens
     - Coach sentence by first-match rule at 4vh, demon defeated or pushed back, Stamp text, "Next stop" / "Back to the map", Raise-hands as primary action, 60 s idle camera release
     - Extend `messages.test.js` for these screens; cover the not-cleared line and no "fail" wording
     - _Requirements: 20.2, 20.4, 20.5, 20.12, 21.1, 21.2, 21.3, 21.6, 21.7, 21.8, 21.9, 21.10, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 24.13, 25.4, 25.10_
     - Verify: `npx vitest --run messages.test.js snack-app.test.js`; on a phone clear Stop 1 and see the stamp, "Next stop unlocked." and both buttons
 
-  - [ ] 11.4 Build the Stop 1 Tutorial
+  - [x] 11.4 Build the Stop 1 Tutorial
     - Three Far steps ≤ 28 characters each, ≤ 10 spoken words, planned ≤ 20 s, no Unit counting, no gesture check
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 19.10, 19.11_
     - Verify: `npx vitest --run session-runner.test.js messages.test.js`; mutation: call `GestureDetector.step` in the `tutorial` phase, tutorial test goes red

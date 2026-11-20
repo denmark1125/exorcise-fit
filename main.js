@@ -35,6 +35,12 @@ import { browserTone } from './tone.js';
 import { GestureDetector } from './gesture-detector.js';
 import { SmallDemons } from './small-demons.js';
 import { computeFrameMetrics } from './frame-metrics.js';
+import { browserArtLoader } from './art-loader.js';
+import { shape, mapArtKeys, stopArtKeys } from './snack-art.js';
+import { renderMapScreen } from './map-screen.js';
+import { ART_START_WAIT_MS } from './snack-constants.js';
+
+const artLoader = browserArtLoader();
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
@@ -251,6 +257,16 @@ function initSnackMode() {
     phase: PhaseController,
     resetPipeline,
     detectors: { squats: SquatDetector },
+    art: {
+      preloadMap(map) {
+        const { first, rest } = mapArtKeys(map);
+        artLoader.preload(first);
+        const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 500));
+        idle(() => artLoader.preload(rest));
+      },
+      preloadStop: (stop) => artLoader.preload(stopArtKeys(stop)),
+      whenStopReady: (stop) => artLoader.whenReady(stopArtKeys(stop), ART_START_WAIT_MS),
+    },
     gesture: GestureDetector,
     smallDemons: SmallDemons,
     depthRatio: (lm) => computeFrameMetrics(lm, PhaseController.baseline, PhaseController.aspect).depthRatio ?? 0,
@@ -260,8 +276,13 @@ function initSnackMode() {
     wall: () => Date.now(),
     debug,
   });
+  // Art shows only once decoded; until then (or when it fails) the screen uses plain fallbacks.
+  DisplayLayer.setSnackArt({
+    url: (key) => (Config.artEnabled !== 0 && artLoader.status(key) === 'ready' ? ART[key].src : null),
+    shape,
+  });
+  DisplayLayer.setSnackRenderers({ 'fair-map': renderMapScreen });
   snack.mount();
-  DisplayLayer.setSnackArt({ url: (key) => ART[key]?.src ?? null });
   DisplayLayer.bindControls((name, arg) => snack.intent(name, arg));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') snack.intent('hidden');

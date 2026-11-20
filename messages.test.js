@@ -143,6 +143,31 @@ describe('Segment screen texts (Requirement 18 criteria 3, 9, 11)', () => {
   });
 });
 
+describe('Temple Fair Map and result texts fit (Requirements 3.16, 18.10, 21.3)', () => {
+  const vh = (n) => n * VH;
+  it('each Stop label line fits on one line at 2.5vh in the 80% label panel', async () => {
+    const { MAP_CONFIG } = await import('./stops.js');
+    const { getStopLabel } = await import('./messages.js');
+    const w = 390 * 0.8 - 2 * 0.02 * 390;
+    MAP_CONFIG.forEach((s, i) => {
+      expect(countLines(getStopLabel(i + 1, s.placeName), vh(2.5), w)).toBe(1);
+      expect(countLines(s.demonName, vh(2.5), w)).toBe(1);
+      expect(countLines(`Clear Stop ${i} to unlock.`, vh(2.5), w)).toBe(1);
+    });
+  });
+  it('the worst result sentence fits in 4 near lines', async () => {
+    const { getResultsSentence } = await import('./messages.js');
+    for (const t of [getResultsSentence(99, 99, 0), getResultsSentence(99, 0, 99), MSG.NOT_CLEARED_ACK.text]) {
+      expect(countLines(t, vh(4))).toBeLessThanOrEqual(4);
+    }
+  });
+  it('the primary map labels fit in 2 near lines in the 250 px column', () => {
+    for (const label of ['Start: Stop 1', 'Continue: Stop 2', 'Continue: Stop 3', 'Replay a Stop']) {
+      expect(countLines(label, vh(4.5), 250 - 2 * 0.04 * 390)).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
 describe('Requirement 21 criterion 2: result sentence, first matching rule', () => {
   it('a to d', async () => {
     const { getResultsSentence: f } = await import('./messages.js');

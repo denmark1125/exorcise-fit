@@ -313,7 +313,8 @@ renderers['fair-map'] = (vm) => {
 renderers.results = (vm) => {
   const r = vm.results;
   const html = `<div class="res-lines near-panel">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
-    <div class="res-demons">${img(r.demonKey, `res-stop-demon ${r.stopDemonState}`, '')}</div>
+    <div class="res-demons">${img(r.demonKey, `res-stop-demon ${r.stopDemonState}`, '')}
+      <div class="res-sitting" style="transform:scale(${(r.sittingAfter / 2).toFixed(3)})">${img(r.sittingKey, 'res-sitting-img', r.sittingName)}</div></div>
     <div class="res-stamp near-panel">${r.stampState !== 'none' ? img(r.stampKey, 'res-stamp-img', 'Stamp') : ''}<span>${esc(r.stampText)}</span></div>
     <div class="res-info near-panel">${r.info.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
     ${r.cameraOn ? hintMarkup() : ''}
@@ -363,7 +364,10 @@ function renderSnack(state, e) {
     else se.stage.removeAttribute('src');
   }
   // Screen body.
-  const r = (renderers[vm.screen] ?? (() => ({ key: vm.screen, html: '' })))(vm);
+  // The stage box, not window.innerHeight, so markers stay on the painted circles when the
+  // iPhone address bar shows or hides.
+  const stage = { w: se.layer?.clientWidth || window.innerWidth, h: se.layer?.clientHeight || window.innerHeight };
+  const r = (renderers[vm.screen] ?? (() => ({ key: vm.screen, html: '' })))(vm, { stage, img, shape: snackArt.shape });
   if (se.layer && snackLast.key !== r.key) {
     snackLast.key = r.key;
     se.layer.innerHTML = r.html;

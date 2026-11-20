@@ -123,6 +123,17 @@ describe('ending early, pause and silence', () => {
     expect(r.summary().segments[0].units).toBeGreaterThanOrEqual(9);
   });
 
+  it('the Tutorial shows its three steps in order, never evaluates the gesture, and lasts 14 s (Req 10)', () => {
+    let gestureCalls = 0;
+    const gesture = { create: () => ({}), step: (s) => { gestureCalls += 1; return { state: s, fired: true, holding: false }; } };
+    const r = makeRunner(stop1, 1000, { gesture });
+    const { events } = run(r, { maxMs: INTRO_SLOT_MS + TUTORIAL_PLANNED_MS - 100 });
+    expect(events.filter((e) => e.type === 'tutorialStep').map((e) => e.index)).toEqual([0, 1, 2]);
+    expect(gestureCalls).toBe(0);
+    expect(r.phase).toBe('tutorial');
+    expect(TUTORIAL_PLANNED_MS).toBeLessThanOrEqual(20000);
+  });
+
   it('the Tutorial never feeds the detector (no Units before the first Segment starts)', () => {
     const r = makeRunner(stop1, 33);
     const { events } = run(r, { maxMs: INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5000 });

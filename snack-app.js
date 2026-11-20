@@ -141,6 +141,8 @@ export function buildResults({ stop, map, fin, summary, unitName, demonBefore, d
     stampKey: stop.art.stamp,
     demonKey: stop.art.demon,
     backgroundKey: stop.art.background,
+    sittingKey: map[0].art?.demon,
+    sittingName: map[0].demonName,
     stopDemonState: fin.kind === 'cleared' ? 'defeated' : 'pushedBack',
     sittingBefore: DEMON_SCALE_BASE + DEMON_SCALE_PER_STEP * demonBefore,
     sittingAfter: DEMON_SCALE_BASE + DEMON_SCALE_PER_STEP * demonAfter,
@@ -422,6 +424,14 @@ export function createSnackApp(deps) {
       else if (name === 'justMoved') justMoved();
       else if (name === 'settings') { app.settingsOpen = !app.settingsOpen; app.settingsError = null; }
       else if (name === 'settingsChange') changeSettings(arg);
+      else if (name === 'settingsTime') {
+        const [field, delta] = String(arg).split(':');
+        changeSettings({ [field]: app.data.settings[field] + Number(delta) });
+      } else if (name === 'settingsDay') {
+        const d = Number(arg);
+        const off = app.data.settings.daysOff;
+        changeSettings({ daysOff: off.includes(d) ? off.filter((x) => x !== d) : [...off, d] });
+      }
       return;
     }
     if (s === 'results') {
