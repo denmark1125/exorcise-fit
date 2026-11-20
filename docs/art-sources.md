@@ -1,0 +1,169 @@
+# Art sources
+
+All art in this project is original and was AI-generated for this project. No copyrighted music and no third-party art is used. The generation records are kept by the project owner outside the repository, in `美術/AI生成紀錄/`, and are summarised here. Compressed copies of the source images are produced by `scripts/prepare-art.mjs` into `public/art/`.
+
+Image generation tool for every file: Codex CLI built-in `image_generation`. Records 01 to 03 name version 0.164.0; records 06 to 12 name version 0.167.2 and say Claude Code called it. Records 04, 05 and 13 give no version, so it is "not recorded" there.
+
+## Files
+
+| Public file (`public/art/`) | Source file (`美術/`) | What it shows | How it was made | Record |
+|---|---|---|---|---|
+| `coach.webp` | `coach_cut.png` (from `coach_v1.png`) | The troupe master (Coach): original temple-troupe martial arts master in a horse stance | Codex CLI 0.164.0 `image_generation`, 2026-11-04. Background removed locally with rembg, model `isnet-general-use`, 2026-11-04 | `01_陣頭師傅_prompt.txt` |
+| `demon_knee.webp` | `demon_knee_v2_cut.png` (from `demon_knee_v2.png`) | Knee-Pinching Imp: lanky folded-paper imp squeezing a pair of knees inward | Codex CLI 0.164.0 `image_generation`, 2026-11-04, with `coach_v1.png` as style reference. Background removed locally with rembg, model `isnet-general-use`, 2026-11-04 | `03_夾膝妖v2_prompt.txt` |
+| `demon_sitting.webp` | `demon_sitting_cut.png` (from `demon_sitting_v1.png`) | Sitting Demon: sluggish paper demon grown into an office chair | Codex CLI 0.167.2 `image_generation` (called by Claude Code), 2026-11-19, with `coach_v1.png` and `demon_knee_v2.png` as style references. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `06_久坐妖_prompt.txt` |
+| `demon_phone.webp` | `demon_phone_cut.png` (from `demon_phone_v1.png`) | Phone-Scroll Demon: hunched long-necked demon staring at a blank glowing slab | Same tool, date and references as `demon_sitting`. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `07_滑手機妖_prompt.txt` |
+| `demon_nightowl_boss.webp` | `demon_nightowl_boss_cut.png` (from `demon_nightowl_boss_v1.png`) | Night-Owl Boss: final boss, a tall demon king in a starry robe holding a giant tea cup | Same tool, date and references as `demon_sitting`. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `08_熬夜魔王_prompt.txt` |
+| `demon_shallow.webp` | `demon_shallow_cut.png` (from `demon_shallow_v1.png`) | Shallow Imp: orange paper imp pushing up on a person's hips so they cannot squat low | Same tool, date and references as `demon_sitting`. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `09_蹲不夠小妖_prompt.txt` |
+| `bg_plaza.webp` | `bg_plaza_v1.png` | Background: temple plaza at night, empty centre | Codex CLI `image_generation` (version not recorded), 2026-11-04, with `home_bg_v1.png` as scene reference | `05_背景層_prompt.txt` |
+| `bg_troupe.webp` | `bg_troupe_v1.png` | Background: troupe practice ground at night | Codex CLI 0.167.2 `image_generation` (called by Claude Code), 2026-11-19, with `bg_plaza_v1.png` as reference | `11_陣頭場背景_prompt.txt` |
+| `bg_lionstage.webp` | `bg_lionstage_v1.png` | Background: lion dance stage at night | Same tool, date and reference as `bg_troupe` | `12_舞獅台背景_prompt.txt` |
+| `bg_fairmap.webp` | `bg_fairmap_v1.png` | Background: temple fair map on an old scroll with three empty station markers | Codex CLI 0.167.2 `image_generation` (called by Claude Code), 2026-11-19, with `bg_plaza_v1.png` as style and lighting reference | `10_廟會地圖_prompt.txt` |
+| `stamp_gong.webp` | `stamps_v2.png` (left stamp) | Gong stamp, red ink | Codex CLI `image_generation` (version not recorded), 2026-11-19, called by Claude Code. Cut apart from `stamps_v2.png` and paper removed by `scripts/prepare-art.mjs` | `13_三顆章_prompt.txt` |
+| `stamp_drum.webp` | `stamps_v2.png` (middle stamp) | Temple-fair war drum stamp, red ink | Same as `stamp_gong` | `13_三顆章_prompt.txt` |
+| `stamp_lion.webp` | `stamps_v2.png` (right stamp) | Lion dance head stamp, red ink | Same as `stamp_gong` | `13_三顆章_prompt.txt` |
+
+Not used in `public/art/`: `demon_knee_v1.png` (rejected, record 02), `home_bg_v1.png` (record 04, not in the 13 files) and `stamps_v1.png` (rejected, record 13).
+
+## Prompts
+
+Prompts are copied verbatim from the records. The notes in each section are translated from the Chinese records.
+
+### 01 Coach (`coach_v1.png`)
+
+Tool: Codex CLI 0.164.0 `image_generation`, 2026-11-04. Result: 1199×1312, generated 2026-11-04 12:58. Note: the first `codex exec` run hung because stdin was left open; it worked when rerun with `</dev/null` (about 3 minutes). Decision: not stated explicitly; the file is used.
+
+```
+Generate one image and save it as ./coach_v1.png in the current directory.
+A polished, high-quality game character illustration, portrait orientation, full body.
+Character: an ORIGINAL Taiwanese temple-troupe martial arts master, about 60 years old, energetic and sturdy, strict expression with a hint of a smile.
+Outfit: red headband, black kung-fu style short jacket, red cloth sash at the waist, holding a small triangular command flag (the flag has NO text, NO real temple names or logos).
+Pose: low horse stance, one hand pointing forward as if coaching students.
+Style: high-end fantasy game key art, detailed lighting and fabric texture, warm lantern light from the side, subtle East Asian ink-brush touches. Original design, not imitating any existing game or franchise.
+Background: plain dark background so it can be cut out later.
+Do not depict any deity, real temple name, text, or logo.
+```
+
+### 03 Knee-Pinching Imp v2 (`demon_knee_v2.png`)
+
+Tool: Codex CLI 0.164.0 `image_generation`, 2026-11-04, with `coach_v1.png` attached as style reference. Result: 1199×1312, generated 2026-11-04 about 15:1x. Decision: the owner said it was fine and cute; adopted as the baseline style for the small demons. Version v1 (record 02) was rejected because its green round body, single big eye and small horns resembled an existing animated film character; v2 was made to avoid that.
+
+```
+Generate one image and save it as ./demon_knee_v2.png in the current directory.
+Use the attached image ONLY as a style reference (same painterly realism, warm side lantern light, plain dark background, same texture detail). Do not copy the man.
+Subject: an ORIGINAL small mischievous imp for a fitness game, the "Knee-Pinching Imp". It must NOT resemble any existing cartoon character: it has TWO small narrow sly eyes (never one eye), no horns.
+Design: a lanky, wiry little creature about knee-height, inspired by Taiwanese temple-festival motifs: its body looks like it is made of folded dark-indigo paper with faded gold paper-cut patterns, long noodle-thin arms ending in clothespin-like pincer hands, a pointed long nose, two long tasseled ears like lantern tassels, a sly smug grin with small teeth.
+Action: it is clinging between a pair of legs in black kung-fu trousers (show only the lower body, cropped at the thighs), its pincer hands squeezing both knees inward.
+Mood: naughty and funny, NOT scary, NOT a ghost, NOT a spirit of the dead, no blood, no horror.
+Style: high-end fantasy game key art. Original design, not imitating any existing game, film or franchise.
+Composition: portrait orientation, plain dark background so it can be cut out later. No text, no logo.
+```
+
+### 05 Plaza background (`bg_plaza_v1.png`)
+
+Tool: Codex CLI `image_generation`, 2026-11-04, with `home_bg_v1.png` attached as scene reference. Result file and adopted decision: not recorded in the record (the file is used).
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./bg_plaza_v1.png in the current directory.
+A BACKGROUND LAYER for a mobile game screen, based on the scene in the attached image, but:
+- NO people, NO characters, NO signboards, NO plaques, NO buttons, NO frames, NO paper strips, NO text of any kind.
+- Only the environment: a Taiwanese temple plaza at night (original, not a real temple), curved roof ridges with colorful cut-porcelain floral decorations, red pillars, a bronze incense burner with thin smoke, potted flowers, stone paving, and a string of red silk lanterns with gold caps arcing across the top edge.
+- Painted in a stylized hand-painted game-art look (slightly simplified shapes, soft brush texture), less photographic than the reference, so characters placed on top stand out.
+- Lower contrast and slightly darker overall, gentle depth-of-field blur on the far building, the centre of the plaza open and empty for a character to stand on, the bottom 30% dark and calm for UI.
+No deity figures, no real temple names, no logos, no text.
+```
+
+### 06 Sitting Demon (`demon_sitting_v1.png`)
+
+Tool: Codex CLI 0.167.2 `image_generation`, 2026-11-19, called by Claude Code; references `coach_v1.png` and `demon_knee_v2.png`. Result: 1024×1536. Decision: adopted on 2026-11-19. An old-poster retro style was also tried; the owner chose the original version as the best looking. The same note applies to records 07 to 12.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./demon_sitting_v1.png in the current directory.
+Use the attached images ONLY as style reference: same painterly realism, warm red-lantern side light, soft rim light, rich texture detail, subtle East Asian ink-brush touches. The imp's folded indigo-paper body with faded gold paper-cut patterns defines how all creatures in this game look. Do not copy the man. Rules: ORIGINAL design, not imitating any existing game, film or franchise; NO text, letters, numbers or logos; no deities; no real temple names; NOT a ghost or spirit of the dead; naughty and funny, never scary, no blood, no horror. High-end fantasy game key art.
+Subject: the Sitting Demon, an ORIGINAL chubby, sluggish demon that has grown into an old office chair: a soft slumped body made of folded paper in dusty mustard and gold with paper-cut patterns, the chair's rolling base as its legs, two heavy-lidded sleepy eyes, a lazy smug smile, a cushion-like belly, a tangle of cables trailing behind like a tail, arms crossed comfortably. It looks like it never wants to stand up.
+Composition: full body, centered, plain dark background so it can be cut out later.
+```
+
+### 07 Phone-Scroll Demon (`demon_phone_v1.png`)
+
+Tool, date and references as in 06. Result: 1024×1536. Decision: adopted 2026-11-19.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./demon_phone_v1.png in the current directory.
+Use the attached images ONLY as style reference: same painterly realism, warm red-lantern side light, soft rim light, rich texture detail, subtle East Asian ink-brush touches. The imp's folded indigo-paper body with faded gold paper-cut patterns defines how all creatures in this game look. Do not copy the man. Rules: ORIGINAL design, not imitating any existing game, film or franchise; NO text, letters, numbers or logos; no deities; no real temple names; NOT a ghost or spirit of the dead; naughty and funny, never scary, no blood, no horror. High-end fantasy game key art.
+Subject: the Phone-Scroll Demon, an ORIGINAL thin hunched demon with a very long neck bent forward like a question mark, folded paper body in teal and indigo with gold paper-cut patterns, two narrow eyes lit by a cold blue glow, long fingers stuck to a glowing blank rectangular slab (no screen content, no brand, no logo). Badly slouched posture, looks hypnotized and silly.
+Composition: full body, centered, plain dark background so it can be cut out later.
+```
+
+### 08 Night-Owl Boss (`demon_nightowl_boss_v1.png`)
+
+Tool, date and references as in 06. Result: 1024×1536. Decision: adopted 2026-11-19.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./demon_nightowl_boss_v1.png in the current directory.
+Use the attached images ONLY as style reference: same painterly realism, warm red-lantern side light, soft rim light, rich texture detail, subtle East Asian ink-brush touches. The imp's folded indigo-paper body with faded gold paper-cut patterns defines how all creatures in this game look. Do not copy the man. Rules: ORIGINAL design, not imitating any existing game, film or franchise; NO text, letters, numbers or logos; no deities; no real temple names; NOT a ghost or spirit of the dead; naughty and funny, never scary, no blood, no horror. High-end fantasy game key art.
+Subject: the Night-Owl Boss, the final boss, bigger and more imposing but still funny: an ORIGINAL tall demon king in a long robe patterned like a starry night sky (deep purple and black, gold paper-cut stars), dark baggy circles under two wide tired cartoonish eyes, messy hair, a crown made of tangled lantern strings and small brass alarm bells, holding a giant steaming tea cup like a scepter. Grand theatrical pose like a temple-fair opera villain.
+Composition: full body, centered, plain dark background so it can be cut out later.
+```
+
+### 09 Shallow Imp (`demon_shallow_v1.png`)
+
+Tool, date and references as in 06. Result: 1024×1536. Decision: adopted 2026-11-19.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./demon_shallow_v1.png in the current directory.
+Use the attached images ONLY as style reference: same painterly realism, warm red-lantern side light, soft rim light, rich texture detail, subtle East Asian ink-brush touches. The imp's folded indigo-paper body with faded gold paper-cut patterns defines how all creatures in this game look. Do not copy the man. Rules: ORIGINAL design, not imitating any existing game, film or franchise; NO text, letters, numbers or logos; no deities; no real temple names; NOT a ghost or spirit of the dead; naughty and funny, never scary, no blood, no horror. High-end fantasy game key art.
+Subject: the Shallow Imp, same creature family and same knee-height size as the attached imp, but with a bright orange folded-paper body. It crouches under a pair of legs in black kung-fu trousers (show only the lower body, cropped at the waist) and pushes UP on the person's hips with both hands so they cannot squat low. Puffed cheeks, two small round stubborn eyes, a cheeky grin. Must not resemble any existing cartoon character.
+Composition: plain dark background so it can be cut out later.
+```
+
+### 10 Temple Fair Map (`bg_fairmap_v1.png`)
+
+Tool: Codex CLI 0.167.2 `image_generation`, 2026-11-19, called by Claude Code; reference `bg_plaza_v1.png`. Result: 1024×1536. Decision: adopted 2026-11-19.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./bg_fairmap_v1.png in the current directory.
+Use the attached image ONLY as style and lighting reference.
+A full-screen background for a mobile game: the Temple Fair Map, an illustrated map painted on an old warm-toned scroll, seen from above at a slight angle. A winding lantern-lit path climbs from the bottom to the top through a Taiwanese temple fair at night (original, not a real temple). Along the path are THREE empty round station markers with gold rims and empty centers: bottom = temple plaza, middle = troupe practice ground, top = lion dance stage. Small stalls, red lanterns and incense haze along the way. No people, no deities, no text, no letters, no numbers, no logos. Keep the bottom 25% calm and dark for buttons.
+```
+
+### 11 Troupe practice ground (`bg_troupe_v1.png`)
+
+Tool: Codex CLI 0.167.2 `image_generation`, 2026-11-19, called by Claude Code; reference `bg_plaza_v1.png`. Result: 1024×1536. Decision: adopted 2026-11-19.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./bg_troupe_v1.png in the current directory.
+A BACKGROUND LAYER for a mobile game screen, matching the attached background exactly in style, brush texture, lighting and darkness.
+Scene: a troupe practice ground at a Taiwanese temple fair at night (original): a packed-earth yard, wooden weapon racks with plain wooden staffs, red silk lanterns with gold caps overhead, drums at the side. NO people, NO characters, NO frames, NO text of any kind, no deities, no logos. Centre open and empty for a character to stand on, bottom 30% dark and calm for UI.
+```
+
+### 12 Lion dance stage (`bg_lionstage_v1.png`)
+
+Tool: Codex CLI 0.167.2 `image_generation`, 2026-11-19, called by Claude Code; reference `bg_plaza_v1.png`. Result: 1024×1536. Decision: adopted 2026-11-19.
+
+```
+Generate one image in portrait orientation (1024x1536) and save it as ./bg_lionstage_v1.png in the current directory.
+A BACKGROUND LAYER for a mobile game screen, matching the attached background exactly in style, brush texture, lighting and darkness.
+Scene: a lion dance stage at a Taiwanese temple fair at night (original): a low wooden stage with red drapes, tall wooden poles at the back, festive red lanterns, gentle smoke and confetti in the air. NO people, NO lion costumes, NO characters, NO frames, NO text of any kind, no deities, no logos. Centre open and empty for a character to stand on, bottom 30% dark and calm for UI.
+```
+
+### 13 Three stamps (`stamps_v2.png`)
+
+Tool: Codex CLI `image_generation` (version not recorded), 2026-11-19, called by Claude Code. Version 1 (`stamps_v1.png`) was rejected: the middle crossed staffs looked like a red cross mark (an error sign). Version 2 was generated with `stamps_v1.png` attached as a reference and adopted on 2026-11-19 (gong, drum, lion). Result: 1536×1024. Only the v2 prompt is reproduced.
+
+```
+Generate one image in landscape orientation (1536x1024) and save it as ./stamps_v2.png in the current directory.
+Three round stamp marks side by side on plain warm aged paper, like red-ink temple-fair souvenir stamps with slightly uneven ink texture, evenly spaced with space between them so they can be cut apart. Each stamp is a simple icon with NO text, NO characters, NO letters: left = a gong, middle = a large round temple-fair war drum on a wooden stand, seen from the front (NOT crossed sticks, NOT an X shape), right = a lion dance head. The same red ink colour for all three. Original designs, no logos.
+Match the attached stamps exactly in ink colour, ink texture, line weight and paper; keep the gong and lion head stamps the same.
+```
+
+## Culture check
+
+Rules every image had to follow, and which the prompts above state:
+
+- Original characters only. No existing game, film or franchise is imitated (the first Knee-Pinching Imp was rejected for this reason).
+- No deities.
+- No real temples. Every temple scene is invented.
+- No logos, no text, no letters, no numbers in any image.
+- Creatures are funny, never scary: not ghosts or spirits of the dead, no blood, no horror.
+
+Owner visual check: PENDING (date to be filled in by the owner)

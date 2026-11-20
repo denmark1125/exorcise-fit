@@ -1,5 +1,10 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "6.5 Write property tests for clear and bookkeeping": {
+      "status": "passed",
+      "lastRunTimestamp": 1795155440227
+    }
+  },
   "executionHistory": {
     "1.1 Add Vercel config for the Vite static build": [
       {
@@ -18,6 +23,11 @@
         "executionId": "3ea692e9-0c79-4797-8b53-80468cc1ffde",
         "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
         "timestamp": 1795108216133
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141398653
       }
     ],
     "1.3 Write `docs/deploy.md`": [
@@ -30,6 +40,223 @@
         "executionId": "3ea692e9-0c79-4797-8b53-80468cc1ffde",
         "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
         "timestamp": 1795108563254
+      }
+    ],
+    "2.1 Confirm the three hooks fire on an agent file save": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141398710
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141604924
+      }
+    ],
+    "2. Hook check": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141604946
+      }
+    ],
+    "3.1 Fix `calibration-engine.js` so an empty landmark array counts as not high-visibility": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141605007
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141729226
+      }
+    ],
+    "3.2 Add `calibration-engine.test.js` regression tests": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141730118
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141889039
+      }
+    ],
+    "3.3 Record Torso baseline and Hip width baseline in the same 2 s sample": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795141889525
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795142142196
+      }
+    ],
+    "3. Step-1 calibration pose-lost fix": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795142142233
+      }
+    ],
+    "4.1 Add `scripts/prepare-art.mjs`, `art-manifest.js` output and `npm run prepare-art`": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795142142281
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795143903670
+      }
+    ],
+    "4.2 Run the script and check the cut stamps by eye": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795143992280
+      }
+    ],
+    "4.3 Write `docs/art-sources.md`": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795143992348
+      }
+    ],
+    "4.4 Write `art.test.js`: files, ≤ 2,097,152 bytes total, pixel caps, transparent Stamp border, `art-sources.md` rows": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795144340997
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795148814763
+      }
+    ],
+    "5.1 Create `storage.js` and update `privacy.test.js` and `wiring.test.js`": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795148814822
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795149198182
+      }
+    ],
+    "5.2 Write property test for storage rejection": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795149198259
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795151183273
+      }
+    ],
+    "5.4 Create `snack-constants.js` and `demon-time.js`": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795151183969
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795152946036
+      }
+    ],
+    "5.5 Write property tests for demon growth": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795152946123
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153100936
+      }
+    ],
+    "5. Storage module and Sitting Demon time": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153100988
+      }
+    ],
+    "6.1 Create `stops.js` (data only) and `stop-plan.js` (`resolveSegments`, `validateMap`, `plannedTotalMs`)": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153101645
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153230444
+      }
+    ],
+    "6.3 Create `map-progress.js` (reducer, `canStart`, `mapCleared`, primary action) and `snack-data.js` (`finishSession`, `classifySession`)": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153231489
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153753155
+      }
+    ],
+    "6.4 Write property tests for unlock and stamps": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153753779
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153894548
+      }
+    ],
+    "6.5 Write property tests for clear and bookkeeping": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795153895214
+      },
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795155490347
+      }
+    ],
+    "6. Stop config, validation and progress rules": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795155490391
+      }
+    ],
+    "7. Checkpoint: art and foundation": [
+      {
+        "executionId": "c7be6702-bd5c-4705-b9b5-189ae90d4c96",
+        "chatSessionId": "sess_96e925ee-7aab-4efd-8c28-5128f620c6c7",
+        "timestamp": 1795155490438
       }
     ]
   }

@@ -34,6 +34,15 @@ describe('main.js is wired to DisplayLayer', () => {
   });
 });
 
+describe('Storage module is the only localStorage user', () => {
+  it('only storage.js references localStorage', () => {
+    expect(filesWith(/localStorage/)).toEqual(['storage.js']);
+  });
+  it('main.js does not touch localStorage', () => {
+    expect(read(MAIN)).not.toContain('localStorage');
+  });
+});
+
 describe('single writer per element', () => {
   for (const id of ['status-bar', 'rep-count', 'coach-message', 'rep-list']) {
     it(`#${id} is looked up only in display-layer.js`, () => {

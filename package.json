@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest --run"
+    "test": "vitest --run",
+    "prepare-art": "node scripts/prepare-art.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "2.3.0",
     "fast-check": "3.22.0",
+    "sharp": "0.35.5",
     "vite": "6.4.6",
     "vitest": "5.0.5"
   },

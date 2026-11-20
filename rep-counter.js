@@ -1,5 +1,6 @@
 /**
  * rep-counter.js — Rep-counting state machine with validity criteria.
+ * Note: `lastMetrics` is read by the debug panel.
  *
  * State machine (from design.md):
  *   Idle → Descending  (depthRatio drops below upThreshold)

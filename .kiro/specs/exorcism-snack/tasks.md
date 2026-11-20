@@ -16,7 +16,7 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: Squat_Counter_Spec Req 1.1, 7.1; tech.md_
     - Verify: `npx vite build` succeeds; `git diff` shows no secrets
 
-  - [-] 1.2 Production deploy
+  - [ ] 1.2 Production deploy
     - Deploy with the Vercel CLI or Git integration; note the HTTPS URL
     - _Requirements: Squat_Counter_Spec Req 1.1, 7.1; tech.md_
     - Verify: on a phone the HTTPS URL opens, the camera prompt appears, the squat counter runs; the Network tab shows only MediaPipe asset requests
@@ -26,25 +26,25 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: Squat_Counter_Spec Req 1.1; tech.md_
     - Verify: a second redeploy by following only this file works
 
-- [ ] 2. Hook check
-  - [ ] 2.1 Confirm the three hooks fire on an agent file save
+- [x] 2. Hook check
+  - [x] 2.1 Confirm the three hooks fire on an agent file save
     - Hooks in `.kiro/hooks/`: `no-data-upload`, `test-on-counter-save`, `ui-text-principles`
     - Save a matching file with a Kiro file tool; record the result in `docs/kiro-journal.md`
     - _Requirements: competition.md working rules_
     - Verify: all three appear in the Agent Hooks panel; each fired at least once (or the journal says which did not and why)
 
-- [ ] 3. Step-1 calibration pose-lost fix
-  - [ ] 3.1 Fix `calibration-engine.js` so an empty landmark array counts as not high-visibility
+- [x] 3. Step-1 calibration pose-lost fix
+  - [x] 3.1 Fix `calibration-engine.js` so an empty landmark array counts as not high-visibility
     - No throw; restart Pre-Check when low visibility exceeds half the window
     - _Requirements: 2.1, 2.2, 2.3_
     - Verify: `npx vitest --run calibration-engine.test.js`
 
-  - [ ] 3.2 Add `calibration-engine.test.js` regression tests
+  - [x] 3.2 Add `calibration-engine.test.js` regression tests
     - Whole window empty: Pre-Check restarts, no error; partly empty: Squat_Counter_Spec Req 3.5 rule on the rest
     - _Requirements: 2.4_
     - Verify: tests pass; mutation: remove the `!lm || lm.length < 27` guard, both examples go red, then re-edit to restore
 
-  - [ ] 3.3 Record Torso baseline and Hip width baseline in the same 2 s sample
+  - [x] 3.3 Record Torso baseline and Hip width baseline in the same 2 s sample
     - Additive fields; missing baseline is `null` and never restarts Pre-Check
     - _Requirements: 1.1, 1.2_
     - Verify: `npm test` passes, existing squat baseline values unchanged
@@ -56,25 +56,25 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - Verify: `npx vitest --run calibration-engine.test.js`
 
 - [ ] 4. Art pipeline and provenance
-  - [ ] 4.1 Add `scripts/prepare-art.mjs`, `art-manifest.js` output and `npm run prepare-art`
+  - [x] 4.1 Add `scripts/prepare-art.mjs`, `art-manifest.js` output and `npm run prepare-art`
     - `sharp` as exact-version devDependency; add `.art-preview/` to `.gitignore`
     - Copy the listed files from `../美術/` to `public/art/` as WebP (alpha for cut-outs); never modify originals
     - Stamps cut from `stamps_v2.png`; alpha below 8 set to 0 before trimming; Shallow Imp not re-cropped
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.9, 24.18_
     - Verify: `npm run prepare-art` exits 0 and writes 13 files; `git status` shows nothing changed under `../美術/`
 
-  - [ ] 4.2 Run the script and check the cut stamps by eye
+  - [-] 4.2 Run the script and check the cut stamps by eye
     - Open `.art-preview/stamps.png` and `.art-preview/contact-sheet.png`
     - _Requirements: 24.4, 24.16_
     - Verify: the owner confirms by eye that the three cut stamps (gong, drum, lion head) are clean ink on transparency
 
-  - [ ] 4.3 Write `docs/art-sources.md`
+  - [-] 4.3 Write `docs/art-sources.md`
     - One row per used file: source name, `public/art` name, content, tool and date, prompt summarised from `../美術/AI生成紀錄/`
     - rembg `isnet-general-use` for the six `_cut` files with dates (2026-11-04: coach, knee; 2026-11-19: sitting, phone, nightowl boss, shallow); culture check with owner date
     - _Requirements: 24.16, 25.3_
     - Verify: 13 rows present; the owner's culture-check date is filled in
 
-  - [ ] 4.4 Write `art.test.js`: files, ≤ 2,097,152 bytes total, pixel caps, transparent Stamp border, `art-sources.md` rows
+  - [x] 4.4 Write `art.test.js`: files, ≤ 2,097,152 bytes total, pixel caps, transparent Stamp border, `art-sources.md` rows
     - **Property 51: The art files fit the budget and the caps**
     - _Requirements: 24.9, 24.10, 24.16, 24.17_
     - Verify: `npx vitest --run art.test.js`; mutation: add a 2.1 MB file to `public/art/`, test goes red, then delete it
@@ -84,14 +84,14 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 24.4, 24.17_
     - Verify: `npx vitest --run prepare-art.test.js`; mutation: set `STAMP_ALPHA_LO` to 40, test goes red
 
-- [ ] 5. Storage module and Sitting Demon time
-  - [ ] 5.1 Create `storage.js` and update `privacy.test.js` and `wiring.test.js`
+- [x] 5. Storage module and Sitting Demon time
+  - [x] 5.1 Create `storage.js` and update `privacy.test.js` and `wiring.test.js`
     - Fixed key list, rejects forbidden keys, 30-summary cap, in-memory fallback, version-1 defaults
     - `localStorage` allowed in `storage.js` only; planted-violation tests prove it
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.7, 7.8, 7.9, 7.10_
     - Verify: `npm test` passes
 
-  - [ ] 5.2 Write property test for storage rejection
+  - [x] 5.2 Write property test for storage rejection
     - **Property 6: Storage never accepts landmark-like data or unknown keys**
     - _Requirements: 7.2, 7.3, 7.4, 7.8_
     - Verify: `npx vitest --run storage.test.js`; mutation: remove `pose` from the forbidden list, test goes red
@@ -102,13 +102,13 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 7.2, 7.5, 7.9, 7.10_
     - Verify: `npx vitest --run storage.test.js`; mutation: cap 30 to 31 goes red
 
-  - [ ] 5.4 Create `snack-constants.js` and `demon-time.js`
+  - [x] 5.4 Create `snack-constants.js` and `demon-time.js`
     - Work hours, Days off, growth and shrink as named constants; time text; backwards-clock rule
     - `process.env.TZ` fixed in `vite.config.js` `test.env`
     - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6, 6.1, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11_
     - Verify: `npx vitest --run demon-time.test.js`
 
-  - [ ] 5.5 Write property tests for demon growth
+  - [x] 5.5 Write property tests for demon growth
     - **Property 1: Work-hours elapsed time is contained and additive**
     - **Property 3: A clock that moves backwards adds no growth**
     - _Requirements: 6.6, 6.7, 6.8, 6.9_
@@ -121,8 +121,8 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6, 6.3, 6.5, 6.10_
     - Verify: `npx vitest --run demon-time.test.js`; mutation: remove the clamp in `applyGrowth`, Property 2 red
 
-- [ ] 6. Stop config, validation and progress rules
-  - [ ] 6.1 Create `stops.js` (data only) and `stop-plan.js` (`resolveSegments`, `validateMap`, `plannedTotalMs`)
+- [x] 6. Stop config, validation and progress rules
+  - [x] 6.1 Create `stops.js` (data only) and `stop-plan.js` (`resolveSegments`, `validateMap`, `plannedTotalMs`)
     - Three shipped Stops, `FALLBACK_MAP`, lion-off replacement as data
     - `stops.test.js` and `stop-plan.test.js`: validation failures, totals for Stop 3 with and without lion
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.6, 4.8, 4.9, 4.10, 26.7_
@@ -135,18 +135,18 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 4.2, 4.5, 4.6, 4.8, 4.9, 4.10, 14.1, 14.2_
     - Verify: `npx vitest --run stop-plan.test.js`
 
-  - [ ] 6.3 Create `map-progress.js` (reducer, `canStart`, `mapCleared`, primary action) and `snack-data.js` (`finishSession`, `classifySession`)
+  - [x] 6.3 Create `map-progress.js` (reducer, `canStart`, `mapCleared`, primary action) and `snack-data.js` (`finishSession`, `classifySession`)
     - Clear needs every Segment with at least 1 Unit; Stamp once; shrink only for Segments with a Unit, 3 in total on a clear
     - _Requirements: 3.10, 3.11, 3.13, 5.1, 5.2, 5.3, 5.4, 5.6, 5.8, 20.1, 20.3, 20.4, 20.11, 21.4, 21.5, 22.1, 22.3_
     - Verify: `npx vitest --run map-progress.test.js snack-data.test.js`
 
-  - [ ] 6.4 Write property tests for unlock and stamps
+  - [x] 6.4 Write property tests for unlock and stamps
     - **Property 13: Unlocking is monotonic and immediate**
     - **Property 14: A Stamp is granted at most once per Stop and only on a clear**
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.10_
     - Verify: `npx vitest --run map-progress.test.js`; mutations: a not-cleared outcome adds to `cleared` (Properties 13, 14 red); overwrite the stored date on replay (Property 14 red)
 
-  - [ ] 6.5 Write property tests for clear and bookkeeping
+  - [x] 6.5 Write property tests for clear and bookkeeping
     - **Property 16: The Map is cleared exactly when all Stops have a first clear**
     - **Property 17: Session bookkeeping for cleared and not-cleared Sessions**
     - **Property 49: A Stop is cleared only when every Segment counted a Unit**
@@ -158,7 +158,7 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 3.10, 3.11, 3.13, 5.10_
     - Verify: `npx vitest --run map-progress.test.js`; mutation: `canStart` always true, goes red
 
-- [ ] 7. Checkpoint: art and foundation
+- [-] 7. Checkpoint: art and foundation
   - Run `npm test` and `npx vite build --mode development`; both must pass.
   - Commit; add a journal entry (My decisions / What Kiro did).
   - _Requirements: competition.md working rules_

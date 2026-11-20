@@ -18,4 +18,8 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
  */
 export default defineConfig({
   plugins: [basicSsl()],
+  test: {
+    // Fixed time zone so local wall-clock tests (demon-time.test.js) give the same result everywhere.
+    env: { TZ: 'Asia/Taipei' },
+  },
 });

@@ -82,7 +82,6 @@ const MEDIA_PATTERNS = [
 ];
 
 const PERSISTENCE_PATTERNS = [
-  ['localStorage', /localStorage/],
   ['sessionStorage', /sessionStorage/],
   ['indexedDB', /indexedDB/i],
   ['toDataURL', /toDataURL/],
@@ -90,6 +89,8 @@ const PERSISTENCE_PATTERNS = [
   ['captureStream', /captureStream/],
   ['ImageCapture', /ImageCapture/],
 ];
+
+const STORAGE_FILE = 'storage.js';
 
 const ALLOWED_URLS = new Set([
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
@@ -109,6 +110,13 @@ export function findViolations(sources) {
   scan(NETWORK_PATTERNS, 'network');
   scan(MEDIA_PATTERNS, 'media');
   scan(PERSISTENCE_PATTERNS, 'persistence');
+
+  // localStorage is allowed in the Storage module only (Requirement 7 criteria 1 and 7).
+  for (const [file, text] of Object.entries(sources)) {
+    if (file !== STORAGE_FILE && /localStorage/.test(text)) {
+      v.push(`${file}: forbidden persistence pattern "localStorage"`);
+    }
+  }
 
   // getUserMedia only in camera-manager.js, and with audio: false.
   for (const [file, text] of Object.entries(sources)) {
@@ -185,6 +193,32 @@ describe('Property 9: Privacy invariant', () => {
     expect(
       findViolations({ ...sources, 'camera-manager.js': sources['camera-manager.js'].replace("'pagehide'", "'x'") }).join(),
     ).toContain('"pagehide"');
+  });
+
+  it('storage.js exists and is the only file that mentions localStorage', () => {
+    expect(Object.keys(sources)).toContain('storage.js');
+    expect(sources['storage.js']).toMatch(/localStorage/);
+    const mentions = Object.entries(sources).filter(([, t]) => /localStorage/.test(t)).map(([f]) => f);
+    expect(mentions).toEqual(['storage.js']);
+  });
+
+  it('localStorage is allowed in storage.js but still caught in other files', () => {
+    const plant = (file, extra) =>
+      findViolations({ ...sources, [file]: (sources[file] ?? '') + '\n' + extra });
+    expect(plant('storage.js', 'localStorage.getItem(1)').join()).not.toContain('localStorage');
+    expect(plant('snack-app.js', 'localStorage.getItem(1)').join()).toContain(
+      'snack-app.js: forbidden persistence pattern "localStorage"',
+    );
+    expect(plant('camera-manager.js', 'window.localStorage').join()).toContain(
+      'camera-manager.js: forbidden persistence pattern "localStorage"',
+    );
+  });
+
+  it('storage.js is still held to the other forbidden patterns', () => {
+    const plant = (extra) => findViolations({ ...sources, 'storage.js': sources['storage.js'] + '\n' + extra });
+    expect(plant('sessionStorage.setItem(1,2)').join()).toContain('storage.js: forbidden persistence pattern "sessionStorage"');
+    expect(plant('indexedDB.open("x")').join()).toContain('"indexedDB"');
+    expect(plant("fetch('/x')").join()).toContain('storage.js: forbidden network pattern "fetch("');
   });
 
   it('ignores forbidden words that appear only in comments', () => {

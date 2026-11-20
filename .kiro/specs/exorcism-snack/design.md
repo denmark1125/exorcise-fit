@@ -1277,7 +1277,7 @@ Test type: fast-check. Example tests add the DST days 2026-03-08 and 2026-11-01 
 
 ### Property 2: Demon size stays within 0 to 5 under every update
 
-*For any* starting size in [0, 5] and any sequence of growth, "I just moved" shrinks and Session shrinks, the size is always within [0, 5]. `sessionShrinkSteps(classification, planned)` is `FINISHED_SESSION_SHRINK_TOTAL` for a `cleared` outcome, otherwise `countedSegments × SEGMENT_SHRINK_STEPS` (only Segments that ran to the end and counted at least one Unit), and never negative, for any planned count of 1 or more.
+*For any* starting size in [0, 5] and any sequence of growth, "I just moved" shrinks and Session shrinks, the size is always within [0, 5]. `sessionShrinkSteps(classification, planned)` is `FINISHED_SESSION_SHRINK_TOTAL` for a `cleared` outcome, otherwise `countedSegments × SEGMENT_SHRINK_STEPS` (only Segments that counted at least one Unit), and never negative, for any planned count of 1 or more.
 
 **Validates: Requirements 6.10, 6.11, 21.4, 23.2**
 
@@ -1397,7 +1397,7 @@ Test type: fast-check (command sequences, Map configs of 1 to 5 Stops).
 
 ### Property 17: Session bookkeeping for cleared and not-cleared Sessions
 
-*For any* previous data and any ended Session, `finishSession` appends the summary (capped at 30); a not-cleared Session (stopped, or ran to the end with a zero-Unit Segment) never changes the cleared set, the Stamps or the unlocked Stops, and is saved with its `outcome` kind; a Session with at least one Unit (cleared or not) sets Last-moved to the end time and shrinks the Sitting Demon by `sessionShrinkSteps(classification, planned)`, that is by `FINISHED_SESSION_SHRINK_TOTAL` for a clear and by the number of Segments that ran to the end and counted at least one Unit otherwise; a Session with no Unit changes neither the Demon size nor Last-moved; a cleared Session shrinks by `FINISHED_SESSION_SHRINK_TOTAL` for a first clear and for a replay alike; a replay adds no Stamp; `justMoved` shrinks by 1, sets Last-moved and never changes the progress.
+*For any* previous data and any ended Session, `finishSession` appends the summary (capped at 30); a not-cleared Session (stopped, or ran to the end with a zero-Unit Segment) never changes the cleared set, the Stamps or the unlocked Stops, and is saved with its `outcome` kind; a Session with at least one Unit (cleared or not) sets Last-moved to the end time and shrinks the Sitting Demon by `sessionShrinkSteps(classification, planned)`, that is by `FINISHED_SESSION_SHRINK_TOTAL` for a clear and by the number of Segments that counted at least one Unit otherwise; a Session with no Unit changes neither the Demon size nor Last-moved; a cleared Session shrinks by `FINISHED_SESSION_SHRINK_TOTAL` for a first clear and for a replay alike; a replay adds no Stamp; `justMoved` shrinks by 1, sets Last-moved and never changes the progress.
 
 **Validates: Requirements 5.4, 20.1, 20.3, 20.4, 20.11, 21.4, 21.5, 23.2, 23.5**
 
@@ -1893,3 +1893,11 @@ The owner approved all 22 items of the earlier "Design decisions to confirm" lis
 ## Design decisions to confirm (resolved)
 
 All seven items were approved by the owner on 2026-11-19 and are listed above as items 23 to 29.
+
+## Implementation notes (small fixes made while building)
+
+- 2026-11-20 (task 3.3): baseline fields are `standingTorsoLength` and `standingHipWidth`; torso uses `PhaseController.aspect ?? 1` until the aspect is set (task 8.1).
+- 2026-11-20 (task 4.1): `art-manifest.js` entries are `{ src, width, height, bytes, kind, alpha }`, not `{ url, w, h }`. `demon_shallow` is 341×512 (scaled only, no trim).
+- 2026-11-20 (task 5.5): `storage.js` accepts a fractional demon size in [0, 5]; work-hours defaults have one source (`demon-time.js` / `snack-constants.js`). The `updatedAtMs > nowMs` branch in `applyGrowth` is redundant with the `toMs <= fromMs` guard; it is kept as an explicit guard.
+- 2026-11-20 (task 6.3): progress is `{ cleared: { stopId: date } }`. `finishSession(data, stop, result, nowMs, map)` takes the map to compute `nextUnlocked` / `mapClearedNow`, and applies growth up to `nowMs` before shrinking, so a capped demon is not shrunk and then regrown. Shrink counts every Segment with ≥ 1 Unit, whether or not it ran to the end (Req 21.4); the wording above was aligned on this date.
+

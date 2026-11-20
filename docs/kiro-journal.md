@@ -81,3 +81,21 @@ The goal is an honest record, including the mistakes.
 - Changed Req 21.4 so only segments with at least one move shrink the demon; wrote `tasks.md` (14 tasks, 39 required and 18 optional sub-tasks, each with requirement numbers and a Verify line).
 - Deployed the squat counter to https://exorcise-fit.vercel.app with Vercel's defaults (no `vercel.json`); checked that only `dist/` is public (source, `.kiro/`, `.env.local` return 404) and that the bundle contains only the two MediaPipe URLs; redeployed once by following `docs/deploy.md` alone.
 - Found that the hooks have never fired: most edits so far went through shell redirection, which is not an agent file save. Task 2.1 checks this, and the working rules now say to edit app files with Kiro's file tools.
+
+### 2026-11-20 — Hook check (task 2.1)
+**My decisions** — (owner) required that the hooks actually fire during work.
+**What Kiro did** — Saved `rep-counter.js` with the file-editing tool (added one comment line noting `lastMetrics` is read by the debug panel). This file matches all three matchers, but no hook instruction arrived after the save, so none of `no-data-upload`, `test-on-counter-save` or `ui-text-principles` fired in this run. I checked all three JSON files against the v1 schema (version "v1", hooks[].name, trigger "PostFileSave", regex matcher, action type "agent" with prompt) and found no schema problem, so I changed nothing. Likely cause: this ran as a delegated sub-agent session, where hook output may not be delivered; a save from the main chat session is still untested. `npm test` passes (7 files, 70 tests).
+
+### 2026-11-20 — Checkpoint: art and foundation (tasks 2–7)
+**My decisions**
+- Run tasks 2–6 without stopping, up to the first checkpoint.
+- Supplied the cut-out provenance; will check the three cut stamps and the art culture check by eye (tasks 4.2, 4.3 open until then).
+
+**What Kiro did**
+- Calibration no longer freezes when the pose is lost during the 2 s sample; it restarts Pre-Check (Req 2). Regression tests plus a mutation check (removing the guard turns 3 tests red). Calibration also records torso length and hip width without changing the squat baseline.
+- Art: `scripts/prepare-art.mjs` (sharp 0.35.5) writes 13 WebP files to `public/art/`, 1,122,384 bytes of a 2 MB budget; the three stamps are cut from one sheet and the paper removed by redness. Source files in `美術/` verified unchanged by checksum. `docs/art-sources.md` records tool, date and prompt per file. `art.test.js` fails if the budget, pixel caps or provenance rows break (mutation: a 2.2 MB dummy file turns 3 tests red).
+- Foundation modules, all pure and tested: `storage.js` (the only file allowed to use localStorage; rejects landmark-like keys), `demon-time.js` (work-hours growth, DST-safe), `stops.js` + `stop-plan.js` (Stops as data, totals 82/98/106 s), `map-progress.js` + `snack-data.js` (clear, stamp, unlock, shrink).
+- Required fast-check properties 1, 3, 6, 13, 14, 16, 17, 49 written; every planned mutation turned its property red except one: removing the backwards-clock branch in `applyGrowth` changed nothing, because another guard already covers it (kept, noted in the design).
+- Fixed while working: fractional demon sizes were dropped by storage; duplicated work-hour defaults; shrink wording in the design. Notes added to design.md "Implementation notes".
+- Hooks: none of the three fired during this batch, including on saves made with the file tools inside task sub-agents. Not yet tested from the main chat session.
+- Tests: 70 → 212, all passing; build passes.

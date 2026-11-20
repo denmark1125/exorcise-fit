@@ -90,6 +90,10 @@ export const CalibrationEngine = {
   },
 
   _measureFrame(lm) {
+    // No pose detected: count as a low-visibility frame, excluded from baseline.
+    if (!lm || lm.length < 27) {
+      return { hipKneeDist: 0, kneeWidthRatio: 0, hipY: 0, allVisible: false, hasPose: false };
+    }
     const hip23  = lm[23], hip24  = lm[24];
     const knee25 = lm[25], knee26 = lm[26];
 
@@ -101,11 +105,25 @@ export const CalibrationEngine = {
     const kneeWidth  = Math.abs(knee25.x - knee26.x);
     const kneeWidthRatio = hipWidth > 0 ? kneeWidth / hipWidth : 0;
 
+    // Torso length: only when shoulders and hips are all visible enough.
+    let torsoLength = null;
+    const sh11 = lm[11], sh12 = lm[12];
+    const vis = (p) => !!p && typeof p.visibility === 'number' && p.visibility >= Config.visibilityMin;
+    if (vis(sh11) && vis(sh12) && vis(hip23) && vis(hip24)) {
+      const aspect = PhaseController.aspect ?? 1;
+      const dx = ((sh11.x + sh12.x) / 2 - (hip23.x + hip24.x) / 2) * aspect;
+      const dy = (sh11.y + sh12.y) / 2 - hipY;
+      torsoLength = Math.hypot(dx, dy);
+    }
+
     return {
       hipKneeDist,
       kneeWidthRatio,
       hipY,
+      hipWidth,
+      torsoLength,
       allVisible: VisibilityGuard.allVisible(lm),
+      hasPose: true,
     };
   },
 
@@ -117,17 +135,26 @@ export const CalibrationEngine = {
     if (lowVisFraction > 0.5) { this._restartPreCheck(); return; }
 
     let sumDist = 0, sumRatio = 0, sumHipY = 0;
+    let n = 0;
+    let sumHipWidth = 0, sumTorso = 0, torsoN = 0;
     for (const f of frames) {
+      if (f.hasPose === false) continue;   // no-pose frames excluded from baseline
       sumDist  += f.hipKneeDist;
       sumRatio += f.kneeWidthRatio;
       sumHipY  += f.hipY;
+      sumHipWidth += f.hipWidth;
+      if (f.torsoLength !== null) { sumTorso += f.torsoLength; torsoN++; }
+      n++;
     }
-    const n = frames.length;
+    if (n === 0) { this._restartPreCheck(); return; }
     const baseline = {
       standingHipKneeDistance: sumDist  / n,
       standingKneeWidthRatio:  sumRatio / n,
       standingHipY:            sumHipY  / n,
       hipToKneeLength:         sumDist  / n,
+      standingHipWidth:        sumHipWidth / n,
+      // null when torso-valid frames are not more than half of the window (never restarts Pre-Check)
+      standingTorsoLength:     torsoN > frames.length / 2 ? sumTorso / torsoN : null,
     };
 
     console.info('[CalibrationEngine] baseline:', baseline);

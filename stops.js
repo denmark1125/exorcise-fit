@@ -1,0 +1,75 @@
+// stops.js: Map config as DATA ONLY (Requirement 4). No imports, no functions, no branches.
+// Art is named by manifest key (art-manifest.js); move ids are logical ('squat', 'second', 'lion')
+// and are resolved at run time by stop-plan.js.
+
+export const FAIR_MAP_FALLBACK_COLOUR = '#2a1d14';
+
+const stop1 = {
+  id: 'stop-1',
+  placeName: 'Temple Plaza',
+  demonName: 'Sitting Demon',
+  colour: '#3a2a52',
+  tutorial: true,
+  intro: 'Stop one. The Sitting Demon.',
+  art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong' },
+  marker: { cx: 0.511, cy: 0.574, r: 0.061 },
+  targetSeconds: 60,
+  segments: [
+    { moveId: 'squat', seconds: 30 },
+    { moveId: 'squat', seconds: 30 },
+  ],
+};
+
+const stop2 = {
+  id: 'stop-2',
+  placeName: 'Troupe Ground',
+  demonName: 'Phone-Scroll Demon',
+  colour: '#3b2a1e',
+  tutorial: false,
+  intro: 'Stop two. The Phone-Scroll Demon.',
+  art: { background: 'bg_troupe', demon: 'demon_phone', stamp: 'stamp_drum' },
+  marker: { cx: 0.461, cy: 0.359, r: 0.057 },
+  targetSeconds: 90,
+  segments: [
+    { moveId: 'squat', seconds: 45 },
+    { moveId: 'second', seconds: 45 },
+  ],
+};
+
+const stop3 = {
+  id: 'stop-3',
+  placeName: 'Lion Dance Stage',
+  demonName: 'Night-Owl Boss',
+  colour: '#4a1f1f',
+  tutorial: false,
+  intro: 'Last stop. The Night-Owl Boss.',
+  art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion' },
+  marker: { cx: 0.649, cy: 0.151, r: 0.056 },
+  targetSeconds: 120,
+  segments: [
+    { moveId: 'squat', seconds: 30 },
+    { moveId: 'second', seconds: 30 },
+    { moveId: 'lion', seconds: 30, replaceWhenLionOff: 'squat' },
+  ],
+};
+
+export const MAP_CONFIG = Object.freeze([stop1, stop2, stop3]);
+
+// Used only when validateMap(MAP_CONFIG) fails at load (Requirement 26 criterion 7): Stop 1 alone.
+export const FALLBACK_MAP = Object.freeze([
+  {
+    id: 'stop-1',
+    placeName: 'Temple Plaza',
+    demonName: 'Sitting Demon',
+    colour: '#3a2a52',
+    tutorial: true,
+    intro: 'Stop one. The Sitting Demon.',
+    art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong' },
+    marker: { cx: 0.511, cy: 0.574, r: 0.061 },
+    targetSeconds: 60,
+    segments: [
+      { moveId: 'squat', seconds: 30 },
+      { moveId: 'squat', seconds: 30 },
+    ],
+  },
+]);
