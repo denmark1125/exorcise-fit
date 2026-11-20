@@ -240,13 +240,13 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 1.6, 4.8, 16.7, 16.9, 17.4, 17.5, 17.7_
     - Verify: `npx vitest --run messages.test.js tone.test.js`
 
-- [ ] 10. Stop gesture and Small demons
-  - [ ] 10.1 Create `gesture-detector.js` and wire the Stop request into `session-runner.js`
+- [x] 10. Stop gesture and Small demons
+  - [x] 10.1 Create `gesture-detector.js` and wire the Stop request into `session-runner.js`
     - Raise-hands counts only while depth ratio is above the Up threshold; 1 s hold; 5 s Stop request window; not evaluated in Pre-Check, Calibration, Tutorial or countdown
     - _Requirements: 19.5, 19.6, 19.7, 19.9, 19.10, 19.11, 19.12, 19.13, 19.14_
     - Verify: `npx vitest --run gesture-detector.test.js`
 
-  - [ ] 10.2 Write the standing-only stop rule tests
+  - [x] 10.2 Write the standing-only stop rule tests
     - **Property 31: The Raise-hands gesture never fires at or below the Up threshold**
     - Negative test: Low stance (depth below 0.80), wrists above nose for 2 s, no Stop request; positive control: standing for 1 s, Stop request entered
     - _Requirements: 19.12, 19.13, 19.14, 19.15_
@@ -259,7 +259,7 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 1.8, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.13_
     - Verify: `npx vitest --run gesture-detector.test.js session-runner.test.js`; mutation: 5000 to 50000 (34 red)
 
-  - [ ] 10.4 Create `small-demons.js` and wire it into `session-runner.js`
+  - [x] 10.4 Create `small-demons.js` and wire it into `session-runner.js`
     - Knee Pincher and Shallow Imp; one per kind; converted by a Clean unit; cleared silently at Segment end
     - _Requirements: 11.3, 11.4, 11.5, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
     - Verify: `npx vitest --run small-demons.test.js`

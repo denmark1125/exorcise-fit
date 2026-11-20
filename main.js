@@ -32,6 +32,9 @@ import { ART } from './art-manifest.js';
 import { createAudio } from './audio-director.js';
 import { browserVoice } from './voice.js';
 import { browserTone } from './tone.js';
+import { GestureDetector } from './gesture-detector.js';
+import { SmallDemons } from './small-demons.js';
+import { computeFrameMetrics } from './frame-metrics.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
@@ -248,6 +251,9 @@ function initSnackMode() {
     phase: PhaseController,
     resetPipeline,
     detectors: { squats: SquatDetector },
+    gesture: GestureDetector,
+    smallDemons: SmallDemons,
+    depthRatio: (lm) => computeFrameMetrics(lm, PhaseController.baseline, PhaseController.aspect).depthRatio ?? 0,
     audio: createAudio({ voice: browserVoice(() => snack?.intent('voiceSilent')), tone: browserTone() }),
     onModel: (model) => { poseLandmarker = model; },
     mono: () => performance.now(),

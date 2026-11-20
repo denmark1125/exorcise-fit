@@ -120,3 +120,12 @@ The goal is an honest record, including the mistakes.
 - Found while working: the catalogue scan's `MSG.[A-Z_]+` pattern cannot see digits, so `SEG1_PACE` was renamed `FIRST_SEGMENT_PACE`. The first Segment speaks the move name and the pace line as one 10-word utterance, so the countdown cannot cut it off.
 - Mutation: deleting the `pause` entry from the director turned Property 38 red.
 - Tests: 283 → 322, all passing; build passes.
+### 2026-11-21 — Task 10 (stop gesture, Small demons)
+**My decisions**
+- (owner) No new decisions in this batch.
+**What Kiro did**
+- `gesture-detector.js`: Raise-hands counts only while standing (depth ratio strictly above 0.88), 1 s hold, disarmed until 0.5 s of hands down, so one long hold fires once. Wired into the Segment (Stop request, 5 s window) and the Stop result screen (primary action). Not evaluated in Pre-Check, Calibration, Intro, Tutorial or countdown.
+- `small-demons.js`: one Knee Pincher and one Shallow Imp at most, converted by the next clean unit of the same move, removed silently at Segment end. Shown on the Segment screen.
+- Required tests of Requirement 19.15: Low stance with hands up for 2.5 s gives no Stop request; standing for 1 s does. Mutation: removing the depth-ratio clause turned the negative and boundary tests red.
+- Found by that mutation: the fast-check property stayed green, because its random streams were mostly shorter than the 1 s hold. Fixed by requiring at least 40 frames.
+- Tests: 322 → 332, all passing; build passes.
