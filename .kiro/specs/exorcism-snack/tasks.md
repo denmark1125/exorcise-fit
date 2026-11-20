@@ -308,7 +308,7 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 3.7, 10.1, 10.5, 18.10, 20.5, 21.2, 21.3, 25.1, 25.2, 25.3, 25.4, 25.7, 25.10_
     - Verify: `npx vitest --run messages.test.js`; mutations: add "This stop failed." (43 red); add "Station 1" (43 red); 9000 ms tutorial slot (33 red)
 
-- [ ] 12. Checkpoint: Stop 1 playable on a phone
+- [x] 12. Checkpoint: Stop 1 playable on a phone
   - Run `npm test` and `npx vite build --mode development`; commit; redeploy to Vercel (`docs/deploy.md`); add a journal entry (My decisions / What Kiro did).
   - _Requirements: competition.md working rules_
   - Verify: on the Vercel URL on a phone, one tap on "Start: Stop 1" starts the voice, the Tutorial runs, both squat Segments count, the result shows the stamp and "Next stop unlocked."

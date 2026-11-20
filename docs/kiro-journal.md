@@ -140,3 +140,10 @@ The goal is an honest record, including the mistakes.
 - Found in the screenshot: the Stop 1 label ran into the time line, because "No stamp yet." had its own line. It now sits on the demon line, as the design says.
 - Mutation: calling the gesture detector in the Tutorial phase turned the Tutorial test red.
 - Tests: 332 → 348, all passing; build passes.
+### 2026-11-20 — Checkpoint: Stop 1 playable on a phone (task 12)
+**My decisions**
+- (owner) Redeploy at the checkpoint; the owner tests Stop 1 on a real phone next.
+**What Kiro did**
+- Redeployed to https://exorcise-fit.vercel.app with `docs/deploy.md`. Checked: the page and `/art/` files return 200; source files and `.kiro/` return 404; the same headless-Chrome run as task 11 passes against production (map → one tap → Pre-Check → Stop → "That's okay" result).
+- Known limits for the hands-on test: Stops 2 and 3 run squats for every Segment until the Sumo hold and Lion detectors exist (tasks 13, 14). Not yet verified on a real phone: counting a real person, the voice on iPhone, the frame rate with art on.
+- Tests: 348, all passing; build passes.
