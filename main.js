@@ -29,6 +29,9 @@ import { createSnackApp } from './snack-app.js';
 import { SquatDetector } from './squat-detector.js';
 import { Storage } from './storage.js';
 import { ART } from './art-manifest.js';
+import { createAudio } from './audio-director.js';
+import { browserVoice } from './voice.js';
+import { browserTone } from './tone.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
@@ -245,6 +248,7 @@ function initSnackMode() {
     phase: PhaseController,
     resetPipeline,
     detectors: { squats: SquatDetector },
+    audio: createAudio({ voice: browserVoice(() => snack?.intent('voiceSilent')), tone: browserTone() }),
     onModel: (model) => { poseLandmarker = model; },
     mono: () => performance.now(),
     wall: () => Date.now(),

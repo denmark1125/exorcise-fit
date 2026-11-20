@@ -1,0 +1,128 @@
+/**
+ * audio-director.js: which tone and which Coach line each event gets (Requirements 16, 17).
+ *
+ * cuesFor(event, ctx) -> { tone?, voice? } is pure and total over SESSION_EVENT_TYPES: every state
+ * change the user needs to know about is audible (Requirement 17 criterion 1, listening-only).
+ * createAudio() joins it to the Voice and Tone adapters and gives snack-app.js its audio interface.
+ */
+import { MSG, getSegmentResult, getRepCall } from './messages.js';
+import { TUTORIAL_STEPS } from './snack-constants.js';
+
+export const SESSION_EVENT_TYPES = Object.freeze([
+  'sessionStart', 'calibrationStart', 'calibrationDone', 'calibrationRetry', 'prompt',
+  'intro', 'tutorialStep', 'tutorialEnd',
+  'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
+  'unit', 'formError', 'demonSpawn', 'demonConvert',
+  'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
+  'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
+]);
+
+/** Spoken move names (Requirements 11.2, 12, 13, 14); on-screen names live in messages.js. */
+export const SPOKEN_MOVE = Object.freeze({
+  squats: MSG.MOVE_SQUATS.spoken,
+  punch: 'Song Jiang horse stance and punches.',
+  'sumo-hold': 'Sumo squat hold.',
+  lion: 'Lion dance lateral steps.',
+});
+
+const normal = (text, extra = {}) => ({ text, priority: 'normal', ...extra });
+const critical = (text, extra = {}) => ({ text, priority: 'critical', ...extra });
+const COUNT_WORDS = ['Go!', 'One.', 'Two.', 'Three.'];
+
+export function cuesFor(e, ctx = {}) {
+  switch (e.type) {
+    case 'sessionStart':
+      return { voice: normal(MSG.SESSION_START.spoken) };
+    case 'calibrationStart':
+      return { voice: normal(MSG.HOLD_STILL.spoken) };
+    case 'calibrationDone':
+      return { tone: 'good', voice: normal(MSG.CALIBRATION_GOT_IT.spoken) };
+    case 'calibrationRetry':
+      return { voice: normal(MSG.CALIBRATION_RETRY.spoken, { reminder: true, key: 'retry' }) };
+    case 'prompt':
+      return { voice: normal(e.entry?.spoken ?? '', { reminder: true, key: e.entry?.text }) };
+    case 'intro':
+      return { voice: normal(e.text ?? '') };
+    case 'tutorialStep':
+      return { voice: normal(MSG[TUTORIAL_STEPS[e.index]?.key]?.spoken ?? '', { staleAfterMs: 3000 }) };
+    case 'tutorialEnd':
+      return { tone: 'good' };
+    case 'segmentAnnounce': {
+      const move = SPOKEN_MOVE[e.detectorId] ?? '';
+      // First Segment: the move name plus "Go at your own pace. Stop any time." in one line (Req 16.10).
+      if (e.first) return { voice: normal(`${move} ${MSG.FIRST_SEGMENT_PACE.spoken}`, { staleAfterMs: 2500 }) };
+      const prev = `${getSegmentResult(e.prev?.count, e.prev?.unitName)} Next: `;
+      return { voice: normal(`${prev}${move}`, { staleAfterMs: 2500 }) };
+    }
+    case 'countdown':
+      return { tone: e.n === 0 ? 'good' : 'count', voice: critical(COUNT_WORDS[e.n] ?? '') };
+    case 'segmentStart':
+      return { tone: 'good' };
+    case 'segmentEnd':
+      return { tone: 'good' };
+    case 'unit':
+      return {
+        tone: e.clean ? 'good' : 'bad',
+        voice: e.index % 5 === 0 ? normal(getRepCall(e.index), { staleAfterMs: 2500 }) : null,
+        countTone: true,
+      };
+    case 'formError':
+      return {
+        tone: 'bad',
+        voice: critical(e.kind === 'knees' ? MSG.KNEES_OUT.spoken : MSG.GO_LOWER.spoken, { reminder: true, key: e.kind }),
+      };
+    case 'demonSpawn':
+      return { tone: null }; // the formError that caused it already played the bad tone
+    case 'demonConvert':
+      return { tone: 'converted', voice: normal(MSG.CONVERTED.spoken) };
+    case 'encourage':
+      return { voice: normal(e.n === 0 ? MSG.KEEP_GOING.spoken : MSG.YOU_GOT_THIS.spoken) };
+
+    case 'pause':
+      return { tone: 'bad', voice: critical(MSG.PAUSED.spoken) };
+    case 'resumeCountdown':
+      return { voice: critical(MSG.RESUME.spoken) };
+    case 'resume':
+      return { tone: 'good' };
+    case 'stopRequest':
+      return { tone: 'count', voice: critical(MSG.STOP_REQUEST.spoken) };
+    case 'stopRequestExpired':
+      return { tone: 'good' };
+    case 'sessionEnd':
+      return { tone: 'good' }; // the result lines are spoken by the result screen
+    case 'results':
+      return { tone: e.stamp ? 'stamp' : 'good' };
+    case 'mapCleared':
+      return { tone: 'stamp' };
+    case 'justMoved':
+      return { tone: 'converted' };
+    case 'runtimeError':
+      return { tone: 'bad', voice: critical(MSG.RUNTIME_ERROR.spoken) };
+    default:
+      return {};
+  }
+}
+
+/** The audio interface snack-app.js uses. voice = createVoice(); tone = createTone(). */
+export function createAudio({ voice, tone }) {
+  return {
+    isAvailable: () => voice.isAvailable(),
+    unlock() {
+      tone.unlock();
+      voice.prime();
+    },
+    say(text, opts = {}) {
+      if (text) voice.speak({ text, priority: opts.priority ?? 'normal', staleAfterMs: opts.staleAfterMs });
+    },
+    cues(event, ctx) {
+      const c = cuesFor(event, ctx);
+      if (c.countTone) tone.play('count'); // the Count sound starts in the same tick (100 ms budget)
+      if (c.tone) tone.play(c.tone);
+      if (c.voice?.text) voice.speak(c.voice);
+      if (c.extra?.text) voice.speak(c.extra);
+    },
+    cancel() {
+      voice.cancel();
+    },
+  };
+}

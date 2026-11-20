@@ -61,7 +61,7 @@ export const MSG = Object.freeze({
 
   // ── Spoken only ───────────────────────────────────────────────────────────
   SESSION_START: say("Let's go. Step back until I can see your knees."),
-  SEG1_PACE: say('Go at your own pace. Stop any time.'),
+  FIRST_SEGMENT_PACE: say('Go at your own pace. Stop any time.'),
   CALIBRATION_GOT_IT: say('Got it. Here we go.'),
 
   // ── Temple Fair Map (near, read with the phone in hand) ───────────────────

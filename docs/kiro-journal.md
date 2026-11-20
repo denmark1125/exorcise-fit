@@ -111,3 +111,12 @@ The goal is an honest record, including the mistakes.
 - Property 18 (one shared flow) and Property 20 (clock never advances while paused) with fast-check. Mutation: adding `if (stopId === 'stop-3')` to `session-runner.js` turned the static scan red.
 - Mistake: one `main.js` edit was made with a Python script instead of the file tool, so no hook fired for it; later `main.js` edits used the file tool.
 - Tests: 212 → 283, all passing; build passes.
+### 2026-11-21 — Task 9 (voice, tones, iOS unlock)
+**My decisions**
+- (owner) No new decisions in this batch; it follows the approved design.
+**What Kiro did**
+- `voice-policy.js` (pure rate limits: same reminder 8 s, any reminder 4 s, critical cancels, queue of 3 with stale drop), `voice.js` (speechSynthesis only, en-US, silent fallback when the first line never starts within 3 s), `tone.js` (five tones generated with Web Audio, master gain 0.25 under voice volume 1.0), `audio-director.js` (one table: event → tone and line). `docs/audio-sources.md` lists every sound.
+- The Start tap resumes Web Audio and speaks "Let's go. Step back until I can see your knees." before asking for the camera, all in the click handler; a test checks the order.
+- Found while working: the catalogue scan's `MSG.[A-Z_]+` pattern cannot see digits, so `SEG1_PACE` was renamed `FIRST_SEGMENT_PACE`. The first Segment speaks the move name and the pace line as one 10-word utterance, so the countdown cannot cut it off.
+- Mutation: deleting the `pause` entry from the director turned Property 38 red.
+- Tests: 283 → 322, all passing; build passes.

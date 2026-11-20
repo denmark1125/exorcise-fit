@@ -208,19 +208,19 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
     - _Requirements: 9.3, 9.7, 18.3, 18.4, 18.9, 18.10, 18.11_
     - Verify: `npx vitest --run messages.test.js session-runner.test.js`; mutation: add a 29-character cue, Property 40 red
 
-- [ ] 9. Voice, tones and iOS unlock
-  - [ ] 9.1 Create `voice.js` and `voice-policy.js`; add spoken variants to `messages.js`
+- [x] 9. Voice, tones and iOS unlock
+  - [x] 9.1 Create `voice.js` and `voice-policy.js`; add spoken variants to `messages.js`
     - `speechSynthesis` only, en-US; rate limits; time-critical cues cancel playing speech; lines ≤ 10 words
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 8.5, 8.6, 8.7_
     - Verify: `npx vitest --run voice.test.js voice-policy.test.js`
 
-  - [ ] 9.2 Create `tone.js` and `audio-director.js`; write `docs/audio-sources.md`
+  - [x] 9.2 Create `tone.js` and `audio-director.js`; write `docs/audio-sources.md`
     - Count, good-form, bad-form and converted tones generated with Web Audio; no audio files
     - Every state change in Requirement 17 criterion 1 has an audio cue; 5 s silence encouragement
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7_
     - Verify: `npx vitest --run tone.test.js audio-director.test.js`
 
-  - [ ] 9.3 Wire the Start tap in `snack-app.js`: resume audio, speak the first line, then request the camera
+  - [x] 9.3 Wire the Start tap in `snack-app.js`: resume audio, speak the first line, then request the camera
     - All inside the same tap handler; Raise-hands start relies on the earlier unlock
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.8_
     - Verify: `npx vitest --run snack-app.test.js` (call-order test); on an iPhone the first line is heard before the camera prompt

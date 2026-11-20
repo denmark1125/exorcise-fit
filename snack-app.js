@@ -411,6 +411,7 @@ export function createSnackApp(deps) {
   function intent(name, arg) {
     const s = app.screen;
     if (name === 'noticeClose') { app.notice = null; return; }
+    if (name === 'voiceSilent') { setNotice(MSG.VOICE_UNAVAILABLE); return; } // Requirement 8.5
     if (s === 'fair-map') {
       if (name === 'primary') {
         const p = primaryAction(app.data.progress, map);
