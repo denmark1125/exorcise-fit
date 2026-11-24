@@ -15,6 +15,8 @@ export const TONE_RECIPES = Object.freeze({
     { f: 784, at: 0.14, len: 0.16, wave: 'triangle' },
   ],
   stamp: [{ f: 110, at: 0, len: 0.25, wave: 'sine' }, { f: 1320, at: 0.02, len: 0.06, wave: 'square' }],
+  // A hit on the demon (mockup v2): a low thud plus a short high swish.
+  hit: [{ f: 140, at: 0, len: 0.12, wave: 'square' }, { f: 1760, at: 0.01, len: 0.05, wave: 'sawtooth' }],
 });
 
 /** @param getCtor () => AudioContext constructor or undefined (injected for tests) */

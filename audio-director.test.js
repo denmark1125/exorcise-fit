@@ -46,6 +46,6 @@ describe('every event is audible', () => {
       tone: { unlock() {}, play: (n) => played.push(n) },
     });
     a.cues({ type: 'unit', clean: false, index: 1 });
-    expect(played).toEqual(['count', 'bad']);
+    expect(played).toEqual(['count', 'hit', 'bad']);
   });
 });

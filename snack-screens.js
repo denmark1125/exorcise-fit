@@ -22,6 +22,38 @@ function hint(ctx, active) {
 const stopButton = `<button class="btn btn-stop" data-intent="stop">${esc(MSG.BTN_STOP.text)}</button>`;
 const subCoach = (ctx) => ctx.img('coach', 'sub-coach', 'Coach');
 
+/**
+ * The play stage of mockup v2: the Stop demon in the middle, the Apprentice below it (stand art
+ * cross-faded with the squat or sumo art by the live depth), hit effects, combo, the Sumo charge ring
+ * and the small stick-figure camera window. DisplayLayer writes the live values each frame.
+ */
+function stageMarkup(s, ctx) {
+  const pose = s.pose === 'sumo' ? 'player_sumo' : 'player_squat';
+  const imps = s.smallDemons
+    .map((k) => `<div class="stage-imp ${k}">${ctx.img(IMP[k].key, 'imp', IMP[k].name)}<div class="bubble">${esc(IMP[k].bubble)}</div></div>`)
+    .join('');
+  const ring = s.pose === 'sumo'
+    ? `<svg class="hold-ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" class="ring-bg"/>
+        <circle cx="48" cy="48" r="40" class="ring-fg" data-live="ring" transform="rotate(-90 48 48)"/></svg>`
+    : '';
+  const pip = s.pipHidden
+    ? `<button class="pip pip-closed" data-intent="pipToggle" aria-label="Show camera window">${shapeMarkup(ctx.shape('stand'), 'pip-icon')}</button>`
+    : `<button class="pip" data-intent="pipToggle" aria-label="Hide camera window"><canvas data-live="pip"></canvas></button>`;
+  return `<div class="stage">
+      ${ctx.img(s.demonKey, 'stage-demon', s.demonName).replace('class="stage-demon', 'data-live="demon" class="stage-demon')}
+      <div class="hit-fx" data-live="fx"><div class="hit-burst"></div><div class="hit-slash"></div><div class="hit-dmg">-1</div></div>
+      <div class="combo" data-live="combo"></div>
+      ${ring}
+      <div class="stage-shadow ${s.pose}"></div>
+      <div class="player ${s.pose}" data-live="player">
+        ${ctx.img('player_stand', 'player-img', '').replace('class="player-img', 'data-live="pstand" class="player-img')}
+        ${ctx.img(pose, 'player-img', '').replace('class="player-img', 'data-live="ppose" class="player-img')}
+        ${s.smallDemons.includes('knees') ? '<div class="knee-ring"></div>' : ''}
+      </div>
+      ${imps}
+    </div>${pip}`;
+}
+
 export function renderSession(vm, ctx) {
   const s = vm.segment;
   const step = s.tutorialStep;
@@ -37,12 +69,9 @@ export function renderSession(vm, ctx) {
   const seg = playing
     ? `<div class="seg"><span>${esc(s.moveName)} ${s.segmentNumber}/${s.segmentTotal}</span><div class="bar"><b data-live="bar"></b></div><span data-live="time"></span></div>`
     : '';
-  const imps = s.smallDemons
-    .map((k) => `${ctx.img(IMP[k].key, 'imp', IMP[k].name).replace('class="imp', `data-imp="${k}" class="imp`)}
-      <div class="bubble" data-bubble="${k}">${esc(IMP[k].bubble)}</div>`)
-    .join('');
-  const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber, s.moveName, s.demonKey].join('|');
-  const html = `<div class="hud">${left}${count}</div>${seg}${imps}${subCoach(ctx)}${hint(ctx, s.hint)}${stopButton}`;
+  const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
+    s.moveName, s.demonKey, s.pose, s.pipHidden].join('|');
+  const html = `${stageMarkup(s, ctx)}<div class="hud">${left}${count}</div>${seg}${subCoach(ctx)}${hint(ctx, s.hint)}${stopButton}`;
   return { key, html };
 }
 

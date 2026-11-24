@@ -90,7 +90,11 @@ export function createSumoDetector() {
 
     view() {
       if (!s) return { count: 0, holdSecondsLeft: 0 };
-      return { count: s.count, holdSecondsLeft: Math.max(0, Math.ceil((s.durationMs - s.holdMs) / 1000)) };
+      return {
+        count: s.count,
+        holdSecondsLeft: Math.max(0, Math.ceil((s.durationMs - s.holdMs) / 1000)),
+        holdFraction: Math.min(1, s.intervalMs / SUMO_UNIT_MS), // the charge ring (display only)
+      };
     },
   };
 }

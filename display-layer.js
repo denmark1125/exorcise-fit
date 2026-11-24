@@ -207,14 +207,17 @@ export function render(state) {
 
 /** Which shared elements a snack screen shows (pure). */
 export function visibilityForScreen(screen, { debug = false } = {}) {
-  // While playing the user sees the camera, framed by the Stop background (mockup v1).
-  const camera = screen === 'starting' || screen === 'precheck' || screen === 'calibration' || screen === 'session';
+  // The camera image is shown only while getting into position (mockup v2). During the Session the
+  // Stop background and the Apprentice fill the screen; the camera keeps running for detection, hidden,
+  // and shows up only as a small stick-figure window.
+  const camera = screen === 'starting' || screen === 'precheck' || screen === 'calibration';
+  const playing = screen === 'session';
   return {
     video: camera,
     frame: camera,
     stage: !camera,
-    coach: camera,
-    debugPanel: debug && camera,
+    coach: camera || playing,
+    debugPanel: debug && (camera || playing),
     progress: screen === 'starting',
   };
 }
@@ -289,6 +292,100 @@ export function impPlacement(kind, landmarks, video, box, impW) {
   return { left: Math.max(0, Math.min(a.x, b.x) - impW - box.w * 0.04), top: (a.y + b.y) / 2 };
 }
 
+/** Px the Apprentice sinks at full depth, as a fraction of its own height (mockup v2). */
+const PLAYER_SINK = 0.12;
+const stageLast = { pop: 0, combo: null, blend: null, ring: null };
+
+/** Per-frame values of the play stage: pose cross-fade, hits, combo, charge ring, camera window. */
+function renderStage(root, sg, landmarks, video) {
+  const q = (k) => root.querySelector(`[data-live="${k}"]`);
+  const b = Math.round((sg.blend ?? 0) * 100) / 100;
+  if (stageLast.blend !== b || !q('player')?.dataset.set) {
+    stageLast.blend = b;
+    const stand = q('pstand');
+    const pose = q('ppose');
+    const player = q('player');
+    if (stand) stand.style.opacity = String(1 - b);
+    if (pose) pose.style.opacity = String(b);
+    if (player) {
+      player.style.transform = `translateX(-50%) translateY(${(b * PLAYER_SINK * 100).toFixed(1)}%)`;
+      player.dataset.set = '1';
+    }
+  }
+  // A counted Unit is a hit: flash, slash, "-1", the demon shakes (sound comes from audio-director).
+  if (sg.popCount !== stageLast.pop) {
+    const first = stageLast.pop === 0 && sg.popCount > 1;
+    stageLast.pop = sg.popCount;
+    const fx = q('fx');
+    const demon = q('demon');
+    if (!first && fx && typeof fx.animate === 'function') {
+      fx.animate([{ opacity: 1, transform: 'scale(0.7)' }, { opacity: 1, transform: 'scale(1.1)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.2)' }],
+        { duration: 450, easing: 'ease-out' });
+      demon?.animate?.(
+        [{ transform: 'translateX(-50%)', filter: 'brightness(1)' }, { transform: 'translateX(-46%) rotate(4deg)', filter: 'brightness(1.8)' },
+          { transform: 'translateX(-54%) rotate(-3deg)', filter: 'brightness(1.3)' }, { transform: 'translateX(-50%)', filter: 'brightness(1)' }],
+        { duration: 300, easing: 'ease-out' },
+      );
+    }
+  }
+  const combo = q('combo');
+  const cv = sg.combo >= 2 ? `×${sg.combo}` : '';
+  if (combo && stageLast.combo !== cv) {
+    stageLast.combo = cv;
+    combo.innerHTML = cv ? `${cv}<small>combo!</small>` : '';
+  }
+  const ring = q('ring');
+  if (ring) {
+    const f = Math.round((sg.holdFraction ?? 0) * 100) / 100;
+    if (stageLast.ring !== f) {
+      stageLast.ring = f;
+      ring.style.strokeDashoffset = String(251.3 * (1 - f));
+    }
+  }
+  const pip = q('pip');
+  if (pip) drawPip(pip, landmarks, video);
+}
+
+const PIP_BONES = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]];
+
+/** The small camera window: body lines only, never the camera image (mockup v2). */
+function drawPip(canvas, lm, video) {
+  const ctx = canvas.getContext?.('2d');
+  if (!ctx) return;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!lm || lm.length < 29 || !video?.videoWidth) return;
+  const p = (i) => {
+    const m = mapLandmarkToCanvas(lm[i], video.videoWidth, video.videoHeight, w, h);
+    return { x: w - m.x, y: m.y, v: lm[i].visibility ?? 1 }; // mirrored like the user sees themself
+  };
+  ctx.strokeStyle = '#8fe08a';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  for (const [a, b] of PIP_BONES) {
+    const A = p(a);
+    const B = p(b);
+    if (A.v < 0.5 || B.v < 0.5) continue;
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y);
+    ctx.lineTo(B.x, B.y);
+    ctx.stroke();
+  }
+  const n = p(0);
+  if (n.v >= 0.5) {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, Math.max(4, w * 0.08), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 function stageFor(vm) {
   if (vm.screen === 'fair-map' || vm.screen === 'map-cleared') return { key: 'bg_fairmap', colour: '#2a1d14' };
   if (vm.stop) return { key: vm.stop.backgroundKey, colour: vm.stop.colour };
@@ -358,21 +455,7 @@ function renderSnack(state, e) {
     if (bar) bar.style.width = `${Math.round(sg.segmentFraction * 100)}%`;
     const hp = se.layer.querySelector('[data-live="hp"]');
     if (hp) hp.style.width = `${Math.round(sg.hp * 100)}%`;
-    // Small demons stand beside the legs, at the knees or hips; without a pose, lower right.
-    const box = { w: e.video?.clientWidth || stage.w, h: e.video?.clientHeight || stage.h };
-    const vsz = { w: e.video?.videoWidth || 0, h: e.video?.videoHeight || 0 };
-    for (const el of se.layer.querySelectorAll('[data-imp]')) {
-      const kind = el.getAttribute('data-imp');
-      const w = el.offsetWidth || box.h * 0.14;
-      const at = impPlacement(kind, state.landmarks, vsz, box, w) ?? { left: box.w - w - box.w * 0.04, top: box.h * 0.62 };
-      el.style.left = `${at.left}px`;
-      el.style.top = `${at.top}px`;
-      const b = se.layer.querySelector(`[data-bubble="${kind}"]`);
-      if (b) {
-        b.style.left = `${Math.max(4, Math.min(at.left - 6, box.w - (b.offsetWidth || 100) - 4))}px`;
-        b.style.top = `${at.top - (el.offsetHeight || w) / 2}px`;
-      }
-    }
+    renderStage(se.layer, sg, state.landmarks, e.video);
   }
   // Notice: inside the map's sheet on the map (mockup v1), a top banner elsewhere.
   const n = vm.notice && vm.screen !== 'fair-map' ? vm.notice.text : '';

@@ -117,7 +117,10 @@ export function createAudio({ voice, tone }) {
     },
     cues(event, ctx) {
       const c = cuesFor(event, ctx);
-      if (c.countTone) tone.play('count'); // the Count sound starts in the same tick (100 ms budget)
+      if (c.countTone) {
+        tone.play('count'); // the Count sound starts in the same tick (100 ms budget)
+        tone.play('hit'); // every counted Unit is also a hit on the demon (mockup v2)
+      }
       if (c.tone) tone.play(c.tone);
       if (c.voice?.text) voice.speak(c.voice);
       if (c.extra?.text) voice.speak(c.extra);

@@ -18,6 +18,7 @@ import { finishSession } from './snack-data.js';
 import { entryView, mapTimeText, applyGrowth, shrink, validateSettings } from './demon-time.js';
 import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
 import { chooseSecondMove, lionEnabled } from './moves.js';
+import { depthToBlend, smoothBlend, createCombo, comboHit, comboValue } from './player-pose.js';
 import { SECOND_MOVE, LION_ENABLED } from './snack-constants.js';
 import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
 import {
@@ -197,6 +198,9 @@ export function createSnackApp(deps) {
     lastPrompt: '',
     smallDemons: [],
     converted: 0,
+    blend: 0,
+    combo: createCombo(),
+    pipHidden: false,
     gestureState: null,
     resultsGesture: false,
     cue: null,
@@ -238,6 +242,8 @@ export function createSnackApp(deps) {
     app.picker = false;
     app.smallDemons = [];
     app.converted = 0;
+    app.blend = 0;
+    app.combo = createCombo();
     app.lastPrompt = '';
     app.startedWallMs = wall();
     deps.art?.preloadStop?.(stop);
@@ -321,7 +327,10 @@ export function createSnackApp(deps) {
     const ctx = { stop: app.stop, plan: app.plan, runner: app.runner, nowMs };
     for (const e of all) {
       audio.cues(e, ctx);
-      if (e.type === 'unit') app.popCount += 1;
+      if (e.type === 'unit') {
+        app.popCount += 1;
+        app.combo = comboHit(app.combo, nowMs); // every counted Unit is a hit on the demon
+      }
       if (CLEARS_CUE.has(e.type)) setCoach('');
       else if (cueFor(e)) setCoach(cueFor(e));
     }
@@ -425,6 +434,7 @@ export function createSnackApp(deps) {
   function intent(name, arg) {
     const s = app.screen;
     if (name === 'noticeClose') { app.notice = null; return; }
+    if (name === 'pipToggle') { app.pipHidden = !app.pipHidden; return; } // small camera window
     if (name === 'voiceSilent') { setNotice(MSG.VOICE_UNAVAILABLE); return; } // Requirement 8.5
     if (s === 'fair-map') {
       if (name === 'primary') {
@@ -474,6 +484,10 @@ export function createSnackApp(deps) {
   function onPoseFrame(lm, nowMs) {
     app.lm = lm;
     app.newFrame = true;
+    // The Apprentice follows the squat depth (display only, mockup v2).
+    if (app.screen === 'session' && deps.depthRatio && lm && lm.length >= 27) {
+      app.blend = smoothBlend(app.blend, depthToBlend(deps.depthRatio(lm)));
+    }
     if (app.screen === 'precheck' || app.screen === 'calibration') deps.phase.onFrame(lm);
     if (app.screen === 'results' && deps.gesture && deps.camera.isStreaming && app.gestureState) {
       const depthRatio = deps.depthRatio ? deps.depthRatio(lm) : 1;
@@ -600,6 +614,12 @@ export function createSnackApp(deps) {
       demonKey: app.stop.art.demon,
       demonName: app.stop.demonName,
       // HUD of mockup v1: Segment number, Segment progress, unit label, the Stop demon's "HP".
+      // Stage of mockup v2: the Apprentice, hits, combo, charge ring, small camera window.
+      pose: det === 'sumo-hold' ? 'sumo' : 'squat',
+      blend: app.blend,
+      combo: comboValue(app.combo, nowMs),
+      holdFraction: v.holdFraction,
+      pipHidden: app.pipHidden,
       segmentNumber: v.segmentIndex + 1,
       segmentTotal: app.plan.length,
       segmentFraction: det && seg0(v) > 0 ? Math.min(1, Math.max(0, 1 - v.timeLeftS / seg0(v))) : 0,

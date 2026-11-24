@@ -4,7 +4,7 @@
  * Loads the MediaPipe PoseLandmarker model and WASM runtime.
  *
  * Model asset:
- *   pose_landmarker_lite.task (float16) is fetched from the MediaPipe CDN at
+ *   pose_landmarker_full.task (float16) is fetched from the MediaPipe CDN at
  *   startup. This is the ONLY outbound network request the app makes, and it
  *   carries no user data — it is a static model file fetch.
  *   (Requirement 1.7, 7.1)
@@ -31,9 +31,10 @@ import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 const WASM_BASE_PATH =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 
-// CDN URL for the pose_landmarker_lite float16 model (the verified working asset).
+// CDN URL for the pose_landmarker_full float16 model (same path rule as lite; switched 2026-11-24
+// because the lite model lost a person 2 m away in the owner's hands-on test).
 const MODEL_ASSET_PATH =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
 
 export const PoseLandmarkerLoader = {
   /** @type {((fraction: number) => void) | null} */
@@ -76,7 +77,7 @@ export const PoseLandmarkerLoader = {
    *
    * Configuration matches the verified working combination documented in the
    * tech steering file and design document:
-   *   - model: pose_landmarker_lite (float16)
+   *   - model: pose_landmarker_full (float16)
    *   - delegate: "GPU"  (falls back to CPU automatically in environments
    *                        where GPU delegate is unavailable)
    *   - runningMode: "VIDEO"  (required for detectForVideo())

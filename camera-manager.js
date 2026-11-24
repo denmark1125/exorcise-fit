@@ -69,7 +69,8 @@ export const CameraManager = (() => {
 
     try {
       _stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user' },
+        // 1280x720 so a person 2 m away is big enough for the pose model (hands-on test 2026-11-24).
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false, // Requirement 7.2 — no microphone access
       });
 

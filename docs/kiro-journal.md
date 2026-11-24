@@ -171,3 +171,14 @@ The goal is an honest record, including the mistakes.
 - Mistake: three edits in `snack-app.js` were made with a Python script instead of the file tools, so no hook saw them.
 - Not checked on a phone: whether 0.80 is a comfortable depth for a real Sumo hold.
 - Tests: 348 → 360, all passing; build passes.
+### 2026-11-24 — Play screen as a game stage (UI mockup v2)
+**My decisions**
+- (owner) After a hands-on test: the person was too small to detect, and it did not feel like a game. Ask the camera for 1280×720 and switch to the `pose_landmarker_full` model.
+- (owner) Made mockup v2: show the real camera only while getting into position; during play show the Stop background, the demon and a game figure (the Apprentice, record 15) that follows the squat depth continuously. 2D now, 3D after the contest.
+**What Kiro did**
+- `camera-manager.js` asks for 1280×720 (ideal); `pose-landmarker-loader.js` loads `pose_landmarker_full` (float16, same CDN path rule, URL checked: HTTP 200); the privacy test's allowed URL was updated to match.
+- `prepare-art` adds `player_stand`, `player_squat`, `player_sumo`, all scaled by one factor so the feet line up (16 files, 1,252,780 bytes); `docs/art-sources.md` has the row and record 15.
+- `player-pose.js` (new, pure): depth ratio 0.88 → 0.60 maps to 0 → 1, smoothed; combo grows per Unit and resets after 4 s. One small test each.
+- Play stage: the stand art cross-fades with the squat or sumo art by that value and sinks slightly; each counted Unit flashes, slashes, shows "-1", shakes the demon and plays a new generated `hit` tone (listed in `docs/audio-sources.md`); the Sumo ring fills over the 3 s hold. Small stick-figure camera window bottom right, tap to hide. HUD, Segment bar and coach subtitle unchanged.
+- Not checked: on a phone (frame rate with the full model, how the figure looks). Some comment lines in `pose-landmarker-loader.js` were changed with `sed`, not the file tools.
+- Tests: 360 → 363, all passing; build passes.

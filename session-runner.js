@@ -299,6 +299,7 @@ export function createSessionRunner(opts) {
       detectorId: i >= 0 ? plan[i].detectorId : null,
       count: det ? det.view().count : 0,
       holdSecondsLeft: det ? det.view().holdSecondsLeft ?? null : null,
+      holdFraction: det ? det.view().holdFraction ?? null : null,
       timeLeftS: st.clock ? Math.ceil(Clock.remainingMs(st.clock, nowMs) / 1000) : i >= 0 ? plan[i].seconds : 0,
       countdownN: st.phase === 'announce' ? 4 - st.countdownSent : null,
       tutorialStepIndex: st.tutorialStepIndex,

@@ -29,7 +29,8 @@ describe('art views and fallbacks (Requirement 24.11, 24.12)', () => {
   });
 
   it('a Stop pre-decodes its background, demon, stamp, the Small demons and the Coach', () => {
-    expect(stopArtKeys(MAP_CONFIG[0])).toEqual(['bg_plaza', 'demon_sitting', 'stamp_gong', 'demon_knee', 'demon_shallow', 'coach']);
+    expect(stopArtKeys(MAP_CONFIG[0])).toEqual(['bg_plaza', 'demon_sitting', 'stamp_gong', 'demon_knee', 'demon_shallow', 'coach',
+      'player_stand', 'player_squat', 'player_sumo']);
     const { first, rest } = mapArtKeys(MAP_CONFIG);
     expect(first).toEqual(['bg_fairmap', 'demon_sitting']);
     expect(rest).not.toContain('bg_fairmap');

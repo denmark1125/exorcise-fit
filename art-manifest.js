@@ -13,4 +13,7 @@ export const ART = Object.freeze({
   stamp_gong: Object.freeze({ src: '/art/stamp_gong.webp', width: 320, height: 320, bytes: 43480, kind: 'stamp', alpha: true }),
   stamp_drum: Object.freeze({ src: '/art/stamp_drum.webp', width: 320, height: 320, bytes: 47408, kind: 'stamp', alpha: true }),
   stamp_lion: Object.freeze({ src: '/art/stamp_lion.webp', width: 320, height: 320, bytes: 48168, kind: 'stamp', alpha: true }),
+  player_stand: Object.freeze({ src: '/art/player_stand.webp', width: 318, height: 768, bytes: 45670, kind: 'player', alpha: true }),
+  player_squat: Object.freeze({ src: '/art/player_squat.webp', width: 358, height: 509, bytes: 42672, kind: 'player', alpha: true }),
+  player_sumo: Object.freeze({ src: '/art/player_sumo.webp', width: 517, height: 568, bytes: 46606, kind: 'player', alpha: true }),
 });
