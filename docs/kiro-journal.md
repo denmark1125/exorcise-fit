@@ -147,3 +147,17 @@ The goal is an honest record, including the mistakes.
 - Redeployed to https://exorcise-fit.vercel.app with `docs/deploy.md`. Checked: the page and `/art/` files return 200; source files and `.kiro/` return 404; the same headless-Chrome run as task 11 passes against production (map → one tap → Pre-Check → Stop → "That's okay" result).
 - Known limits for the hands-on test: Stops 2 and 3 run squats for every Segment until the Sumo hold and Lion detectors exist (tasks 13, 14). Not yet verified on a real phone: counting a real person, the voice on iPhone, the frame rate with art on.
 - Tests: 348, all passing; build passes.
+### 2026-11-21 — UI restyle from the owner's mockup v1
+**My decisions**
+- (owner) Made a UI mockup (`美術/設計稿/ui_mockup_v1.html`) and asked for the screens to follow it, with game rules and texts unchanged.
+- (owner) Replaced the Knee Pincher art with `demon_knee_v3_cut.png` (the imp alone, no human legs; record 14).
+- (owner) Map labels become one-line pills "N · Place"; lock hint and stamp status move to the bottom sheet.
+- (owner) Disabled the `no-data-upload` and `ui-text-principles` hooks for now (`"enabled": false`): two checks on every save cost too many credits. They are to be switched on again for a final run. `test-on-counter-save` stays on.
+**What Kiro did**
+- `snack.css` (new, imported by `main.js`): mockup colours (night purple, temple red, gold, cream) and Baloo 2, bundled from `@fontsource/baloo-2` 5.3.0 (SIL OFL 1.1); the build contains the font files and no external font URL.
+- Map: medals placed on the painted discs with the existing cover mapping (the left and right crop is included), current Stop glows, locked Stops grey, one bottom sheet with the Sitting Demon, size meter, time line, stamp book, status line, buttons; toasts show in the sheet.
+- Playing: camera framed by the Stop background with a clear centre; Stop demon and bar top-left, count top-right, Segment bar below; coach line as a bottom subtitle; red ring at the knees and the Small demon beside the legs with a short bubble (`snack-screens.js`).
+- Result: big stamp with a burst, three stats (units, demon size change, time), coach line, unlock line, buttons.
+- `prepare-art` re-run: `demon_knee.webp` is 512×506, total 1,117,832 bytes; originals unchanged (checksums). `docs/art-sources.md` updated with record 14.
+- Mistake fixed in the screenshots: the Raise-hands hint covered the unlock line on the result screen; both now stack above the buttons.
+- Tests: 348, all passing; build passes. No mutation checks in this batch (styling only, by the owner's request).

@@ -3,6 +3,7 @@
   "hooks": [
     {
       "name": "Check user-facing text against product principles",
+      "enabled": false,
       "description": "When a file containing UI text or coach messages is saved, check the user-facing strings against product.md.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)((main|display-layer|debug-panel|pre-check-handler|calibration-engine|rep-counter|form-checker|counting-handler|camera-manager)\\.js|index\\.html)$",

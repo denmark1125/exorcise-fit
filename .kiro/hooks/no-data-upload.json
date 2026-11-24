@@ -3,6 +3,7 @@
   "hooks": [
     {
       "name": "Check that camera and landmark data never leave the device",
+      "enabled": false,
       "description": "When any .js file is saved, check for code that could send camera frames or pose landmarks off the device.",
       "trigger": "PostFileSave",
       "matcher": "\\.js$",

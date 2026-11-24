@@ -38,6 +38,12 @@ import { computeFrameMetrics } from './frame-metrics.js';
 import { browserArtLoader } from './art-loader.js';
 import { shape, mapArtKeys, stopArtKeys } from './snack-art.js';
 import { renderMapScreen } from './map-screen.js';
+import { SNACK_SCREENS } from './snack-screens.js';
+// Baloo 2 (SIL Open Font License 1.1), bundled by Vite from node_modules: no external font request.
+import '@fontsource/baloo-2/latin-500.css';
+import '@fontsource/baloo-2/latin-700.css';
+import '@fontsource/baloo-2/latin-800.css';
+import './snack.css';
 import { ART_START_WAIT_MS } from './snack-constants.js';
 
 const artLoader = browserArtLoader();
@@ -281,7 +287,7 @@ function initSnackMode() {
     url: (key) => (Config.artEnabled !== 0 && artLoader.status(key) === 'ready' ? ART[key].src : null),
     shape,
   });
-  DisplayLayer.setSnackRenderers({ 'fair-map': renderMapScreen });
+  DisplayLayer.setSnackRenderers({ ...SNACK_SCREENS, 'fair-map': renderMapScreen });
   snack.mount();
   DisplayLayer.bindControls((name, arg) => snack.intent(name, arg));
   document.addEventListener('visibilitychange', () => {

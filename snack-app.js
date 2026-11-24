@@ -152,6 +152,13 @@ export function buildResults({ stop, map, fin, summary, unitName, demonBefore, d
     secondaryLabel: nextOpen ? MSG.BTN_BACK_TO_MAP.text : null,
     mapClearedNext: fin.mapClearedNow,
     segmentLines: summary.segments.map((s, k) => getSegmentResult(s.units, summary.unitNames?.[k] ?? unitName)),
+    // The three stats of the result screen (mockup v1): Units, demon size change, time.
+    stats: {
+      units: fin.totalUnits ?? 0,
+      unitLabel: (fin.totalUnits === 1 ? unitName?.one : unitName?.many) ?? 'moves',
+      demonDelta: Math.round((demonAfter - demonBefore) * 10) / 10,
+      durationMs: summary.durationMs ?? 0,
+    },
   };
 }
 
@@ -276,6 +283,7 @@ export function createSnackApp(deps) {
   }
 
   function startSession(nowMs) {
+    app.sessionStartMono = nowMs;
     const stop = app.stop;
     const plan = playablePlan(stop, deps.detectors, {
       secondMove: deps.secondMove ?? 'sumo-hold',
@@ -334,6 +342,7 @@ export function createSnackApp(deps) {
 
   function finish(summary) {
     const stop = app.stop;
+    summary.durationMs = app.sessionStartMono != null ? Math.max(0, mono() - app.sessionStartMono) : 0;
     summary.converted = app.converted;
     const before = app.data;
     const nowWall = wall();
@@ -536,6 +545,7 @@ export function createSnackApp(deps) {
     return {
       timeText: mapTimeText(ev),
       demonScale: ev.scale,
+      demonSize: ev.size,
       demonKey: map[0].art.demon,
       demonName: map[0].demonName,
       primary,
@@ -552,6 +562,7 @@ export function createSnackApp(deps) {
           id: s.id,
           number: i + 1,
           label: getStopLabel(i + 1, s.placeName),
+          placeName: s.placeName,
           demonName: s.demonName,
           state,
           hint: lockedHint(progress, s.id, map),
@@ -563,6 +574,8 @@ export function createSnackApp(deps) {
       }),
     };
   }
+
+  const seg0 = (v) => (v.segmentIndex >= 0 ? app.plan[v.segmentIndex].seconds : 0);
 
   function segmentView(nowMs) {
     const v = app.runner ? app.runner.view(nowMs) : null;
@@ -582,6 +595,12 @@ export function createSnackApp(deps) {
       popCount: app.popCount,
       demonKey: app.stop.art.demon,
       demonName: app.stop.demonName,
+      // HUD of mockup v1: Segment number, Segment progress, unit label, the Stop demon's "HP".
+      segmentNumber: v.segmentIndex + 1,
+      segmentTotal: app.plan.length,
+      segmentFraction: det && seg0(v) > 0 ? Math.min(1, Math.max(0, 1 - v.timeLeftS / seg0(v))) : 0,
+      unitLabel: det ? (v.count === 1 ? deps.detectors[det]?.unitName.one : deps.detectors[det]?.unitName.many) ?? '' : '',
+      hp: v.segmentIndex < 0 ? 1 : Math.max(0, 1 - (v.segmentIndex + (det && seg0(v) > 0 ? 1 - v.timeLeftS / seg0(v) : 0)) / app.plan.length),
     };
   }
 

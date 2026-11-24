@@ -8,7 +8,7 @@ export const ART = Object.freeze({
   demon_phone: Object.freeze({ src: '/art/demon_phone.webp', width: 455, height: 768, bytes: 95142, kind: 'demon', alpha: true }),
   demon_nightowl_boss: Object.freeze({ src: '/art/demon_nightowl_boss.webp', width: 523, height: 768, bytes: 150092, kind: 'demon', alpha: true }),
   coach: Object.freeze({ src: '/art/coach.webp', width: 704, height: 768, bytes: 63896, kind: 'demon', alpha: true }),
-  demon_knee: Object.freeze({ src: '/art/demon_knee.webp', width: 461, height: 512, bytes: 53298, kind: 'smallDemon', alpha: true }),
+  demon_knee: Object.freeze({ src: '/art/demon_knee.webp', width: 512, height: 506, bytes: 48746, kind: 'smallDemon', alpha: true }),
   demon_shallow: Object.freeze({ src: '/art/demon_shallow.webp', width: 341, height: 512, bytes: 39622, kind: 'smallDemon', alpha: true }),
   stamp_gong: Object.freeze({ src: '/art/stamp_gong.webp', width: 320, height: 320, bytes: 43480, kind: 'stamp', alpha: true }),
   stamp_drum: Object.freeze({ src: '/art/stamp_drum.webp', width: 320, height: 320, bytes: 47408, kind: 'stamp', alpha: true }),

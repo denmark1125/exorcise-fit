@@ -9,7 +9,7 @@ Image generation tool for every file: Codex CLI built-in `image_generation`. Rec
 | Public file (`public/art/`) | Source file (`美術/`) | What it shows | How it was made | Record |
 |---|---|---|---|---|
 | `coach.webp` | `coach_cut.png` (from `coach_v1.png`) | The troupe master (Coach): original temple-troupe martial arts master in a horse stance | Codex CLI 0.164.0 `image_generation`, 2026-11-04. Background removed locally with rembg, model `isnet-general-use`, 2026-11-04 | `01_陣頭師傅_prompt.txt` |
-| `demon_knee.webp` | `demon_knee_v2_cut.png` (from `demon_knee_v2.png`) | Knee-Pinching Imp: lanky folded-paper imp squeezing a pair of knees inward | Codex CLI 0.164.0 `image_generation`, 2026-11-04, with `coach_v1.png` as style reference. Background removed locally with rembg, model `isnet-general-use`, 2026-11-04 | `03_夾膝妖v2_prompt.txt` |
+| `demon_knee.webp` | `demon_knee_v3_cut.png` (from `demon_knee_v3.png`) | Knee-Pinching Imp alone, full body, arms out with open clothespin hands; no human legs | Codex CLI 0.167.2 `image_generation` (called by Claude Code), 2026-11-21, with `demon_knee_v2.png` as character reference. Background removed locally with rembg, model `isnet-general-use`, 2026-11-21 | `14_綁腿小妖_單獨版_prompt.txt` |
 | `demon_sitting.webp` | `demon_sitting_cut.png` (from `demon_sitting_v1.png`) | Sitting Demon: sluggish paper demon grown into an office chair | Codex CLI 0.167.2 `image_generation` (called by Claude Code), 2026-11-19, with `coach_v1.png` and `demon_knee_v2.png` as style references. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `06_久坐妖_prompt.txt` |
 | `demon_phone.webp` | `demon_phone_cut.png` (from `demon_phone_v1.png`) | Phone-Scroll Demon: hunched long-necked demon staring at a blank glowing slab | Same tool, date and references as `demon_sitting`. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `07_滑手機妖_prompt.txt` |
 | `demon_nightowl_boss.webp` | `demon_nightowl_boss_cut.png` (from `demon_nightowl_boss_v1.png`) | Night-Owl Boss: final boss, a tall demon king in a starry robe holding a giant tea cup | Same tool, date and references as `demon_sitting`. Background removed locally with rembg, model `isnet-general-use`, 2026-11-19 (owner-supplied) | `08_熬夜魔王_prompt.txt` |
@@ -22,7 +22,7 @@ Image generation tool for every file: Codex CLI built-in `image_generation`. Rec
 | `stamp_drum.webp` | `stamps_v2.png` (middle stamp) | Temple-fair war drum stamp, red ink | Same as `stamp_gong` | `13_三顆章_prompt.txt` |
 | `stamp_lion.webp` | `stamps_v2.png` (right stamp) | Lion dance head stamp, red ink | Same as `stamp_gong` | `13_三顆章_prompt.txt` |
 
-Not used in `public/art/`: `demon_knee_v1.png` (rejected, record 02), `home_bg_v1.png` (record 04, not in the 13 files) and `stamps_v1.png` (rejected, record 13).
+Not used in `public/art/`: `demon_knee_v1.png` (rejected, record 02), `demon_knee_v2.png` / `demon_knee_v2_cut.png` (record 03; replaced on 2026-11-21 by v3, record 14, because the v2 imp is attached to a person's trouser legs and shoes, which looked like cut-off feet on the game screen; v2 stays the character reference), `home_bg_v1.png` (record 04, not in the 13 files) and `stamps_v1.png` (rejected, record 13).
 
 ## Prompts
 
@@ -156,6 +156,11 @@ Three round stamp marks side by side on plain warm aged paper, like red-ink temp
 Match the attached stamps exactly in ink colour, ink texture, line weight and paper; keep the gong and lion head stamps the same.
 ```
 
+### 14 Knee-Pinching Imp alone (`demon_knee_v3.png`)
+Tool: Codex CLI 0.167.2 `image_generation`, 2026-11-21, called by Claude Code, with `demon_knee_v2.png` attached as the character reference. Reason: the v2 imp is joined to a person's trouser legs and shoes, which looked like cut-off feet on the game screen; the owner pointed this out when reviewing the UI mockup on 2026-11-21. Result: 1199×1312. Background removed with the rembg Python API, `new_session('isnet-general-use')`, giving `demon_knee_v3_cut.png` (bounding box 62,126 to 1136,1188, no edge touched). Decision: adopted on 2026-11-21 (the owner said it was perfect).
+```
+Generate one image and save it as ./demon_knee_v3.png in the current directory. Use the attached image as the character reference: draw the SAME Knee-Pinching Imp (same folded dark-indigo paper body with faded gold paper-cut patterns, two narrow sly eyes, pointed long nose, two long tasseled ears with red tassels, sly grin with small teeth, noodle-thin arms ending in wooden clothespin pincer hands, thin legs). Same painterly realism and warm side lantern light. CHANGE: show the imp ALONE, full body, nothing cropped, with NO human legs, no trousers, no shoes. Pose: standing on its thin legs, both arms stretched out sideways with the clothespin hands open, as if about to pinch two knees together. Leave generous empty margin on all sides so no part touches the edge. Plain flat dark background (#1a1a1a) so it can be cut out. Portrait orientation. No text, no logo.
+```
 ## Culture check
 
 Rules every image had to follow, and which the prompts above state:

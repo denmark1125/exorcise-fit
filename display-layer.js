@@ -207,12 +207,14 @@ export function render(state) {
 
 /** Which shared elements a snack screen shows (pure). */
 export function visibilityForScreen(screen, { debug = false } = {}) {
-  const camera = screen === 'starting' || screen === 'precheck' || screen === 'calibration';
+  // While playing the user sees the camera, framed by the Stop background (mockup v1).
+  const camera = screen === 'starting' || screen === 'precheck' || screen === 'calibration' || screen === 'session';
   return {
     video: camera,
+    frame: camera,
     stage: !camera,
-    coach: camera || screen === 'session',
-    debugPanel: debug && (camera || screen === 'session'),
+    coach: camera,
+    debugPanel: debug && camera,
     progress: screen === 'starting',
   };
 }
@@ -250,6 +252,7 @@ function getSnackEls() {
   if (!snackEls) {
     snackEls = {
       stage: document.getElementById('snack-stage'),
+      frame: document.getElementById('snack-frame'),
       layer: document.getElementById('snack-layer'),
       notice: document.getElementById('snack-notice'),
     };
@@ -263,77 +266,28 @@ function img(key, cls, alt = '') {
 }
 export { img as artImg };
 
-function hintMarkup() {
-  return `<div class="raise-hint">${shapeMarkup(snackArt.shape('hands'), 'hint-icon')}<span>Raise both hands, 1 second</span></div>`;
+// Screen markup lives in map-screen.js and snack-screens.js; main.js registers it with
+// setSnackRenderers(). This module only puts it into the page and writes per-frame values.
+
+/**
+ * Where a Small demon stands beside the legs, in screen pixels (the video is mirrored).
+ * knees: right of the outer knee on screen; shallow: left of the hips on screen. null without a pose.
+ */
+export function impPlacement(kind, landmarks, video, box, impW) {
+  if (!landmarks || landmarks.length < 27 || !video.w || !video.h) return null;
+  const p = (i) => {
+    const q = mapLandmarkToCanvas(landmarks[i], video.w, video.h, box.w, box.h);
+    return { x: box.w - q.x, y: q.y }; // mirrored like the video
+  };
+  if (kind === 'knees') {
+    const a = p(25);
+    const b = p(26);
+    return { left: Math.min(box.w - impW, Math.max(a.x, b.x) + box.w * 0.04), top: (a.y + b.y) / 2 };
+  }
+  const a = p(23);
+  const b = p(24);
+  return { left: Math.max(0, Math.min(a.x, b.x) - impW - box.w * 0.04), top: (a.y + b.y) / 2 };
 }
-
-// Default renderers. Each returns { key, html }; the key decides when to rebuild.
-renderers.session = (vm) => {
-  const s = vm.segment;
-  const step = s.tutorialStep;
-  const demons = s.smallDemons
-    .map((k) => img(k === 'knees' ? 'demon_knee' : 'demon_shallow', 'small-demon', k === 'knees' ? 'Knee Pincher' : 'Shallow Imp'))
-    .join('');
-  const showCount = s.phase !== 'intro' && s.phase !== 'tutorial';
-  const key = ['session', s.phase === 'announce' ? 'announce' : s.phase, s.moveName, step?.key, s.hint, s.smallDemons.join(','), showCount].join('|');
-  const html = `
-    ${showCount ? `<div class="seg-move far-panel">${esc(s.moveName)}</div>
-    <div class="seg-row"><span class="seg-count" data-live="count"></span><span class="seg-time" data-live="time"></span></div>` : ''}
-    ${step ? `<div class="tut-illustration">${shapeMarkup(snackArt.shape(step.shape), 'tut-shape')}</div>${img('coach', 'tut-coach', 'Coach')}` : ''}
-    ${s.hint ? hintMarkup() : ''}
-    <div class="small-demons">${demons}</div>
-    ${showCount ? img(s.demonKey, 'seg-demon', s.demonName) : ''}
-    <button class="btn btn-stop" data-intent="stop">Stop</button>`;
-  return { key, html };
-};
-
-renderers['fair-map'] = (vm) => {
-  const m = vm.fairMap;
-  const stops = m.stops
-    .map((s) => `<button class="map-stop ${s.state}" ${s.state === 'locked' ? 'disabled' : `data-intent="startStop" data-arg="${esc(s.id)}"`}>
-        <span class="map-stop-label">${esc(s.label)}<br>${esc(s.demonName)}</span>
-        ${s.hint ? `<span class="map-hint">${esc(s.hint)}</span>` : ''}
-        ${s.noStamp ? '<span class="map-hint">No stamp yet.</span>' : ''}
-      </button>`)
-    .reverse()
-    .join('');
-  const html = `<div class="map-title near-panel">Temple Fair Map</div>
-    <div class="map-list">${stops}</div>
-    <div class="map-time near-panel">${esc(m.timeText)}</div>
-    <div class="map-bottom">
-      <div class="map-demon-slot">${img(m.demonKey, 'map-demon', m.demonName)}</div>
-      <div class="map-buttons">
-        <button class="btn btn-primary" data-intent="primary">${esc(m.primary.label)}</button>
-        <button class="btn" data-intent="justMoved">I just moved</button>
-      </div>
-    </div>`;
-  return { key: html, html };
-};
-
-renderers.results = (vm) => {
-  const r = vm.results;
-  const html = `<div class="res-lines near-panel">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
-    <div class="res-demons">${img(r.demonKey, `res-stop-demon ${r.stopDemonState}`, '')}
-      <div class="res-sitting" style="transform:scale(${(r.sittingAfter / 2).toFixed(3)})">${img(r.sittingKey, 'res-sitting-img', r.sittingName)}</div></div>
-    <div class="res-stamp near-panel">${r.stampState !== 'none' ? img(r.stampKey, 'res-stamp-img', 'Stamp') : ''}<span>${esc(r.stampText)}</span></div>
-    <div class="res-info near-panel">${r.info.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
-    ${r.cameraOn ? hintMarkup() : ''}
-    <button class="btn btn-primary res-primary" data-intent="primary">${esc(r.primaryLabel)}</button>
-    ${r.secondaryLabel ? `<button class="btn res-secondary" data-intent="secondary">${esc(r.secondaryLabel)}</button>` : ''}
-    ${img('coach', 'res-coach', 'Coach')}`;
-  return { key: html, html };
-};
-
-renderers['map-cleared'] = (vm) => {
-  const html = `<div class="cleared-title far-panel">Map cleared! Well done.</div>
-    <div class="cleared-stamps">${vm.mapCleared.stamps.map((k) => img(k, 'cleared-stamp', 'Stamp')).join('')}</div>
-    <button class="btn btn-primary" data-intent="primary">Back to the map</button>`;
-  return { key: html, html };
-};
-
-renderers.starting = () => ({ key: 'starting', html: '' });
-renderers.precheck = () => ({ key: 'precheck', html: '<button class="btn btn-stop" data-intent="stop">Stop</button>' });
-renderers.calibration = () => ({ key: 'calibration', html: '<button class="btn btn-stop" data-intent="stop">Stop</button>' });
 
 function stageFor(vm) {
   if (vm.screen === 'fair-map' || vm.screen === 'map-cleared') return { key: 'bg_fairmap', colour: '#2a1d14' };
@@ -351,7 +305,15 @@ function renderSnack(state, e) {
     if (e.video) e.video.style.visibility = vis.video ? 'visible' : 'hidden';
     if (e.canvas) e.canvas.style.visibility = vis.video ? 'visible' : 'hidden';
     if (se.stage) se.stage.style.display = vis.stage ? 'block' : 'none';
+    if (se.frame) se.frame.style.display = vis.frame ? 'block' : 'none';
     document.body.className = `snack screen-${vm.screen}`;
+  }
+  // The Stop background framing the camera (mockup v1, "Temple frame").
+  const frameUrl = vm.stop ? snackArt.url(vm.stop.backgroundKey) : null;
+  if (se.frame && snackLast.frameUrl !== frameUrl) {
+    snackLast.frameUrl = frameUrl;
+    se.frame.style.backgroundImage = frameUrl ? `url("${frameUrl}")` : 'none';
+    se.frame.style.backgroundColor = frameUrl ? 'transparent' : vm.stop?.colour ?? 'transparent';
   }
   // Stage background: the art when it is ready, else the fallback colour (Requirement 24.12).
   const st = stageFor(vm);
@@ -376,23 +338,44 @@ function renderSnack(state, e) {
   }
   // Live values of the Segment screen, with the count pop (Requirement 18 criterion 6).
   if (vm.screen === 'session' && se.layer) {
+    const sg = vm.segment;
     const c = se.layer.querySelector('[data-live="count"]');
     const t = se.layer.querySelector('[data-live="time"]');
-    if (c && snackLast.count !== vm.segment.count) {
-      c.textContent = vm.segment.count;
-      snackLast.count = vm.segment.count;
-      if (vm.segment.popCount !== snackLast.pop && typeof c.animate === 'function') {
+    if (c && snackLast.count !== sg.count) {
+      c.textContent = sg.count;
+      snackLast.count = sg.count;
+      if (sg.popCount !== snackLast.pop && typeof c.animate === 'function') {
         c.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' });
       }
-      snackLast.pop = vm.segment.popCount;
+      snackLast.pop = sg.popCount;
     }
-    if (t && snackLast.time !== vm.segment.timeLeft) {
-      t.textContent = vm.segment.countdown ? '' : vm.segment.timeLeft;
-      snackLast.time = vm.segment.timeLeft;
+    const time = sg.countdown ? '' : sg.timeLeft;
+    if (t && snackLast.time !== time) {
+      t.textContent = time;
+      snackLast.time = time;
+    }
+    const bar = se.layer.querySelector('[data-live="bar"]');
+    if (bar) bar.style.width = `${Math.round(sg.segmentFraction * 100)}%`;
+    const hp = se.layer.querySelector('[data-live="hp"]');
+    if (hp) hp.style.width = `${Math.round(sg.hp * 100)}%`;
+    // Small demons stand beside the legs, at the knees or hips; without a pose, lower right.
+    const box = { w: e.video?.clientWidth || stage.w, h: e.video?.clientHeight || stage.h };
+    const vsz = { w: e.video?.videoWidth || 0, h: e.video?.videoHeight || 0 };
+    for (const el of se.layer.querySelectorAll('[data-imp]')) {
+      const kind = el.getAttribute('data-imp');
+      const w = el.offsetWidth || box.h * 0.14;
+      const at = impPlacement(kind, state.landmarks, vsz, box, w) ?? { left: box.w - w - box.w * 0.04, top: box.h * 0.62 };
+      el.style.left = `${at.left}px`;
+      el.style.top = `${at.top}px`;
+      const b = se.layer.querySelector(`[data-bubble="${kind}"]`);
+      if (b) {
+        b.style.left = `${Math.max(4, Math.min(at.left - 6, box.w - (b.offsetWidth || 100) - 4))}px`;
+        b.style.top = `${at.top - (el.offsetHeight || w) / 2}px`;
+      }
     }
   }
-  // Notice banner (near messages; hides after 6 s or on tap).
-  const n = vm.notice ? vm.notice.text : '';
+  // Notice: inside the map's sheet on the map (mockup v1), a top banner elsewhere.
+  const n = vm.notice && vm.screen !== 'fair-map' ? vm.notice.text : '';
   if (se.notice && snackLast.notice !== n) {
     snackLast.notice = n;
     se.notice.textContent = n;
@@ -413,7 +396,31 @@ function renderSnack(state, e) {
   if (vis.debugPanel) DebugPanel.render(state);
   const lp = state.loadProgress;
   renderProgress(e, vis.progress && lp != null && lp < 1, lp);
-  if (vis.video) drawOverlay(e, state.landmarks);
+  if (vis.video) {
+    drawOverlay(e, state.landmarks);
+    // Knees caving in: a red glow ring at the knees while the Knee Pincher is on screen (mockup v1).
+    if (vm.segment?.smallDemons.includes('knees')) drawKneeRing(e, state.landmarks);
+  }
+}
+
+function drawKneeRing(e, landmarks) {
+  const { ctx, video, canvas } = e;
+  if (!ctx || !video || !canvas || !landmarks || landmarks.length < 27 || !video.videoWidth) return;
+  const cssW = video.clientWidth;
+  const cssH = video.clientHeight;
+  const a = mapLandmarkToCanvas(landmarks[25], video.videoWidth, video.videoHeight, cssW, cssH);
+  const b = mapLandmarkToCanvas(landmarks[26], video.videoWidth, video.videoHeight, cssW, cssH);
+  const rx = Math.abs(a.x - b.x) / 2 + cssW * 0.05;
+  const ry = Math.max(cssH * 0.02, rx * 0.45);
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ff5a3c';
+  ctx.lineWidth = 4;
+  ctx.shadowColor = '#ff5a3c';
+  ctx.shadowBlur = 12;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Delegated click handling: one call per tap, inside the browser's click event (audio unlock). */

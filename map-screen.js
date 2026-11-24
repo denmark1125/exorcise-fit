@@ -1,38 +1,64 @@
 /**
- * map-screen.js: markup of the Temple Fair Map screen (Requirements 3, 23, 24.6 to 24.8).
+ * map-screen.js: markup of the Temple Fair Map screen (Requirements 3, 23, 24.6 to 24.8), laid out as
+ * the owner's UI mockup v1: the map art stays visible, each Stop is a medal on its painted disc with a
+ * small name pill under it, and everything else sits in one bottom sheet.
  *
  * Returns { key, html } for DisplayLayer, which is the only code that puts it into the page.
- * Layers: the stage image (bg_fairmap, drawn by DisplayLayer), then markers with their state and
- * 44 px tap targets, then label panels, the time line, the Sitting Demon and the buttons.
+ * Marker pixels come from map-view.js (the object-fit: cover mapping, so the crop on the left and
+ * right of a tall phone is already taken into account).
  */
 import { esc, shapeMarkup } from './display-layer.js';
 import { mapLayout } from './map-view.js';
 import { MSG } from './messages.js';
-import { MAP_DEMON_BASE_VH } from './snack-constants.js';
+import { DEMON_MAX_STEPS } from './snack-constants.js';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const PILL_FONT_VH = 1.7;
+const GLYPH_EM = 0.52;
 
-function markerMarkup(s, L, { img, shape }) {
+/** The small name pill under a marker (mockup v1): one line, "N · Place". */
+export function pillLines(s) {
+  return [`${s.number} · ${s.placeName}`];
+}
+
+/**
+ * The stamp and lock status, shown in the bottom sheet instead of on the map: "No stamp yet." for the
+ * Stop to play next, and the hint of the first locked Stop. Catalogue and map-progress texts only.
+ */
+export function sheetStatus(stops) {
+  const parts = [];
+  if (stops.some((s) => s.state === 'next')) parts.push(MSG.NO_STAMP.text);
+  const locked = stops.find((s) => s.state === 'locked' && s.hint);
+  if (locked) parts.push(locked.hint);
+  return parts.join(' · ');
+}
+
+/** Centre x of a pill, kept inside the screen with a 3vw margin (estimated text width). */
+export function pillCentreX(lines, markerX, stage) {
+  const fontPx = (PILL_FONT_VH * stage.h) / 100;
+  const longest = Math.max(...lines.map((l) => l.length));
+  const width = Math.min(stage.w * 0.84, longest * fontPx * GLYPH_EM + stage.w * 0.06);
+  const margin = stage.w * 0.03;
+  return Math.min(Math.max(markerX, margin + width / 2), stage.w - margin - width / 2);
+}
+
+function markerMarkup(s, L, ctx) {
   const m = L.marker;
   const inner =
     s.state === 'locked'
-      ? shapeMarkup(shape('lock'), 'marker-lock')
+      ? shapeMarkup(ctx.shape('lock'), 'marker-lock')
       : s.state === 'cleared'
-        ? `<span class="marker-paper">${img(s.stampKey, 'marker-stamp', 'Stamp')}</span>`
-        : `<span class="marker-number">${s.number}</span>`;
-  const style = `left:${L.tap.left}px;top:${L.tap.top}px;width:${L.tap.size}px;height:${L.tap.size}px`;
-  const ring = `<span class="marker-ring" style="width:${2 * m.r}px;height:${2 * m.r}px">${inner}</span>`;
+        ? `<span class="marker-paper">${ctx.img(s.stampKey, 'marker-stamp', 'Stamp')}</span>`
+        : `${s.number}`;
   const open = s.state !== 'locked';
-  const label = `<div class="map-label near-panel ${s.state}" style="left:${L.label.left}px;top:${L.label.top}px;width:${L.label.width}px">
-      <div>${esc(s.label)}</div>
-      <div>${esc(s.demonName)}${s.state === 'next' ? ` · ${esc(MSG.NO_STAMP.text)}` : ''}</div>
-      ${s.hint ? `<div>${esc(s.hint)}</div>` : ''}${s.noStamp && s.state === 'locked' ? `<div>${esc(MSG.NO_STAMP.text)}</div>` : ''}</div>`;
-  const portrait =
-    s.state === 'next'
-      ? `<div class="map-portrait" style="left:${m.x + m.r + 4}px;top:${m.y}px">${img(s.demonKey, 'map-portrait-img', s.demonName)}</div>`
-      : '';
-  return `<button class="map-marker ${s.state}" style="${style}" ${open ? `data-intent="startStop" data-arg="${esc(s.id)}"` : 'disabled'} aria-label="${esc(s.label)}">${ring}</button>${portrait}${label}`;
+  const button = `<button class="map-marker ${s.state}" style="left:${L.tap.left}px;top:${L.tap.top}px;width:${L.tap.size}px;height:${L.tap.size}px"
+      ${open ? `data-intent="startStop" data-arg="${esc(s.id)}"` : 'disabled'} aria-label="${esc(s.label)}">
+      <span class="medal" style="width:${2 * m.r}px;height:${2 * m.r}px">${inner}</span></button>`;
+  const lines = pillLines(s);
+  const x = pillCentreX(lines, m.x, ctx.stage);
+  const pill = `<div class="map-pill ${s.state}" style="left:${x}px;top:${m.y + m.r + 6}px">${esc(lines[0])}</div>`;
+  return button + pill;
 }
 
 function settingsMarkup(m) {
@@ -59,22 +85,32 @@ export function renderMapScreen(vm, ctx) {
   const m = vm.fairMap;
   const layout = mapLayout(m.stops, ctx.stage);
   const markers = m.stops.map((s, i) => markerMarkup(s, layout[i], ctx)).join('');
+  const on = Math.round(Math.min(DEMON_MAX_STEPS, Math.max(0, m.demonSize ?? 0)));
+  const meter = Array.from({ length: DEMON_MAX_STEPS }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('');
+  const slots = m.stops
+    .map((s) => (s.state === 'cleared' ? `<div class="slot filled">${ctx.img(s.stampKey, '', 'Stamp')}</div>` : `<div class="slot">${s.number}</div>`))
+    .join('');
+  // Toasts ("The demon shrank", storage or camera notices) show inside the sheet, never over the title.
+  const toast = vm.notice ? `<button class="btn sheet-toast" data-intent="noticeClose">${esc(vm.notice.text)}</button>` : '';
   const picker = m.picker
     ? `<div class="map-picker">${m.picker.map((p) => `<button class="btn btn-primary" data-intent="startStop" data-arg="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
-        <button class="btn" data-intent="pickerClose">Back</button></div>`
+        <button class="btn btn-ghost" data-intent="pickerClose">Back</button></div>`
     : '';
   const html = `${markers}
-    <div class="map-title near-panel">${esc(MSG.MAP_TITLE.text)}</div>
-    <button class="btn map-gear" data-intent="settings" aria-label="Settings">${shapeMarkup(ctx.shape('gear'), 'gear-icon')}</button>
-    <div class="map-time near-panel">${esc(m.timeText)}</div>
-    <div class="map-bottom">
-      <div class="map-demon-slot">${ctx.img(m.demonKey, 'map-demon', m.demonName)}</div>
-      <div class="map-buttons">
-        <button class="btn btn-primary" data-intent="primary">${esc(m.primary.label)}</button>
-        <button class="btn" data-intent="justMoved">${esc(MSG.JUST_MOVED_BTN.text)}</button>
+    <div class="map-topbar"><h1>${esc(MSG.MAP_TITLE.text)}</h1>
+      <button class="btn map-gear" data-intent="settings" aria-label="Settings">${shapeMarkup(ctx.shape('gear'), 'gear-icon')}</button></div>
+    <div class="map-sheet">
+      ${toast}
+      <div class="sheet-row">
+        <div class="sheet-demon">${ctx.img(m.demonKey, 'map-demon', m.demonName).replace('class="map-demon', `style="transform:scale(${m.demonScale.toFixed(3)})" class="map-demon`)}</div>
+        <div style="flex:1"><div class="dname">${esc(m.demonName)}</div><div class="meter">${meter}</div></div>
+        <div class="stamps">${slots}</div>
       </div>
+      <div class="sheet-time">${esc(m.timeText)}</div>
+      ${sheetStatus(m.stops) ? `<div class="sheet-status">${esc(sheetStatus(m.stops))}</div>` : ''}
+      <button class="btn btn-primary" data-intent="primary">${esc(m.primary.label)}</button>
+      <button class="btn btn-ghost" data-intent="justMoved">${esc(MSG.JUST_MOVED_BTN.text)}</button>
     </div>
-    ${picker}${m.settingsOpen ? settingsMarkup(m) : ''}
-    <style>.map-demon{height:${MAP_DEMON_BASE_VH}vh;transform:scale(${m.demonScale.toFixed(3)})}</style>`;
+    ${picker}${m.settingsOpen ? settingsMarkup(m) : ''}`;
   return { key: `${ctx.stage.w}x${ctx.stage.h}|${html}`, html };
 }

@@ -37,7 +37,7 @@ const ART_SOURCES = [
   { key: 'demon_phone', file: 'demon_phone_cut.png', kind: 'demon' },
   { key: 'demon_nightowl_boss', file: 'demon_nightowl_boss_cut.png', kind: 'demon' },
   { key: 'coach', file: 'coach_cut.png', kind: 'demon' },
-  { key: 'demon_knee', file: 'demon_knee_v2_cut.png', kind: 'smallDemon' },
+  { key: 'demon_knee', file: 'demon_knee_v3_cut.png', kind: 'smallDemon' }, // v3: the imp alone (record 14)
   { key: 'demon_shallow', file: 'demon_shallow_cut.png', kind: 'smallDemon' },
 ];
 const STAMP_SOURCE = 'stamps_v2.png';
