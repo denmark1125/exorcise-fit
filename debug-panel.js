@@ -24,6 +24,7 @@ export const THRESHOLD_SPECS = [
   { key: 'kneeWidthThreshold',  min: 0.3,  max: 1.2,  step: 0.01 },
   { key: 'visibilityMin',       min: 0,    max: 1,    step: 0.05 },
   { key: 'maxPauseMs',          min: 0,    max: 5000, step: 100 },
+  { key: 'lowStanceThreshold',  min: 0.5,  max: 1,    step: 0.01 },
   { key: 'artEnabled',          min: 0,    max: 1,    step: 1 },   // art on/off, to compare FPS (Req 24.15)
 ];
 

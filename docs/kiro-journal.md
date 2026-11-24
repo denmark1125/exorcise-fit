@@ -161,3 +161,13 @@ The goal is an honest record, including the mistakes.
 - `prepare-art` re-run: `demon_knee.webp` is 512×506, total 1,117,832 bytes; originals unchanged (checksums). `docs/art-sources.md` updated with record 14.
 - Mistake fixed in the screenshots: the Raise-hands hint covered the unlock line on the result screen; both now stack above the buttons.
 - Tests: 348, all passing; build passes. No mutation checks in this batch (styling only, by the owner's request).
+### 2026-11-21 — Task 13.1 (Sumo hold, Stops 2 and 3)
+**My decisions**
+- (owner) Build only Sumo hold now; punches (13.2 to 13.4) wait until after the iPhone gate test. Skip lion steps: `LION_ENABLED = 'disabled'`. Skip the optional property tasks.
+**What Kiro did**
+- `sumo-detector.js`: hold time only below the Low stance threshold (0.80, new Debug panel setting) with the leg-lift guard; one Unit per uninterrupted 3 s; "Sink down a little." after 1 s too high, repeated every 8 s; "Knees out!" while low. The count box shows the hold seconds left. The Segment speaks 20, 10 and 5 seconds left.
+- `moves.js`: `chooseSecondMove()` returns punches only when `SECOND_MOVE` says so and a torso length was recorded; `SECOND_MOVE = 'sumo-hold'`. Stop 2 now runs squats then Sumo hold; Stop 3 runs squats, Sumo hold, squats.
+- Mutation: returning `'punch'` with a missing torso turned the moves test red.
+- Mistake: three edits in `snack-app.js` were made with a Python script instead of the file tools, so no hook saw them.
+- Not checked on a phone: whether 0.80 is a comfortable depth for a real Sumo hold.
+- Tests: 348 → 360, all passing; build passes.

@@ -57,6 +57,9 @@ export const MSG = Object.freeze({
   YOU_GOT_THIS: seg("You've got this.", "You've got this."),
   CUE_SQUATS: seg('Sink low, stand tall.'),
   MOVE_SQUATS: seg('SQUATS', 'Palanquin squats.'),
+  MOVE_SUMO: seg('SUMO HOLD', 'Sumo squat hold.'),
+  CUE_SUMO: seg('Hold it low and steady.'),
+  SINK_DOWN: seg('Sink down a little.', 'Sink down a little.'),
   GO: seg('Go!', 'Go!'),
 
   // ── Spoken only ───────────────────────────────────────────────────────────
@@ -109,6 +112,10 @@ export const getCountdown = (n) => {
   const k = Math.min(3, int(n));
   return Object.freeze({ text: String(k), distance: 'far', screen: 'segment', spoken: `${NUMBER_WORDS[k]}.` });
 };
+
+/** Sumo hold Segment seconds left (Requirement 13 criterion 15): "Ten seconds left." */
+const LEFT_WORDS = { 20: 'Twenty', 10: 'Ten', 5: 'Five' };
+export const getSecondsLeft = (n) => `${LEFT_WORDS[int(n)] ?? int(n)} seconds left.`;
 
 /** "12 squats." */
 export const getSegmentResult = (count, unit) => {

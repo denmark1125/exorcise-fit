@@ -25,6 +25,18 @@ export const SETTINGS_STEP_MIN = 30;
 // Longest period scanned day by day. The demon is at its cap long before this.
 export const MAX_SCAN_DAYS = 400;
 
+// The Second move (Requirement 13 criterion 8): 'punch' or 'sumo-hold'. Stays 'sumo-hold' until the
+// owner records a passing Punch gate in docs/punch-gate.md. moves.js chooseSecondMove() is the only reader.
+export const SECOND_MOVE = 'sumo-hold';
+// Segment lion (Requirement 14 criterion 1): 'enabled' or 'disabled'. Disabled until lion-detector.js
+// exists; Stop 3 then runs squats, Second move, squats (Requirement 4 criterion 5).
+export const LION_ENABLED = 'disabled';
+// Sumo hold (Requirement 13 criteria 12, 13, 15).
+export const SUMO_UNIT_MS = 3000;
+export const SUMO_SHALLOW_AFTER_MS = 1000;
+export const SUMO_SHALLOW_REPEAT_MS = 8000;
+export const SECONDS_LEFT_MARKS = Object.freeze([20, 10, 5]);
+
 // Stop 1 Tutorial (Requirement 10): message key in messages.js, drawn shape, slot length.
 export const TUTORIAL_STEPS = Object.freeze([
   Object.freeze({ key: 'TUT_STAND', shape: 'stand', ms: 4500 }),

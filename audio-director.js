@@ -5,7 +5,7 @@
  * change the user needs to know about is audible (Requirement 17 criterion 1, listening-only).
  * createAudio() joins it to the Voice and Tone adapters and gives snack-app.js its audio interface.
  */
-import { MSG, getSegmentResult, getRepCall } from './messages.js';
+import { MSG, getSegmentResult, getRepCall, getSecondsLeft } from './messages.js';
 import { TUTORIAL_STEPS } from './snack-constants.js';
 
 export const SESSION_EVENT_TYPES = Object.freeze([
@@ -13,7 +13,7 @@ export const SESSION_EVENT_TYPES = Object.freeze([
   'intro', 'tutorialStep', 'tutorialEnd',
   'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
   'unit', 'formError', 'demonSpawn', 'demonConvert',
-  'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
+  'secondsLeft', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
   'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
 ]);
 
@@ -66,11 +66,12 @@ export function cuesFor(e, ctx = {}) {
         voice: e.index % 5 === 0 ? normal(getRepCall(e.index), { staleAfterMs: 2500 }) : null,
         countTone: true,
       };
-    case 'formError':
-      return {
-        tone: 'bad',
-        voice: critical(e.kind === 'knees' ? MSG.KNEES_OUT.spoken : MSG.GO_LOWER.spoken, { reminder: true, key: e.kind }),
-      };
+    case 'formError': {
+      const line = e.kind === 'knees' ? MSG.KNEES_OUT : e.move === 'sumo-hold' ? MSG.SINK_DOWN : MSG.GO_LOWER;
+      return { tone: 'bad', voice: critical(line.spoken, { reminder: true, key: e.kind }) };
+    }
+    case 'secondsLeft':
+      return { voice: normal(getSecondsLeft(e.n), { staleAfterMs: 2000 }) };
     case 'demonSpawn':
       return { tone: null }; // the formError that caused it already played the bad tone
     case 'demonConvert':

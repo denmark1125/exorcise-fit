@@ -314,27 +314,31 @@ Build the Temple Fair Map snack on top of the working squat counter, in dependen
   - Verify: on the Vercel URL on a phone, one tap on "Start: Stop 1" starts the voice, the Tutorial runs, both squat Segments count, the result shows the stamp and "Next stop unlocked."
 
 - [ ] 13. Second move and Stops 2 and 3
-  - [ ] 13.1 Create `sumo-detector.js` and `moves.js`; `SECOND_MOVE` defaults to `'sumo-hold'`
+  - [x] 13.1 Create `sumo-detector.js` and `moves.js`; `SECOND_MOVE` defaults to `'sumo-hold'`
     - Hold time only below the Low stance threshold (0.80) with the leg-lift guard; 1 Unit per 3 s; seconds-left calls; torso fallback
     - _Requirements: 4.6, 13.8, 13.10, 13.11, 13.12, 13.13, 13.14, 13.15, 1.3, 12.12_
     - Verify: `npx vitest --run sumo-detector.test.js moves.test.js`; mutation: return `'punch'` with a `null` torso, test goes red; on a phone Stop 2 runs squats then Sumo hold
 
   - [ ] 13.2 Create `punch-detector.js` and the Punch test mode (Debug panel only)
+    - Deferred (owner, 2026-11-21): wait until after the iPhone gate test (13.2 to 13.4).
     - Extension ratio over the Torso baseline; low-stance rule; 0.30 s repeat guard; thresholds in the Debug panel
     - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.9, 13.1_
     - Verify: `npx vitest --run punch-detector.test.js`; mutations: remove the `low` condition, change 300 to 0, tests go red
 
   - [ ] 13.3 Create `punch-gate.js` and `docs/punch-gate.md` (procedure and result table)
+    - Deferred (owner, 2026-11-21): wait until after the iPhone gate test.
     - Test A 27 to 33 of 30, Test B at most 1, two runs in a row; owner fills date, phone, four counts, decision
     - _Requirements: 13.2, 13.3, 13.4, 13.5, 13.9_
     - Verify: `npx vitest --run punch-gate.test.js`; the owner runs the gate on the iPhone and records it
 
   - [ ] 13.4 Wire punches into the Session flow, only after the gate passes
+    - Deferred (owner, 2026-11-21): wait until after the iPhone gate test.
     - Set `SECOND_MOVE` to `'punch'` only after `docs/punch-gate.md` shows a pass; arm check before the Segment; arm-visibility pause
     - _Requirements: 12.1, 12.6, 12.7, 12.8, 12.10, 12.11, 13.6, 13.7, 9.3_
     - Verify: `npm test` passes; on a phone Stop 2 runs punches and the countdown waits until the arms are visible
 
   - [ ]* 13.5 Create `lion-detector.js` and wire the lion Segment
+    - Skipped (owner, 2026-11-21): `LION_ENABLED` set to `'disabled'` in `snack-constants.js`; Stop 3 runs squats, Sumo hold, squats.
     - Step = hip-midpoint move ≥ 0.60 × Hip width baseline, counted only in a low stance; if skipped, set `LION_ENABLED` to `'disabled'` before checkpoint 14
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8_
     - Verify: `npx vitest --run lion-detector.test.js`; mutation: keep the lion Segment when lion is disabled (Property 12 red)

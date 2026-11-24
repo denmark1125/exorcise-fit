@@ -21,6 +21,7 @@ import {
   OUT_OF_FRAME_END_MS,
   STOP_REQUEST_WINDOW_MS,
   TUTORIAL_STEPS,
+  SECONDS_LEFT_MARKS,
 } from './snack-constants.js';
 
 const S = SEGMENT_SCHEDULE;
@@ -60,6 +61,7 @@ export function createSessionRunner(opts) {
     stopRequestSinceMs: null,
     gesture: gesture ? gesture.create() : null,
     holding: false,
+    leftSent: [],
     endReason: null,
   };
 
@@ -181,6 +183,7 @@ export function createSessionRunner(opts) {
           detectorFor(st.segmentIndex).reset(nowMs, baseline, seg.seconds * 1000);
           st.clock = Clock.start(Clock.createClock(seg.seconds * 1000), nowMs);
           st.missingSinceMs = null;
+          st.leftSent = [];
           if (st.gesture && gesture) st.gesture = gesture.create();
           setPhase('running', nowMs);
           out.push({ type: 'segmentStart', index: st.segmentIndex, moveId: seg.moveId, atMs: nowMs });
@@ -221,6 +224,17 @@ export function createSessionRunner(opts) {
         if (Clock.remainingMs(st.clock, nowMs) <= 0) {
           finishSegment(nowMs, out);
           break;
+        }
+        // Segment seconds left at 20, 10 and 5, for moves that ask for it (Sumo hold, Req 13.15).
+        if (det.secondsLeftCalls) {
+          const left = Clock.remainingMs(st.clock, nowMs) / 1000;
+          const seconds = plan[st.segmentIndex].seconds;
+          for (const n of SECONDS_LEFT_MARKS) {
+            if (n < seconds && left <= n && !st.leftSent.includes(n)) {
+              st.leftSent.push(n);
+              out.push({ type: 'secondsLeft', n, atMs: nowMs });
+            }
+          }
         }
         if (out.length === 0 && nowMs - st.lastEventMs >= SILENCE_LIMIT_MS) {
           out.push({ type: 'encourage', n: st.encourageIndex++ % 2, atMs: nowMs });
@@ -284,6 +298,7 @@ export function createSessionRunner(opts) {
       moveId: i >= 0 ? plan[i].moveId : null,
       detectorId: i >= 0 ? plan[i].detectorId : null,
       count: det ? det.view().count : 0,
+      holdSecondsLeft: det ? det.view().holdSecondsLeft ?? null : null,
       timeLeftS: st.clock ? Math.ceil(Clock.remainingMs(st.clock, nowMs) / 1000) : i >= 0 ? plan[i].seconds : 0,
       countdownN: st.phase === 'announce' ? 4 - st.countdownSent : null,
       tutorialStepIndex: st.tutorialStepIndex,

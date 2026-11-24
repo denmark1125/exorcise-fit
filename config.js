@@ -37,6 +37,8 @@ export const Config = {
   // Longest time (ms) hips/knees may be out of view mid-rep before the rep is voided.
   // A gap of exactly maxPauseMs is still tolerated; only longer gaps abort.
   maxPauseMs: 1000,
+  // Low stance: depth ratio below this counts as low (Sumo hold, punches, lion steps; exorcism-snack Glossary).
+  lowStanceThreshold: 0.80,
   // Snack mode: 1 shows the finished art, 0 shows plain colours (compare FPS, exorcism-snack Req 24.15).
   artEnabled: 1,
 };

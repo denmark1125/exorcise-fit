@@ -27,6 +27,7 @@ import { DisplayLayer } from './display-layer.js';
 import { FormChecker } from './form-checker.js';
 import { createSnackApp } from './snack-app.js';
 import { SquatDetector } from './squat-detector.js';
+import { SumoDetector } from './sumo-detector.js';
 import { Storage } from './storage.js';
 import { ART } from './art-manifest.js';
 import { createAudio } from './audio-director.js';
@@ -262,7 +263,7 @@ function initSnackMode() {
     loader: PoseLandmarkerLoader,
     phase: PhaseController,
     resetPipeline,
-    detectors: { squats: SquatDetector },
+    detectors: { squats: SquatDetector, 'sumo-hold': SumoDetector },
     art: {
       preloadMap(map) {
         const { first, rest } = mapArtKeys(map);

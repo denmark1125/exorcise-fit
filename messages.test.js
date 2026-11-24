@@ -111,7 +111,7 @@ describe('no message is built from an error', () => {
     // Builders take integers and enums only (design "Message catalogue entry"); none formats an error.
     expect(Object.keys(mod).sort()).toEqual([
       'MSG', 'getConverted', 'getCountdown', 'getReady', 'getRepCall', 'getResultsSentence',
-      'getSegmentResult', 'getStopLabel', 'getStoppedAck',
+      'getSecondsLeft', 'getSegmentResult', 'getStopLabel', 'getStoppedAck',
     ]);
   });
   it('builders fall back to 0 for junk input', async () => {

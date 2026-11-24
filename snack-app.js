@@ -17,6 +17,8 @@ import { ART } from './art-manifest.js';
 import { finishSession } from './snack-data.js';
 import { entryView, mapTimeText, applyGrowth, shrink, validateSettings } from './demon-time.js';
 import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
+import { chooseSecondMove, lionEnabled } from './moves.js';
+import { SECOND_MOVE, LION_ENABLED } from './snack-constants.js';
 import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
 import {
   JUST_MOVED_SHRINK_STEPS,
@@ -27,14 +29,15 @@ import {
 } from './snack-constants.js';
 
 /** On-screen move name and default cue per detector (Requirement 18 criterion 9). */
-const MOVE_TEXT = Object.freeze({ squats: MSG.MOVE_SQUATS });
-const DEFAULT_CUE = Object.freeze({ squats: MSG.CUE_SQUATS });
+const MOVE_TEXT = Object.freeze({ squats: MSG.MOVE_SQUATS, 'sumo-hold': MSG.MOVE_SUMO });
+const DEFAULT_CUE = Object.freeze({ squats: MSG.CUE_SQUATS, 'sumo-hold': MSG.CUE_SUMO });
 
 /** The on-screen cue for an event: a catalogue entry, or null to leave the cue as it is. */
 export function cueFor(event) {
   switch (event.type) {
     case 'formError':
-      return event.kind === 'knees' ? MSG.KNEES_OUT : MSG.GO_LOWER;
+      if (event.kind === 'knees') return MSG.KNEES_OUT;
+      return event.move === 'sumo-hold' ? MSG.SINK_DOWN : MSG.GO_LOWER;
     case 'pause':
       return MSG.PAUSED;
     case 'resumeCountdown':
@@ -286,8 +289,8 @@ export function createSnackApp(deps) {
     app.sessionStartMono = nowMs;
     const stop = app.stop;
     const plan = playablePlan(stop, deps.detectors, {
-      secondMove: deps.secondMove ?? 'sumo-hold',
-      lionEnabled: deps.lionEnabled ?? true,
+      secondMove: deps.secondMove ?? chooseSecondMove(SECOND_MOVE, deps.phase.baseline),
+      lionEnabled: deps.lionEnabled ?? lionEnabled(LION_ENABLED),
     });
     app.runner = createSessionRunner({
       stopId: stop.id,
@@ -327,7 +330,7 @@ export function createSnackApp(deps) {
   function endBeforeSession(reason) {
     // Ended in Starting, Pre-Check or Calibration: a stopped Session with 0 Units.
     const stop = app.stop;
-    const plan = playablePlan(stop, deps.detectors, { secondMove: deps.secondMove ?? 'sumo-hold', lionEnabled: deps.lionEnabled ?? true });
+    const plan = playablePlan(stop, deps.detectors, { secondMove: deps.secondMove ?? chooseSecondMove(SECOND_MOVE, deps.phase.baseline), lionEnabled: deps.lionEnabled ?? lionEnabled(LION_ENABLED) });
     const summary = {
       stopId: stop.id,
       startedAtMs: app.startedWallMs,
@@ -585,7 +588,8 @@ export function createSnackApp(deps) {
     return {
       phase: v.phase,
       moveName: det ? MOVE_TEXT[det]?.text ?? '' : '',
-      count: counting ? String(v.countdownN) : String(v.count),
+      // Sumo hold shows the hold seconds left instead of a count (Requirement 13 criterion 12).
+      count: counting ? String(v.countdownN) : String(v.holdSecondsLeft ?? v.count),
       countdown: counting,
       timeLeft: det ? `${v.timeLeftS}s` : '',
       defaultCue: det ? DEFAULT_CUE[det] ?? null : null,
@@ -599,7 +603,7 @@ export function createSnackApp(deps) {
       segmentNumber: v.segmentIndex + 1,
       segmentTotal: app.plan.length,
       segmentFraction: det && seg0(v) > 0 ? Math.min(1, Math.max(0, 1 - v.timeLeftS / seg0(v))) : 0,
-      unitLabel: det ? (v.count === 1 ? deps.detectors[det]?.unitName.one : deps.detectors[det]?.unitName.many) ?? '' : '',
+      unitLabel: v.holdSecondsLeft != null ? 'seconds' : det ? (v.count === 1 ? deps.detectors[det]?.unitName.one : deps.detectors[det]?.unitName.many) ?? '' : '',
       hp: v.segmentIndex < 0 ? 1 : Math.max(0, 1 - (v.segmentIndex + (det && seg0(v) > 0 ? 1 - v.timeLeftS / seg0(v) : 0)) / app.plan.length),
     };
   }
