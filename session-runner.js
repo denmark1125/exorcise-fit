@@ -28,6 +28,10 @@ import {
   LAST_CALL_HP,
 } from './snack-constants.js';
 import { createLazyImps, stepLazyImps, hitLazyImps, clearLazyImps } from './lazy-imps.js';
+import {
+  QI_FULL, QI_GAIN, SPECIAL_DAMAGE, ATTACK_EVERY_MS, ATTACK_EVERY_PHASE2_MS,
+  addQi, qiFull, createAttack, stepAttack, repAgainstAttack, bossPhase,
+} from './fight.js';
 
 const S = SEGMENT_SCHEDULE;
 const LEAD_IN_MS = S.announceMs + 3 * S.countdownStepMs; // "Go" comes here, and the clock starts
@@ -40,7 +44,9 @@ const LEAD_IN_MS = S.announceMs + 3 * S.countdownStepMs; // "Go" comes here, and
  *   startedAtMs: wall-clock ms of the Session start (for the Stamp date)
  */
 export function createSessionRunner(opts) {
-  const { stopId, intro, tutorial, plan, baseline, detectors, gesture = null, startedAtMs = 0 } = opts;
+  const { stopId, intro, tutorial, plan, baseline, detectors, gesture = null, startedAtMs = 0, boss = false } = opts;
+  // The special move fires on the next Sumo hold once Qi is full; a Stop without Sumo fires it on the next rep.
+  const planHasSumo = plan.some((p) => p.detectorId === 'sumo-hold');
   const tally = plan.map((p) => ({
     moveId: p.moveId,
     detectorId: p.detectorId,
@@ -72,7 +78,11 @@ export function createSessionRunner(opts) {
     rem: plan.map((p) => (Number.isInteger(p.target) && p.target > 0 ? p.target : 0)),
     lastUnitMs: 0,
     lastTauntMs: -Infinity,
-    taunts: 0,
+    taunts: 0, // HP the demon regained this Segment (taunts and projectile hits share the cap of 3)
+    // Fight spectacle (game feel v3 section 8): Qi, the demon's attacks, boss phase 2.
+    qi: 0,
+    attack: null,
+    phase2: false,
     imps: createLazyImps(),
     lastThreeSaid: false,
   };
@@ -97,6 +107,25 @@ export function createSessionRunner(opts) {
       if (e.type !== 'unit') continue;
       st.lastUnitMs = nowMs;
       if (!hasTarget(i)) continue;
+      if (st.attack) {
+        const c = repAgainstAttack(st.attack, nowMs, attackEvery());
+        st.attack = c.state;
+        if (c.counter) {
+          st.qi = addQi(st.qi, 'counter');
+          out.push({ type: 'counter', atMs: nowMs });
+        }
+      }
+      // Special move "Lion Burst": Qi full and the right moment (next Sumo hold, or next rep without Sumo).
+      const specialNow = qiFull(st.qi) && (!planHasSumo || plan[i].detectorId === 'sumo-hold');
+      if (specialNow) {
+        st.qi = 0;
+        clearImps();
+        st.rem[i] = Math.max(0, st.rem[i] - SPECIAL_DAMAGE);
+        out.push({ type: 'special', hp: hp(), atMs: nowMs });
+        checkPhase(nowMs, out);
+        continue;
+      }
+      st.qi = addQi(st.qi, 'rep');
       const r = hitLazyImps(st.imps);
       st.imps = r.state;
       if (r.absorbed) {
@@ -109,7 +138,23 @@ export function createSessionRunner(opts) {
         st.lastThreeSaid = true;
         out.push({ type: 'lastThree', atMs: nowMs });
       }
+      checkPhase(nowMs, out);
     }
+  }
+
+  const attackEvery = () => (st.phase2 ? ATTACK_EVERY_PHASE2_MS : ATTACK_EVERY_MS);
+
+  /** Boss phase 2 at half HP (the boss Stop only). */
+  function checkPhase(nowMs, out) {
+    if (!st.phase2 && bossPhase(hp(), hpMax, boss) === 2 && hp() > 0) {
+      st.phase2 = true;
+      out.push({ type: 'phase2', atMs: nowMs });
+    }
+  }
+
+  /** Extra Qi for a Perfect rep (the rhythm is judged by the caller; feedback only). */
+  function bonusQi(kind) {
+    if (kind === 'perfect') st.qi = Math.min(QI_FULL, st.qi + (QI_GAIN.perfect - QI_GAIN.rep));
   }
 
   function setPhase(phase, nowMs) {
@@ -241,6 +286,7 @@ export function createSessionRunner(opts) {
           st.lastUnitMs = nowMs;
           st.lastTauntMs = -Infinity;
           st.taunts = 0;
+          st.attack = hasTarget(st.segmentIndex) ? createAttack(nowMs, attackEvery()) : null;
           clearImps();
           if (st.gesture && gesture) st.gesture = gesture.create();
           setPhase('running', nowMs);
@@ -310,6 +356,20 @@ export function createSessionRunner(opts) {
             st.rem[st.segmentIndex] += 1;
             out.push({ type: 'taunt', hp: hp(), atMs: nowMs });
           }
+          // The demon attacks: wind-up, then a projectile unless the player countered with a rep.
+          if (st.attack) {
+            const a = stepAttack(st.attack, nowMs, attackEvery());
+            st.attack = a.state;
+            if (a.event === 'windup') out.push({ type: 'windup', atMs: nowMs });
+            if (a.event === 'throw') {
+              const regained = st.taunts < TAUNT_MAX_PER_SEGMENT;
+              if (regained) {
+                st.taunts += 1;
+                st.rem[st.segmentIndex] += 1;
+              }
+              out.push({ type: 'projectileHit', hp: hp(), regained, atMs: nowMs });
+            }
+          }
           // Over 6 s without a Unit: a lazy imp appears at the edge.
           const r = stepLazyImps(st.imps, { nowMs, lastUnitMs: st.lastUnitMs });
           st.imps = r.state;
@@ -343,6 +403,7 @@ export function createSessionRunner(opts) {
         if (st.phase === 'resuming' && nowMs - st.phaseStartMs >= RESUME_COUNTDOWN_MS) {
           st.clock = Clock.resume(st.clock, nowMs);
           st.missingSinceMs = null;
+          if (st.attack) st.attack = createAttack(nowMs, attackEvery()); // no attack lands right after a pause
           setPhase('running', nowMs);
           out.push({ type: 'resume', atMs: nowMs });
         }
@@ -352,6 +413,7 @@ export function createSessionRunner(opts) {
       case 'stopRequest': {
         if (nowMs - st.stopRequestSinceMs > STOP_REQUEST_WINDOW_MS) {
           st.clock = Clock.resume(st.clock, nowMs);
+          if (st.attack) st.attack = createAttack(nowMs, attackEvery());
           setPhase('running', nowMs);
           out.push({ type: 'stopRequestExpired', atMs: nowMs });
           break;
@@ -387,6 +449,10 @@ export function createSessionRunner(opts) {
       restLeftS: st.phase === 'rest' ? Math.max(0, Math.ceil((REST_MS - (nowMs - st.phaseStartMs)) / 1000)) : null,
       target: i >= 0 ? plan[i].target ?? null : null,
       segmentLeft: i >= 0 ? st.rem[i] : 0,
+      qi: st.qi,
+      qiMax: QI_FULL,
+      windup: st.phase === 'running' && !!st.attack && st.attack.windupSinceMs !== null,
+      phase2: st.phase2,
       tutorialStepIndex: st.tutorialStepIndex,
       missingKind: st.missingKind,
       holding: st.holding,
@@ -417,5 +483,5 @@ export function createSessionRunner(opts) {
     };
   }
 
-  return { step, view, summary, get phase() { return st.phase; } };
+  return { step, view, summary, bonusQi, get phase() { return st.phase; } };
 }

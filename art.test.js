@@ -20,13 +20,15 @@ const CAPS = {
   smallDemon: (e) => longEdge(e) <= 512,
   stamp: (e) => longEdge(e) <= 320,
   player: (e) => longEdge(e) <= 768,
+  fx: (e) => longEdge(e) <= 512,
+  proj: (e) => longEdge(e) <= 256,
 };
 
 describe('Property 51: art budget and caps', () => {
-  // 13 files of Requirement 24 plus the three Apprentice poses (UI mockup v2, record 15).
-  it('manifest lists exactly 16 entries and public/art holds exactly those files', () => {
-    expect(entries).toHaveLength(16);
-    expect(files).toHaveLength(16);
+  // 13 files of Requirement 24, the three Apprentice poses (record 15), three effects and three projectiles (record 16).
+  it('manifest lists exactly 22 entries and public/art holds exactly those files', () => {
+    expect(entries).toHaveLength(22);
+    expect(files).toHaveLength(22);
     const manifestFiles = entries.map(([, e]) => e.src.replace('/art/', '')).sort();
     expect(files.slice().sort()).toEqual(manifestFiles);
   });

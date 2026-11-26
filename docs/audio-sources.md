@@ -15,6 +15,11 @@ No music, no recordings and no external audio files are used yet. The Coach voic
 | `perfect` | a Perfect rep (on the beat) | generated in code, no external file (`tone.js`, two rising triangle notes) |
 | `drumroll` | combo 5 and combo 10 | generated in code, no external file (`tone.js`, seven quick low sine hits and a final thud) |
 | `finisher` | the last hit that defeats the demon | generated in code, no external file (`tone.js`, low boom plus three rising notes) |
+| `windup` | the demon winding up an attack (fight spectacle) | generated in code, no external file (`tone.js`, five rising sawtooth notes) |
+| `counter` | a Counter: a rep during the wind-up | generated in code, no external file (`tone.js`, high click, triangle note and low knock) |
+| `whoosh` | a demon projectile reaching the Apprentice | generated in code, no external file (`tone.js`, falling sawtooth and sine) |
+| `special` | the special move "Lion Burst" | generated in code, no external file (`tone.js`, low boom and a rising triangle run) |
+| `roar` | Night-Owl Boss phase 2 | generated in code, no external file (`tone.js`, two low sawtooth notes) |
 | Coach voice | every spoken Coach line | the browser's speech synthesis on the device; no audio file, no server |
 
 If a CC0 or recorded file is added later, add its licence and source here before it is committed.

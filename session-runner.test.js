@@ -201,9 +201,11 @@ describe('defeat the demon (owner, 2026-11-25)', () => {
     const r = makeRunner(stop1, 0);
     const { events } = run(r, { maxMs: start + 30000 });
     const taunts = types(events, 'taunt');
-    expect(taunts.length).toBe(3);
     expect(Math.abs(taunts[0].t - (start + 4000))).toBeLessThan(100);
-    expect(taunts.map((e) => e.hp)).toEqual([11, 12, 13]);
+    // Taunts and projectile hits share the cap: 3 HP regained in all (fight spectacle, 2026-11-26).
+    const regained = types(events, 'taunt', 'projectileHit').filter((e) => e.type === 'taunt' || e.regained);
+    expect(regained.length).toBe(3);
+    expect(Math.max(...types(events, 'taunt', 'projectileHit').map((e) => e.hp))).toBe(13);
   });
 
   it('lazy imps: one appears after 6 s idle, at most one per 6 s and 3 in all; the next hits clear them first', () => {

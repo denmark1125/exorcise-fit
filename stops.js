@@ -11,7 +11,7 @@ const stop1 = {
   colour: '#3a2a52',
   tutorial: true,
   intro: 'Stop one. The Sitting Demon.',
-  art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong' },
+  art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong', projectile: 'proj_cushion' },
   marker: { cx: 0.511, cy: 0.574, r: 0.061 },
   // target = count target of the Segment; the demon's HP is their sum (each Segment ends at its target or 60 s).
   segments: [
@@ -27,7 +27,7 @@ const stop2 = {
   colour: '#3b2a1e',
   tutorial: false,
   intro: 'Stop two. The Phone-Scroll Demon.',
-  art: { background: 'bg_troupe', demon: 'demon_phone', stamp: 'stamp_drum' },
+  art: { background: 'bg_troupe', demon: 'demon_phone', stamp: 'stamp_drum', projectile: 'proj_bubble' },
   marker: { cx: 0.461, cy: 0.359, r: 0.057 },
   segments: [
     { moveId: 'squat', target: 6 },
@@ -42,7 +42,7 @@ const stop3 = {
   colour: '#4a1f1f',
   tutorial: false,
   intro: 'Last stop. The Night-Owl Boss.',
-  art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion' },
+  art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion', projectile: 'proj_feather' },
   marker: { cx: 0.649, cy: 0.151, r: 0.056 },
   segments: [
     { moveId: 'squat', target: 6 },
@@ -62,7 +62,7 @@ export const FALLBACK_MAP = Object.freeze([
     colour: '#3a2a52',
     tutorial: true,
     intro: 'Stop one. The Sitting Demon.',
-    art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong' },
+    art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong', projectile: 'proj_cushion' },
     marker: { cx: 0.511, cy: 0.574, r: 0.061 },
     segments: [
       { moveId: 'squat', target: 5 },

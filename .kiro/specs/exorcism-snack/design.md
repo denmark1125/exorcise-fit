@@ -231,6 +231,16 @@ Feedback only: the counting rules, thresholds and privacy rules are unchanged, a
 - **Finisher**: the hit that takes the demon to 0 HP plays the `finisher` tone, a big burst and "Demon down!" while the demon spins and shrinks away; the result screen follows 1.6 s later.
 - **First time** (no Stop cleared yet, tutorial Stop): during Tutorial step (b) the coach appears large with "Watch me" and dips twice; the first Segment opens with "Your turn, one squat", and that first rep is always a Perfect.
 
+### Fight spectacle (owner's game feel v3 section 8, 2026-11-26)
+
+Original art only (record 16). Counting, clearing and privacy rules are unchanged, and the player never loses: being hit only lets the demon regain 1 HP, sharing the cap of 3 per Segment with taunts.
+- **VS intro**: shown during the existing 3 s intro slot (Apprentice from the left, the Stop demon from the right, gold "VS", name plates); each Segment start shows "Round N — Fight!" with a drum hit.
+- **Qi and "醒獅破 Lion Burst"** (`fight.js`, pure; Qi kept in `SessionRunner`): +1 per counted rep, +2 for a Perfect (the caller passes it in with `bonusQi`) or a Counter, full at 8. When full, the next Sumo hold fires the special, or the next rep on a Stop without Sumo. The special takes 3 HP from the current Segment (never below 0), clears the lazy imps and plays a 1.6 s cinematic with `fx_lion_blast` and `fx_hit_spark`. "千斤墜 Iron Anchor" shows small at combo 5.
+- **Demon attacks**: every 8 s of Running (5 s in boss phase 2) a 1.5 s wind-up (red glow, "!"). A rep during it is a Counter (attack cancelled, +2 Qi, upgraded hit); otherwise the Stop's projectile (`art.projectile` in `stops.js`) flies at the Apprentice, who flinches. The timer restarts after a pause or Stop request.
+- **Boss phase 2**: the last Stop of the map order is the boss (no Stop id in code). At half HP: "Phase 2!", red tint, background 30% darker, faster attacks.
+- **Hits**: `fx_hit_spark` and `fx_slash` (±20° random) on each rep; Perfect and Counter add impact frames (white, then black silhouette), speed lines and a 4% zoom punch. Combo ranks: 3 Good, 5 Great, 8 Awesome, 12 Legend!.
+- **Finish**: the finisher shows "Exorcised!" before the stamp screen.
+
 **Duration budget per Stop.** Planned totals use the Requirement 4 criterion 9 formula (the tutorial planned length, the sum of Segment seconds, 8 s per gap between two consecutive Segments). The real run adds what the shared flow actually spends: `INTRO_SLOT_MS = 3000` for the spoken intro line, the 6 s lead-in of every Segment (2.5 s announce, 3 × 1 s countdown, 0.5 s go) including the first, and no pause. Requirement 9 criterion 7 limits the real run to the planned total plus 30 s.
 
 | Stop | Tutorial | Segment seconds | Gaps (8 s each) | Planned total | Target ± 30 s | Window | Real run, no pause | Limit (planned + 30 s) |

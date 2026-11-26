@@ -54,6 +54,15 @@ export const MSG = Object.freeze({
   TUT_STOP: seg('Hands up 1 second to stop.', 'Stand tall, raise both hands one second. Again to stop.'),
   CONVERTED: seg("Nice, that one's gone.", "Nice, that one's gone."),
   KEEP_GOING: seg('Keep going.', 'Keep going.'),
+  // Fight spectacle (game feel v3 section 8). Screen text in English; move names in both languages.
+  VS: seg('VS'),
+  PLAYER_NAME: seg('Apprentice'),
+  COUNTER: seg('Counter!', 'Counter!'),
+  PHASE_TWO: seg('Phase 2!', 'Phase two!'),
+  EXORCISED: seg('Exorcised!', 'Exorcised!'),
+  MOVE_LION_BURST: seg('醒獅破 Lion Burst', 'Lion Burst!'),
+  MOVE_IRON_ANCHOR: seg('千斤墜 Iron Anchor'),
+  QI_LABEL: seg('Qi'),
   // Game feel v3 (owner, 2026-11-26): drum guide, Perfect, finisher, first-time demo.
   BEAT_DOWN: seg('Down'),
   BEAT_UP: seg('Up'),
@@ -127,6 +136,9 @@ export const getCountdown = (n) => {
 /** Sumo hold Segment seconds left (Requirement 13 criterion 15): "Ten seconds left." */
 const LEFT_WORDS = { 20: 'Twenty', 10: 'Ten', 5: 'Five' };
 export const getSecondsLeft = (n) => `${LEFT_WORDS[int(n)] ?? int(n)} seconds left.`;
+
+/** Round banner at each Segment start: "Round 1 — Fight!" */
+export const getRoundFight = (n) => `Round ${Math.max(1, int(n))} — Fight!`;
 
 /** "12 squats." */
 export const getSegmentResult = (count, unit) => {

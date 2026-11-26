@@ -8,7 +8,7 @@
  * The existing PreCheckHandler and CalibrationEngine run unchanged through PhaseController; when the
  * phase becomes 'counting' this module starts a SessionRunner instead of the step-1 CountingHandler.
  */
-import { MSG, getResultsSentence, getStoppedAck, getConverted, getSegmentResult, getStopLabel } from './messages.js';
+import { MSG, getRoundFight, getResultsSentence, getStoppedAck, getConverted, getSegmentResult, getStopLabel } from './messages.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
 import { createSessionRunner } from './session-runner.js';
 import { resolveSegments, chooseMap } from './stop-plan.js';
@@ -23,6 +23,7 @@ import { createBeat, beatIndex, beatPhase, beatCue, judgeRep, adaptPace } from '
 
 /** Slow-motion finish after the last hit, before the result screen (game feel v3). */
 const FINISHER_MS = 1600;
+import { comboRank } from './fight.js';
 import { SECOND_MOVE, LION_ENABLED } from './snack-constants.js';
 import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
 import {
@@ -51,6 +52,10 @@ export function cueFor(event) {
       return MSG.STOP_REQUEST;
     case 'taunt':
       return MSG.TAUNT;
+    case 'counter':
+      return MSG.COUNTER;
+    case 'phase2':
+      return MSG.PHASE_TWO;
     case 'lastThree':
       return MSG.LAST_THREE;
     case 'encourage':
@@ -210,6 +215,7 @@ export function createSnackApp(deps) {
     combo: createCombo(),
     pipHidden: false,
     tauntCount: 0,
+    fx: { counter: 0, projectile: 0, special: 0 },
     gestureState: null,
     resultsGesture: false,
     cue: null,
@@ -256,6 +262,12 @@ export function createSnackApp(deps) {
     app.beat = null;
     app.lastHit = null;
     app.finisherUntil = 0;
+    app.fx = { counter: 0, projectile: 0, special: 0 };
+    app.roundUntil = 0;
+    app.roundNumber = 1;
+    app.phase2Until = 0;
+    app.specialUntil = 0;
+    app.anchorUntil = 0;
     // First time only (no Stop cleared yet, a tutorial Stop): the coach demonstrates, and the
     // first rep is a guaranteed Perfect (game feel v3).
     app.awaitFirstRep = !!stop.tutorial && Object.keys(app.data.progress?.cleared ?? {}).length === 0;
@@ -323,6 +335,8 @@ export function createSnackApp(deps) {
       detectors: deps.detectors,
       gesture: deps.gesture ?? null,
       startedAtMs: app.startedWallMs,
+      // The last Stop of the map is the boss (phase 2 at half HP); read from the map order, not an id.
+      boss: map.length > 1 && map.indexOf(stop) === map.length - 1,
     });
     app.plan = plan;
     app.screen = 'session';
@@ -355,11 +369,33 @@ export function createSnackApp(deps) {
         } else if (app.beat) kind = judgeRep(app.beat, nowMs);
         if (app.beat) app.beat = adaptPace(app.beat, nowMs);
         app.lastHit = kind;
-        if (kind === 'perfect') audio.cues({ type: 'perfect' }, ctx);
+        if (kind === 'perfect') {
+          audio.cues({ type: 'perfect' }, ctx);
+          app.runner?.bonusQi('perfect'); // Perfect gives +2 Qi in all
+        }
         const c = comboValue(app.combo, nowMs);
         if (c === 5 || c === 10) audio.cues({ type: 'drumRoll' }, ctx);
+        if (c === 5) app.anchorUntil = nowMs + 1500; // the squat move name, small, on combo 5
       }
       if (e.type === 'taunt') app.tauntCount += 1;
+      // Fight spectacle (game feel v3 section 8): display only.
+      if (e.type === 'intro') audio.cues({ type: 'vs' }, ctx);
+      if (e.type === 'segmentStart') {
+        app.roundUntil = nowMs + 1300;
+        app.roundNumber = e.index + 1;
+        audio.cues({ type: 'roundFight' }, ctx);
+      }
+      if (e.type === 'counter') app.fx.counter += 1;
+      if (e.type === 'projectileHit') app.fx.projectile += 1;
+      if (e.type === 'phase2') app.phase2Until = nowMs + 2000;
+      if (e.type === 'special') {
+        app.fx.special += 1;
+        app.specialUntil = nowMs + 1600;
+        if (e.hp === 0) {
+          app.finisherUntil = nowMs + 1600 + FINISHER_MS;
+          audio.cues({ type: 'finisher' }, ctx);
+        }
+      }
       if (e.type === 'demonHit' && e.hp === 0) {
         app.finisherUntil = nowMs + FINISHER_MS; // slow-motion finish before the result screen
         audio.cues({ type: 'finisher' }, ctx);
@@ -689,7 +725,22 @@ export function createSnackApp(deps) {
       beatPhase: app.beat && v.phase === 'running' ? beatPhase(app.beat, nowMs) : null,
       beatLabel: app.beat && v.phase === 'running' ? (beatCue(app.beat, nowMs) === 'Down' ? MSG.BEAT_DOWN.text : MSG.BEAT_UP.text) : '',
       lastHit: app.lastHit,
-      finisher: app.finisherUntil > 0 && nowMs < app.finisherUntil + 1000,
+      finisher: app.finisherUntil > 0 && nowMs < app.finisherUntil + 1000 && nowMs >= app.specialUntil,
+      // Fight spectacle.
+      vs: v.phase === 'intro',
+      playerName: MSG.PLAYER_NAME.text,
+      round: nowMs < app.roundUntil ? getRoundFight(app.roundNumber) : '',
+      qi: v.qi ?? 0,
+      qiMax: v.qiMax ?? 8,
+      windup: !!v.windup,
+      phase2: !!v.phase2,
+      phase2Banner: nowMs < app.phase2Until,
+      special: nowMs < app.specialUntil,
+      anchor: nowMs < app.anchorUntil,
+      rank: comboRank(comboValue(app.combo, nowMs)),
+      fxCounter: app.fx.counter,
+      fxProjectile: app.fx.projectile,
+      projectileKey: app.stop.art.projectile ?? null,
       demoCoach: app.firstTime && v.phase === 'tutorial' && TUTORIAL_STEPS[v.tutorialStepIndex]?.shape === 'squat',
       lazyImps: v.imps,
       tauntCount: app.tauntCount,

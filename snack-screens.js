@@ -45,11 +45,31 @@ function stageMarkup(s, ctx) {
   const pip = s.pipHidden
     ? `<button class="pip pip-closed" data-intent="pipToggle" aria-label="Show camera window">${shapeMarkup(ctx.shape('stand'), 'pip-icon')}</button>`
     : `<button class="pip" data-intent="pipToggle" aria-label="Hide camera window"><canvas data-live="pip"></canvas></button>`;
-  return `<div class="stage">
-      ${ctx.img(s.demonKey, 'stage-demon', s.demonName).replace('class="stage-demon', 'data-live="demon" class="stage-demon')}
-      <div class="hit-fx" data-live="fx"><div class="hit-burst"></div><div class="hit-slash"></div><div class="hit-dmg" data-live="dmg">-1</div></div>
+  const demonCls = `stage-demon${s.windup ? ' winding' : ''}${s.phase2 ? ' enraged' : ''}`;
+  return `<div class="stage${s.phase2 ? ' phase2' : ''}">
+      ${ctx.img(s.demonKey, demonCls, s.demonName).replace(`class="${demonCls}`, `data-live="demon" class="${demonCls}`)}
+      ${s.windup ? '<div class="windup-mark">!</div>' : ''}
+      <div class="hit-fx" data-live="fx">${ctx.img('fx_hit_spark', 'hit-spark', '')}
+        ${ctx.img('fx_slash', 'hit-slash-img', '').replace('class="hit-slash-img', 'data-live="slash" class="hit-slash-img')}
+        <div class="hit-dmg" data-live="dmg">-1</div></div>
+      <div class="speedlines" data-live="speed"></div>
       <div class="sparks" data-live="sparks"></div>
-      ${s.finisher ? `<div class="finisher"><div class="finisher-burst"></div><div class="finisher-text">${esc(MSG.DEMON_DOWN.text)}</div></div>` : ''}
+      ${s.projectileKey ? ctx.img(s.projectileKey, 'proj', '').replace('class="proj', 'data-live="proj" class="proj') : ''}
+      ${s.anchor ? `<div class="anchor-name">${esc(MSG.MOVE_IRON_ANCHOR.text)}</div>` : ''}
+      ${s.round ? `<div class="round-banner">${esc(s.round)}</div>` : ''}
+      ${s.phase2Banner ? `<div class="round-banner phase2-banner">${esc(MSG.PHASE_TWO.text)}</div>` : ''}
+      ${s.special ? `<div class="special">
+          <div class="special-dim"></div>
+          <div class="special-band">${ctx.img('player_stand', 'special-face', '')}<div class="special-name">${esc(MSG.MOVE_LION_BURST.text)}</div></div>
+          ${ctx.img('fx_lion_blast', 'special-blast', '')}
+          ${ctx.img('fx_hit_spark', 'special-impact', '')}
+        </div>` : ''}
+      ${s.finisher ? `<div class="finisher"><div class="finisher-burst"></div><div class="finisher-text">${esc(MSG.EXORCISED.text)}</div></div>` : ''}
+      ${s.vs ? `<div class="vs">
+          <div class="vs-side vs-left">${ctx.img('player_stand', 'vs-img', '')}<div class="vs-plate">${esc(s.playerName)}</div></div>
+          <div class="vs-side vs-right">${ctx.img(s.demonKey, 'vs-img', s.demonName)}<div class="vs-plate">${esc(s.demonName)}</div></div>
+          <div class="vs-word">${esc(MSG.VS.text)}</div>
+        </div>` : ''}
       ${s.demoCoach ? `<div class="demo-coach">${ctx.img('coach', 'demo-coach-img', 'Coach')}<div class="demo-label">${esc(MSG.WATCH_ME.text)}</div></div>` : ''}
       <div class="combo" data-live="combo"></div>
       ${ring}
@@ -86,8 +106,12 @@ export function renderSession(vm, ctx) {
     : '';
   const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
     s.moveName, s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.phase === 'rest',
-    s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach].join('|');
-  const html = `${stageMarkup(s, ctx)}<div class="hud">${left}${count}</div>${seg}${subCoach(ctx)}${hint(ctx, s.hint)}${stopButton}`;
+    s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach,
+    s.vs, !!s.round, s.windup, s.special, s.phase2, s.phase2Banner, s.anchor].join('|');
+  const qi = playing
+    ? `<div class="qi"><span>${esc(MSG.QI_LABEL.text)}</span><div class="qibar"><b data-live="qi"></b></div></div>`
+    : '';
+  const html = `${stageMarkup(s, ctx)}<div class="hud">${left}${count}</div>${seg}${qi}${subCoach(ctx)}${hint(ctx, s.hint)}${stopButton}`;
   return { key, html };
 }
 

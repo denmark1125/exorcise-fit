@@ -84,7 +84,8 @@ export function artView(key, status, fallback = {}) {
 /** The art keys a Stop's Session needs (pre-decoded before the Session, Requirement 24.15). */
 export function stopArtKeys(stop) {
   return [stop.art.background, stop.art.demon, stop.art.stamp, 'demon_knee', 'demon_shallow', 'coach',
-    'player_stand', 'player_squat', 'player_sumo'];
+    'player_stand', 'player_squat', 'player_sumo',
+    'fx_hit_spark', 'fx_slash', 'fx_lion_blast', ...(stop.art.projectile ? [stop.art.projectile] : [])];
 }
 
 /** The art the Temple Fair Map paints first, then the rest in idle time. */

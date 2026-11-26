@@ -22,6 +22,16 @@ export const TONE_RECIPES = Object.freeze({
   perfect: [{ f: 988, at: 0, len: 0.08, wave: 'triangle' }, { f: 1319, at: 0.06, len: 0.14, wave: 'triangle' }],
   drumroll: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36].map((at, i) => ({ f: 90 + i * 6, at, len: 0.07, wave: 'sine' }))
     .concat([{ f: 70, at: 0.42, len: 0.3, wave: 'sine' }]),
+  // Fight spectacle: the demon's wind-up, a Counter, a projectile whoosh, the special move, the boss roar.
+  windup: [0, 0.1, 0.2, 0.3, 0.4].map((at, i) => ({ f: 220 + i * 70, at, len: 0.09, wave: 'sawtooth' })),
+  counter: [{ f: 1568, at: 0, len: 0.05, wave: 'square' }, { f: 784, at: 0.04, len: 0.12, wave: 'triangle' }, { f: 120, at: 0, len: 0.15, wave: 'square' }],
+  whoosh: [{ f: 600, at: 0, len: 0.08, wave: 'sawtooth' }, { f: 300, at: 0.07, len: 0.1, wave: 'sawtooth' }, { f: 150, at: 0.15, len: 0.12, wave: 'sine' }],
+  special: [
+    { f: 55, at: 0, len: 0.9, wave: 'sine' },
+    ...[0.1, 0.2, 0.3, 0.4, 0.5].map((at, i) => ({ f: 330 * 2 ** (i / 4), at, len: 0.12, wave: 'triangle' })),
+    { f: 1319, at: 0.65, len: 0.35, wave: 'triangle' },
+  ],
+  roar: [{ f: 70, at: 0, len: 0.6, wave: 'sawtooth' }, { f: 95, at: 0.05, len: 0.5, wave: 'sawtooth' }],
   finisher: [
     { f: 60, at: 0, len: 0.5, wave: 'sine' },
     { f: 523, at: 0.05, len: 0.12, wave: 'triangle' },

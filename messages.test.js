@@ -110,7 +110,7 @@ describe('no message is built from an error', () => {
     const mod = await import('./messages.js');
     // Builders take integers and enums only (design "Message catalogue entry"); none formats an error.
     expect(Object.keys(mod).sort()).toEqual([
-      'MSG', 'getConverted', 'getCountdown', 'getReady', 'getRepCall', 'getResultsSentence',
+      'MSG', 'getConverted', 'getCountdown', 'getReady', 'getRepCall', 'getResultsSentence', 'getRoundFight',
       'getSecondsLeft', 'getSegmentResult', 'getStopLabel', 'getStoppedAck',
     ]);
   });

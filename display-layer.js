@@ -350,6 +350,12 @@ function renderStage(root, sg, landmarks, video) {
       );
     }
   }
+  const qiBar = root.querySelector('[data-live="qi"]');
+  if (qiBar) {
+    const f = Math.min(1, (sg.qi ?? 0) / (sg.qiMax || 8));
+    qiBar.style.width = `${Math.round(f * 100)}%`;
+    qiBar.classList.toggle('full', f >= 1);
+  }
   const rest = q('rest');
   if (rest) {
     const t = sg.restLeftS == null ? '' : String(sg.restLeftS);
@@ -357,9 +363,29 @@ function renderStage(root, sg, landmarks, video) {
   }
   const combo = q('combo');
   const cv = sg.combo >= 2 ? `×${sg.combo}` : '';
-  if (combo && stageLast.combo !== cv) {
-    stageLast.combo = cv;
-    combo.innerHTML = cv ? `${cv}<small>combo!</small>` : '';
+  // Counter: the same hit, upgraded (impact frames). Projectile: flies at the Apprentice, who flinches.
+  if (sg.fxCounter !== stageLast.counter) {
+    if (stageLast.counter !== undefined) hitJuice(root, q, true, true);
+    stageLast.counter = sg.fxCounter;
+  }
+  if (sg.fxProjectile !== stageLast.projectile) {
+    if (stageLast.projectile !== undefined) {
+      q('proj')?.animate?.(
+        [{ opacity: 1, transform: 'translate(0,0) rotate(0) scale(0.7)' },
+          { opacity: 1, transform: 'translate(-6vw, 30vh) rotate(540deg) scale(1.2)', offset: 0.85 },
+          { opacity: 0, transform: 'translate(-6vw, 32vh) rotate(600deg) scale(1.4)' }],
+        { duration: 650, easing: 'ease-in' },
+      );
+      q('player')?.animate?.(
+        [{ marginLeft: '0' }, { marginLeft: '-8px' }, { marginLeft: '8px' }, { marginLeft: '-4px' }, { marginLeft: '0' }],
+        { duration: 150, delay: 550 },
+      );
+    }
+    stageLast.projectile = sg.fxProjectile;
+  }
+  if (combo && stageLast.combo !== cv + sg.rank) {
+    stageLast.combo = cv + sg.rank;
+    combo.innerHTML = cv ? `${cv}<small>${esc(sg.rank || 'combo!')}</small>` : '';
   }
   const ring = q('ring');
   if (ring) {
@@ -379,12 +405,24 @@ const SPARK_COLOURS = ['#ffe08a', '#f2c14e', '#fff4dc', '#d43a2c', '#b8281f']; /
  * One hit (game feel v3): 70 ms hit-stop, screen shake (6 px, Perfect 10 px), demon flinch with a
  * white flash, sparks and red paper confetti, and "-1" (Perfect: "-1 Perfect!").
  */
-function hitJuice(root, q, perfect) {
+function hitJuice(root, q, perfect, counter = false) {
   const stage = root.querySelector('.stage');
   const demon = q('demon');
   const dmg = q('dmg');
-  if (dmg) dmg.textContent = perfect ? '-1 Perfect!' : '-1';
+  if (dmg && !counter) dmg.textContent = perfect ? '-1 Perfect!' : '-1';
   dmg?.classList.toggle('perfect', perfect);
+  // The slash crosses the demon at a random angle (±20°).
+  const slash = q('slash');
+  if (slash) slash.style.transform = `translate(-50%, -50%) rotate(${(-28 + (Math.random() * 40 - 20)).toFixed(0)}deg)`;
+  // Perfect and Counter: impact frames (one white, one black silhouette), speed lines and a 4% zoom punch.
+  if (perfect) {
+    demon?.animate?.(
+      [{ filter: 'brightness(4) saturate(0)' }, { filter: 'brightness(0)', offset: 0.5 }, { filter: 'brightness(1)' }],
+      { duration: 100, easing: 'steps(2, end)' },
+    );
+    q('speed')?.animate?.([{ opacity: 0.9, transform: 'scale(0.8)' }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 350, easing: 'ease-out' });
+    stage?.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 220, easing: 'ease-out' });
+  }
   q('fx').animate(
     [{ opacity: 1, transform: 'translateX(-50%) scale(0.7)' }, { opacity: 1, transform: 'translateX(-50%) scale(1.1)', offset: 0.3 },
       { opacity: 0, transform: 'translateX(-50%) translateY(-4vh) scale(1.2)' }],

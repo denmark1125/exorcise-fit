@@ -202,3 +202,15 @@ The goal is an honest record, including the mistakes.
 - Finisher: "Demon down!", a burst, the demon spins away; the result screen follows 1.6 s later. First time: a large coach with "Watch me" in Tutorial step (b), then "Your turn, one squat" and a guaranteed Perfect.
 - Not done from section 3: the short shout every 2 to 3 reps (the doc gives no line for it). Not checked on a phone: whether the drum, the count voice and the coach voice crowd each other.
 - Tests: 374 → 387, all passing; build passes.
+### 2026-11-26 — Fight spectacle (game feel v3 section 8)
+**My decisions**
+- (owner) Wanted the screen to feel as exciting as a fighting game: VS intro, a Qi meter and a special move "醒獅破 Lion Burst", demon wind-ups with counters and projectiles, boss phase 2, stronger hit effects, combo ranks, "Exorcised!". Made new effect and projectile art (record 16). Screen text in English for now; move names in both languages.
+- (owner) The player never loses: a projectile hit only lets the demon regain 1 HP, sharing the 3-per-round cap with taunts.
+**What Kiro did**
+- `fight.js` (new, pure): Qi gain and cap, wind-up/throw/Counter timing, boss phase, combo rank; one small test each for Qi, wind-up and Counter, boss phase.
+- `session-runner.js`: Qi, the special (3 HP from the current Segment), attacks with the shared regen cap, phase 2 at half HP for the last Stop in map order. One earlier taunt test now counts taunts and projectile hits together.
+- `prepare-art` adds 6 files (22 in total, 1,473,758 bytes of 2 MB); the glow effects keep their soft edge. `docs/art-sources.md` has two rows and record 16; that record still says "pending" for the owner's look at the preview, and the owner asked for the files to be used.
+- Screens: VS overlay in the intro slot, round banner, Qi bar, wind-up "!", projectile flight, special cinematic, phase-2 tint, art-based hit sparks and slashes, impact frames, speed lines, zoom punch, ranks, "Exorcised!". New tones `windup`, `counter`, `whoosh`, `special`, `roar`.
+- Found while working: a catalogue name with a digit (`PHASE_2`) is invisible to the name scan again; renamed `PHASE_TWO`.
+- Not checked: any of this on a phone (frame rate with the extra effects, readability of the cinematic). Some edits in `stops.js` were made with `sed`.
+- Tests: 387 → 406, all passing; build passes.

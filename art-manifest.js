@@ -16,4 +16,10 @@ export const ART = Object.freeze({
   player_stand: Object.freeze({ src: '/art/player_stand.webp', width: 318, height: 768, bytes: 45670, kind: 'player', alpha: true }),
   player_squat: Object.freeze({ src: '/art/player_squat.webp', width: 358, height: 509, bytes: 42672, kind: 'player', alpha: true }),
   player_sumo: Object.freeze({ src: '/art/player_sumo.webp', width: 517, height: 568, bytes: 46606, kind: 'player', alpha: true }),
+  fx_lion_blast: Object.freeze({ src: '/art/fx_lion_blast.webp', width: 512, height: 245, bytes: 66372, kind: 'fx', alpha: true }),
+  fx_hit_spark: Object.freeze({ src: '/art/fx_hit_spark.webp', width: 428, height: 407, bytes: 68290, kind: 'fx', alpha: true }),
+  fx_slash: Object.freeze({ src: '/art/fx_slash.webp', width: 512, height: 328, bytes: 35134, kind: 'fx', alpha: true }),
+  proj_cushion: Object.freeze({ src: '/art/proj_cushion.webp', width: 256, height: 191, bytes: 17920, kind: 'proj', alpha: true }),
+  proj_bubble: Object.freeze({ src: '/art/proj_bubble.webp', width: 256, height: 197, bytes: 14198, kind: 'proj', alpha: true }),
+  proj_feather: Object.freeze({ src: '/art/proj_feather.webp', width: 256, height: 223, bytes: 19064, kind: 'proj', alpha: true }),
 });

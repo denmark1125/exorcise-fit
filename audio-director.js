@@ -14,6 +14,7 @@ export const SESSION_EVENT_TYPES = Object.freeze([
   'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
   'unit', 'formError', 'demonSpawn', 'demonConvert',
   'beat', 'perfect', 'drumRoll', 'finisher',
+  'vs', 'roundFight', 'windup', 'counter', 'projectileHit', 'special', 'phase2',
   'secondsLeft', 'taunt', 'lastThree', 'impSpawn', 'rest', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
   'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
 ]);
@@ -72,6 +73,20 @@ export function cuesFor(e, ctx = {}) {
       const line = e.kind === 'knees' ? MSG.KNEES_OUT : e.move === 'sumo-hold' ? MSG.SINK_DOWN : MSG.GO_LOWER;
       return { tone: 'bad', voice: critical(line.spoken, { reminder: true, key: e.kind }) };
     }
+    case 'vs':
+      return { tone: 'drumroll' };
+    case 'roundFight':
+      return { tone: 'drum', voice: normal('Fight!', { staleAfterMs: 1500 }) };
+    case 'windup':
+      return { tone: 'windup' };
+    case 'counter':
+      return { tone: 'counter', voice: critical(MSG.COUNTER.spoken) };
+    case 'projectileHit':
+      return { tone: 'whoosh' };
+    case 'special':
+      return { tone: 'special', voice: critical(MSG.MOVE_LION_BURST.spoken) };
+    case 'phase2':
+      return { tone: 'roar', voice: normal(MSG.PHASE_TWO.spoken) };
     case 'beat':
       return { tone: 'drum' };
     case 'perfect':
