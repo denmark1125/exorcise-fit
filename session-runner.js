@@ -22,7 +22,12 @@ import {
   STOP_REQUEST_WINDOW_MS,
   TUTORIAL_STEPS,
   SECONDS_LEFT_MARKS,
+  REST_MS,
+  TAUNT_AFTER_MS,
+  TAUNT_MAX_PER_SEGMENT,
+  LAST_CALL_HP,
 } from './snack-constants.js';
+import { createLazyImps, stepLazyImps, hitLazyImps, clearLazyImps } from './lazy-imps.js';
 
 const S = SEGMENT_SCHEDULE;
 const LEAD_IN_MS = S.announceMs + 3 * S.countdownStepMs; // "Go" comes here, and the clock starts
@@ -63,9 +68,49 @@ export function createSessionRunner(opts) {
     holding: false,
     leftSent: [],
     endReason: null,
+    // Defeat the demon: rem[i] = hits still needed in Segment i (its target, plus taunt regen).
+    rem: plan.map((p) => (Number.isInteger(p.target) && p.target > 0 ? p.target : 0)),
+    lastUnitMs: 0,
+    lastTauntMs: -Infinity,
+    taunts: 0,
+    imps: createLazyImps(),
+    lastThreeSaid: false,
   };
+  const hpMax = st.rem.reduce((a, b) => a + b, 0);
+  const hp = () => st.rem.reduce((a, b) => a + b, 0);
+  const hasTarget = (i) => Number.isInteger(plan[i]?.target) && plan[i].target > 0;
 
   const detectorFor = (i) => detectors[plan[i].detectorId];
+
+  /** Imps leave silently (Segment end, rest, pause, Stop request). */
+  function clearImps() {
+    st.imps = clearLazyImps();
+  }
+
+  /**
+   * A counted Unit is a hit: it first knocks out a lazy imp, then takes 1 HP from the demon.
+   * Display and HP only; the Unit itself is counted as before.
+   */
+  function applyHits(events, nowMs, out) {
+    const i = st.segmentIndex;
+    for (const e of events) {
+      if (e.type !== 'unit') continue;
+      st.lastUnitMs = nowMs;
+      if (!hasTarget(i)) continue;
+      const r = hitLazyImps(st.imps);
+      st.imps = r.state;
+      if (r.absorbed) {
+        out.push({ type: 'impHit', imps: st.imps.imps, atMs: nowMs });
+        continue;
+      }
+      if (st.rem[i] > 0) st.rem[i] -= 1;
+      out.push({ type: 'demonHit', hp: hp(), atMs: nowMs });
+      if (hp() === LAST_CALL_HP && !st.lastThreeSaid) {
+        st.lastThreeSaid = true;
+        out.push({ type: 'lastThree', atMs: nowMs });
+      }
+    }
+  }
 
   function setPhase(phase, nowMs) {
     st.phase = phase;
@@ -92,9 +137,14 @@ export function createSessionRunner(opts) {
   function finishSegment(nowMs, out) {
     const i = st.segmentIndex;
     tally[i].completed = true;
+    st.rem[i] = 0; // target hit, or the 60 s cap: either way the Segment is passed
+    clearImps();
     out.push({ type: 'segmentEnd', index: i, moveId: plan[i].moveId, count: tally[i].units, unitName: detectorFor(i).unitName, atMs: nowMs });
-    if (i + 1 < plan.length) beginSegment(i + 1, nowMs, out);
-    else end('finished', nowMs, out);
+    if (i + 1 < plan.length) {
+      // Rest between Segments: nothing is counted and no imp appears.
+      setPhase('rest', nowMs);
+      out.push({ type: 'rest', index: i, atMs: nowMs });
+    } else end('finished', nowMs, out);
   }
 
   function recordMoveEvents(events) {
@@ -171,6 +221,10 @@ export function createSessionRunner(opts) {
         break;
       }
 
+      case 'rest':
+        if (since >= REST_MS) beginSegment(st.segmentIndex + 1, nowMs, out);
+        break;
+
       case 'announce': {
         const marks = [S.announceMs, S.announceMs + S.countdownStepMs, S.announceMs + 2 * S.countdownStepMs, LEAD_IN_MS];
         while (st.countdownSent < marks.length && since >= marks[st.countdownSent]) {
@@ -184,6 +238,10 @@ export function createSessionRunner(opts) {
           st.clock = Clock.start(Clock.createClock(seg.seconds * 1000), nowMs);
           st.missingSinceMs = null;
           st.leftSent = [];
+          st.lastUnitMs = nowMs;
+          st.lastTauntMs = -Infinity;
+          st.taunts = 0;
+          clearImps();
           if (st.gesture && gesture) st.gesture = gesture.create();
           setPhase('running', nowMs);
           out.push({ type: 'segmentStart', index: st.segmentIndex, moveId: seg.moveId, atMs: nowMs });
@@ -200,7 +258,13 @@ export function createSessionRunner(opts) {
             const events = det.onFrame({ lm, baseline, nowMs, aspect: 1 });
             recordMoveEvents(events);
             out.push(...events);
+            applyHits(events, nowMs, out);
+            if (hasTarget(st.segmentIndex) && st.rem[st.segmentIndex] === 0) {
+              finishSegment(nowMs, out); // target hit: the Segment is done
+              break;
+            }
             if (stepGesture(lm, nowMs)) {
+              clearImps();
               st.clock = Clock.pause(st.clock, nowMs);
               st.stopRequestSinceMs = nowMs;
               setPhase('stopRequest', nowMs);
@@ -211,6 +275,7 @@ export function createSessionRunner(opts) {
             if (st.missingSinceMs === null) st.missingSinceMs = nowMs;
             if (nowMs - st.missingSinceMs > Config.maxPauseMs) {
               det.abort();
+              clearImps();
               st.clock = Clock.pause(st.clock, nowMs);
               st.missingKind = missing;
               st.pausedSinceMs = nowMs;
@@ -235,6 +300,20 @@ export function createSessionRunner(opts) {
               out.push({ type: 'secondsLeft', n, atMs: nowMs });
             }
           }
+        }
+        if (hasTarget(st.segmentIndex)) {
+          // 4 s without a Unit: the demon taunts and gains 1 HP, at most 3 times per Segment.
+          const idle = nowMs - st.lastUnitMs;
+          if (idle >= TAUNT_AFTER_MS && nowMs - st.lastTauntMs >= TAUNT_AFTER_MS && st.taunts < TAUNT_MAX_PER_SEGMENT) {
+            st.taunts += 1;
+            st.lastTauntMs = nowMs;
+            st.rem[st.segmentIndex] += 1;
+            out.push({ type: 'taunt', hp: hp(), atMs: nowMs });
+          }
+          // Over 6 s without a Unit: a lazy imp appears at the edge.
+          const r = stepLazyImps(st.imps, { nowMs, lastUnitMs: st.lastUnitMs });
+          st.imps = r.state;
+          if (r.spawned) out.push({ type: 'impSpawn', imps: st.imps.imps, atMs: nowMs });
         }
         if (out.length === 0 && nowMs - st.lastEventMs >= SILENCE_LIMIT_MS) {
           out.push({ type: 'encourage', n: st.encourageIndex++ % 2, atMs: nowMs });
@@ -302,6 +381,12 @@ export function createSessionRunner(opts) {
       holdFraction: det ? det.view().holdFraction ?? null : null,
       timeLeftS: st.clock ? Math.ceil(Clock.remainingMs(st.clock, nowMs) / 1000) : i >= 0 ? plan[i].seconds : 0,
       countdownN: st.phase === 'announce' ? 4 - st.countdownSent : null,
+      hp: hp(),
+      hpMax,
+      imps: st.imps.imps,
+      restLeftS: st.phase === 'rest' ? Math.max(0, Math.ceil((REST_MS - (nowMs - st.phaseStartMs)) / 1000)) : null,
+      target: i >= 0 ? plan[i].target ?? null : null,
+      segmentLeft: i >= 0 ? st.rem[i] : 0,
       tutorialStepIndex: st.tutorialStepIndex,
       missingKind: st.missingKind,
       holding: st.holding,

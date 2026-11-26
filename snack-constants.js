@@ -44,10 +44,20 @@ export const TUTORIAL_STEPS = Object.freeze([
   Object.freeze({ key: 'TUT_STOP', shape: 'hands', ms: 5000 }),
 ]);
 
-// Stop plan (Requirement 4 criterion 9): planned total = tutorial + Segments + one gap between consecutive Segments.
 export const TUTORIAL_PLANNED_MS = TUTORIAL_STEPS.reduce((sum, s) => sum + s.ms, 0); // 14000
-export const GAP_PLANNED_MS = 8000;
-export const STOP_TOLERANCE_MS = 30000;
+
+// Defeat the demon (Requirement 4 criterion 9, owner 2026-11-25): each Segment has a count target;
+// the demon's HP is the Stop's total. A Segment ends when its target is hit or after 60 s of
+// unpaused time (the 60 s end counts as passing the Segment, with no blame).
+export const SEGMENT_MAX_SECONDS = 60;
+export const REST_MS = 15000; // rest between Segments: "Rest" and a countdown, nothing counted
+export const TAUNT_AFTER_MS = 4000; // no Unit for 4 s: the demon taunts and gains 1 HP
+export const TAUNT_MAX_PER_SEGMENT = 3;
+export const LAZY_IMP_AFTER_MS = 6000; // no Unit for over 6 s: a lazy imp appears at the edge
+export const LAZY_IMP_EVERY_MS = 6000; // at most one new imp per 6 s
+export const LAZY_IMP_MAX = 3;
+export const LAZY_IMP_SCALE = 0.4; // drawn from the Stop demon's art at about 40%
+export const LAST_CALL_HP = 3; // "Last three!"
 
 // Session rhythm (Requirement 9). Lead-in of every Segment: announce, 3-2-1, go.
 export const INTRO_SLOT_MS = 3000;

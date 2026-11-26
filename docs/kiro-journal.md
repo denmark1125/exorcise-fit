@@ -182,3 +182,13 @@ The goal is an honest record, including the mistakes.
 - Play stage: the stand art cross-fades with the squat or sumo art by that value and sinks slightly; each counted Unit flashes, slashes, shows "-1", shakes the demon and plays a new generated `hit` tone (listed in `docs/audio-sources.md`); the Sumo ring fills over the 3 s hold. Small stick-figure camera window bottom right, tap to hide. HUD, Segment bar and coach subtitle unchanged.
 - Not checked: on a phone (frame rate with the full model, how the figure looks). Some comment lines in `pose-landmarker-loader.js` were changed with `sed`, not the file tools.
 - Tests: 360 → 363, all passing; build passes.
+### 2026-11-25 — Defeat the demon instead of a fixed time
+**My decisions**
+- (owner) Hands-on test: too tiring, squatting on and on without knowing when it ends. Each Segment now has a count target (Stop 1 5+5, Stop 2 6 squats + 3 Sumo holds, Stop 3 6+3+6); the demon's HP is the total; each Segment ends at its target or after 60 s at most; 15 s rest between Segments.
+- (owner) Idle play has a cost: after 4 s the demon taunts ("Tired already?") and gains 1 HP (at most 3 per Segment); after 6 s lazy imps appear (at most 3, one per 6 s) and the next hits knock them out first. At 3 HP left the coach says "Last three!". Art and screens unchanged.
+**What Kiro did**
+- `stops.js` uses `target` per Segment; `stop-plan.js` adds the 60 s cap to each resolved Segment, `stopHp()`, and a validation for whole-number targets (the old `targetSeconds` window is gone).
+- `lazy-imps.js` (new, pure, like `small-demons.js`); `session-runner.js` keeps hits left per Segment, ends on target or 60 s, adds the rest phase, taunts and imps; the HUD bar is now the real HP; the Segment bar shows progress toward its target; Sumo hold shows holds instead of seconds left.
+- Spec: one paragraph each in `requirements.md` (Req 4 criterion 9) and `design.md` ("Count targets replace the time budget").
+- Tests for the count target, the 60 s cap, taunt regen and imp spawn and clear; earlier timing tests updated to the new rule. Tests: 363 → 374, all passing; build passes.
+- Kept as before: a Stop is cleared only when every Segment counted at least one Unit, so a Segment that ends at 60 s with no Unit still gives "Nice moving! Do every move once to clear this stop." Not checked on a phone: whether the taunt feels encouraging or nagging.

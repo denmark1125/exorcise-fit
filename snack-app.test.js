@@ -116,7 +116,7 @@ describe('snack flow', () => {
     await flush();
     await flush();
     expect(app.state.screen).toBe('precheck');
-    await advance(120000);
+    await advance(58000); // Stop 1 at one Unit per second: about 53 s, then the result screen
     const vm = app.viewModel();
     expect(vm.screen).toBe('results');
     expect(vm.results.caseKind).toBe('cleared');
@@ -137,7 +137,7 @@ describe('snack flow', () => {
     const { app, camera, flush, advance } = setup();
     app.intent('primary');
     await flush(); await flush();
-    await advance(120000);
+    await advance(58000); // Stop 1 at one Unit per second: about 53 s, then the result screen
     app.intent('secondary');
     expect(camera.isStreaming).toBe(false);
     expect(app.viewModel().fairMap.primary.label).toBe('Continue: Stop 2');
@@ -148,7 +148,7 @@ describe('snack flow', () => {
     const { app, camera, flush, advance } = setup();
     app.intent('primary');
     await flush(); await flush();
-    await advance(120000);
+    await advance(58000); // Stop 1 at one Unit per second: about 53 s, then the result screen
     expect(camera.isStreaming).toBe(true);
     await advance(61000);
     expect(camera.isStreaming).toBe(false);

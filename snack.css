@@ -233,6 +233,21 @@ body.snack button { font-family: inherit; }
 .pip-closed { width: 5vh; height: 5vh; border-radius: 50%; opacity: 0.8; display: grid; place-items: center; }
 .pip-icon { width: 70%; height: 70%; }
 
+/* Lazy imps (the Stop demon at about 40%) at the screen edges, and the rest card. */
+.lazy-imp { position: absolute; height: 14.2vh; width: auto; opacity: 0.95; filter: drop-shadow(0 4px 6px #000);
+  animation: lazy-bob 1.2s infinite alternate; }
+@keyframes lazy-bob { to { transform: translateY(-6px) rotate(3deg); } }
+.lazy-imp.art-fallback { width: 9vh; }
+.lazy-0 { left: 2vw; top: 46vh; }
+.lazy-1 { right: 2vw; top: 30vh; }
+.lazy-2 { left: 2vw; top: 26vh; }
+.rest-card {
+  position: absolute; left: 50%; top: 38vh; transform: translate(-50%, -50%); z-index: 3; text-align: center;
+  background: var(--glass); border: 3px solid var(--gold); border-radius: 24px; padding: 2vh 10vw;
+}
+.rest-word { font-size: 9vh; font-weight: 800; line-height: 1; color: var(--gold); text-shadow: 0 3px 0 var(--red2); }
+.rest-left { font-size: 6vh; font-weight: 800; line-height: 1.1; }
+
 /* Small demon art and bubble. */
 .imp {
   position: absolute; z-index: 4; width: 14vh; height: auto; transform: translate(0, -50%);

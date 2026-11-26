@@ -328,6 +328,23 @@ function renderStage(root, sg, landmarks, video) {
       );
     }
   }
+  // The demon taunts ("Tired already?"): a slow sideways wobble.
+  if (sg.tauntCount !== stageLast.taunt) {
+    const firstSeen = stageLast.taunt === undefined;
+    stageLast.taunt = sg.tauntCount;
+    if (!firstSeen) {
+      q('demon')?.animate?.(
+        [{ transform: 'translateX(-50%) rotate(0)' }, { transform: 'translateX(-50%) rotate(-8deg) scale(1.06)' },
+          { transform: 'translateX(-50%) rotate(8deg) scale(1.06)' }, { transform: 'translateX(-50%) rotate(0)' }],
+        { duration: 700, easing: 'ease-in-out' },
+      );
+    }
+  }
+  const rest = q('rest');
+  if (rest) {
+    const t = sg.restLeftS == null ? '' : String(sg.restLeftS);
+    if (rest.textContent !== t) rest.textContent = t;
+  }
   const combo = q('combo');
   const cv = sg.combo >= 2 ? `×${sg.combo}` : '';
   if (combo && stageLast.combo !== cv) {

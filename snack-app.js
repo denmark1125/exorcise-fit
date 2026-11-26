@@ -45,6 +45,10 @@ export function cueFor(event) {
       return MSG.RESUME;
     case 'stopRequest':
       return MSG.STOP_REQUEST;
+    case 'taunt':
+      return MSG.TAUNT;
+    case 'lastThree':
+      return MSG.LAST_THREE;
     case 'encourage':
       return event.n === 0 ? MSG.KEEP_GOING : MSG.YOU_GOT_THIS;
     case 'demonConvert':
@@ -55,7 +59,7 @@ export function cueFor(event) {
 }
 
 /** Events after which the cue goes back to the move's default cue. */
-const CLEARS_CUE = new Set(['segmentStart', 'resume', 'stopRequestExpired', 'segmentAnnounce']);
+const CLEARS_CUE = new Set(['segmentStart', 'resume', 'stopRequestExpired', 'segmentAnnounce', 'rest']);
 
 /** Audio that does nothing: used until voice and tones are wired, and in tests. */
 export const SILENT_AUDIO = Object.freeze({
@@ -201,6 +205,7 @@ export function createSnackApp(deps) {
     blend: 0,
     combo: createCombo(),
     pipHidden: false,
+    tauntCount: 0,
     gestureState: null,
     resultsGesture: false,
     cue: null,
@@ -329,8 +334,9 @@ export function createSnackApp(deps) {
       audio.cues(e, ctx);
       if (e.type === 'unit') {
         app.popCount += 1;
-        app.combo = comboHit(app.combo, nowMs); // every counted Unit is a hit on the demon
+        app.combo = comboHit(app.combo, nowMs); // every counted Unit is a hit (on an imp first, then the demon)
       }
+      if (e.type === 'taunt') app.tauntCount += 1;
       if (CLEARS_CUE.has(e.type)) setCoach('');
       else if (cueFor(e)) setCoach(cueFor(e));
     }
@@ -602,8 +608,8 @@ export function createSnackApp(deps) {
     return {
       phase: v.phase,
       moveName: det ? MOVE_TEXT[det]?.text ?? '' : '',
-      // Sumo hold shows the hold seconds left instead of a count (Requirement 13 criterion 12).
-      count: counting ? String(v.countdownN) : String(v.holdSecondsLeft ?? v.count),
+      // Segments end at a count target now, so Sumo hold shows its holds like any move (owner, 2026-11-25).
+      count: counting ? String(v.countdownN) : String(v.count),
       countdown: counting,
       timeLeft: det ? `${v.timeLeftS}s` : '',
       defaultCue: det ? DEFAULT_CUE[det] ?? null : null,
@@ -622,9 +628,14 @@ export function createSnackApp(deps) {
       pipHidden: app.pipHidden,
       segmentNumber: v.segmentIndex + 1,
       segmentTotal: app.plan.length,
-      segmentFraction: det && seg0(v) > 0 ? Math.min(1, Math.max(0, 1 - v.timeLeftS / seg0(v))) : 0,
-      unitLabel: v.holdSecondsLeft != null ? 'seconds' : det ? (v.count === 1 ? deps.detectors[det]?.unitName.one : deps.detectors[det]?.unitName.many) ?? '' : '',
-      hp: v.segmentIndex < 0 ? 1 : Math.max(0, 1 - (v.segmentIndex + (det && seg0(v) > 0 ? 1 - v.timeLeftS / seg0(v) : 0)) / app.plan.length),
+      // Segment bar = progress toward its target; the time label is the 60 s cap.
+      segmentFraction: v.target ? Math.min(1, Math.max(0, 1 - v.segmentLeft / v.target)) : det && seg0(v) > 0 ? Math.min(1, 1 - v.timeLeftS / seg0(v)) : 0,
+      unitLabel: det ? (v.count === 1 ? deps.detectors[det]?.unitName.one : deps.detectors[det]?.unitName.many) ?? '' : '',
+      // Demon HP = hits left in the whole Stop ÷ the Stop's total target.
+      hp: v.hpMax > 0 ? Math.min(1, v.hp / v.hpMax) : 1,
+      restLeftS: v.restLeftS,
+      lazyImps: v.imps,
+      tauntCount: app.tauntCount,
     };
   }
 
@@ -635,6 +646,7 @@ export function createSnackApp(deps) {
       if (seg.phase === 'intro') return { text: app.stop.demonName, distance: 'near' };
       if (seg.tutorialStep) return MSG[seg.tutorialStep.key];
       if (seg.phase === 'announce') return { text: seg.countdown ? '' : seg.moveName, distance: 'far' };
+      if (seg.phase === 'rest') return { text: '', distance: 'far' }; // the big "Rest" card says it
       const t = getCoach();
       if (t) return { text: t, distance: getCoachDistance() };
       return seg.defaultCue ?? { text: '', distance: 'far' };

@@ -1,5 +1,5 @@
 // stop-plan.js: pure functions over the Map config (Requirement 4).
-import { TUTORIAL_PLANNED_MS, GAP_PLANNED_MS, STOP_TOLERANCE_MS } from './snack-constants.js';
+import { TUTORIAL_PLANNED_MS, REST_MS, SEGMENT_MAX_SECONDS } from './snack-constants.js';
 
 export const KNOWN_MOVE_IDS = Object.freeze(['squat', 'second', 'lion']);
 const DETECTOR_FOR_FIXED = { squat: 'squats', lion: 'lion' };
@@ -7,21 +7,26 @@ const DETECTOR_FOR_FIXED = { squat: 'squats', lion: 'lion' };
 /**
  * Resolve a Stop's logical Segments into what runs.
  * Lion off: each 'lion' Segment takes its replaceWhenLionOff move and keeps its seconds.
- * 'second' resolves to opts.secondMove. Returns [{ moveId, detectorId, seconds }].
+ * 'second' resolves to opts.secondMove. Returns [{ moveId, detectorId, target, seconds }]:
+ * target = the count target, seconds = the 60 s cap of every Segment.
  */
 export function resolveSegments(stop, { secondMove = 'sumo-hold', lionEnabled = true } = {}) {
   return stop.segments.map((seg) => {
     const moveId = seg.moveId === 'lion' && !lionEnabled ? seg.replaceWhenLionOff : seg.moveId;
     const detectorId = moveId === 'second' ? secondMove : DETECTOR_FOR_FIXED[moveId];
-    return { moveId, detectorId, seconds: seg.seconds };
+    return { moveId, detectorId, target: seg.target, seconds: SEGMENT_MAX_SECONDS };
   });
 }
 
-/** Tutorial (if any) + Segment seconds + one gap between consecutive Segments. */
+/** The demon's HP: the sum of the Segment targets. */
+export function stopHp(stop) {
+  return stop.segments.reduce((sum, s) => sum + s.target, 0);
+}
+
+/** Longest planned run: tutorial (if any) + 60 s per Segment + one 15 s rest between Segments. */
 export function plannedTotalMs(stop, opts = {}) {
   const segs = resolveSegments(stop, opts);
-  const segMs = segs.reduce((sum, s) => sum + s.seconds * 1000, 0);
-  return (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + segMs + GAP_PLANNED_MS * Math.max(0, segs.length - 1);
+  return (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + segs.length * SEGMENT_MAX_SECONDS * 1000 + REST_MS * Math.max(0, segs.length - 1);
 }
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
@@ -86,8 +91,8 @@ export function validateMap(map, manifest) {
         problems.push(`${st}: unknown move id`);
         segmentsOk = false;
       }
-      if (!seg || typeof seg.seconds !== 'number' || !Number.isFinite(seg.seconds) || seg.seconds <= 0) {
-        problems.push(`${st}: seconds must be a positive number`);
+      if (!seg || !Number.isInteger(seg.target) || seg.target <= 0) {
+        problems.push(`${st}: target must be a positive whole number`);
         segmentsOk = false;
       }
       if (seg && seg.moveId === 'lion') {
@@ -99,20 +104,8 @@ export function validateMap(map, manifest) {
       }
     });
 
-    if (segmentsOk) {
-      if (typeof stop.targetSeconds !== 'number' || !Number.isFinite(stop.targetSeconds)) {
-        problems.push(`${tag}: missing targetSeconds`);
-      } else {
-        for (const lionEnabled of [true, false]) {
-          const total = plannedTotalMs(stop, { lionEnabled });
-          if (Math.abs(total - stop.targetSeconds * 1000) > STOP_TOLERANCE_MS) {
-            problems.push(
-              `${tag}: planned total ${total / 1000} s (lion ${lionEnabled ? 'on' : 'off'}) is outside ${stop.targetSeconds} s +/- ${STOP_TOLERANCE_MS / 1000} s`,
-            );
-          }
-        }
-      }
-    }
+    // A lion Segment and its replacement share the target, so the demon's HP is the same either way.
+    if (segmentsOk && 'targetSeconds' in stop) problems.push(`${tag}: targetSeconds is replaced by Segment targets`);
   });
   return { ok: problems.length === 0, problems };
 }

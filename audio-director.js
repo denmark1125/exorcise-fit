@@ -13,7 +13,7 @@ export const SESSION_EVENT_TYPES = Object.freeze([
   'intro', 'tutorialStep', 'tutorialEnd',
   'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
   'unit', 'formError', 'demonSpawn', 'demonConvert',
-  'secondsLeft', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
+  'secondsLeft', 'taunt', 'lastThree', 'impSpawn', 'rest', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
   'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
 ]);
 
@@ -70,6 +70,14 @@ export function cuesFor(e, ctx = {}) {
       const line = e.kind === 'knees' ? MSG.KNEES_OUT : e.move === 'sumo-hold' ? MSG.SINK_DOWN : MSG.GO_LOWER;
       return { tone: 'bad', voice: critical(line.spoken, { reminder: true, key: e.kind }) };
     }
+    case 'taunt':
+      return { tone: 'bad', voice: normal(MSG.TAUNT.spoken, { staleAfterMs: 2000 }) };
+    case 'lastThree':
+      return { voice: critical(MSG.LAST_THREE.spoken) };
+    case 'impSpawn':
+      return { tone: 'bad' };
+    case 'rest':
+      return { tone: 'good', voice: normal(MSG.REST.spoken) };
     case 'secondsLeft':
       return { voice: normal(getSecondsLeft(e.n), { staleAfterMs: 2000 }) };
     case 'demonSpawn':

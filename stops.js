@@ -13,10 +13,10 @@ const stop1 = {
   intro: 'Stop one. The Sitting Demon.',
   art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong' },
   marker: { cx: 0.511, cy: 0.574, r: 0.061 },
-  targetSeconds: 60,
+  // target = count target of the Segment; the demon's HP is their sum (each Segment ends at its target or 60 s).
   segments: [
-    { moveId: 'squat', seconds: 30 },
-    { moveId: 'squat', seconds: 30 },
+    { moveId: 'squat', target: 5 },
+    { moveId: 'squat', target: 5 },
   ],
 };
 
@@ -29,10 +29,9 @@ const stop2 = {
   intro: 'Stop two. The Phone-Scroll Demon.',
   art: { background: 'bg_troupe', demon: 'demon_phone', stamp: 'stamp_drum' },
   marker: { cx: 0.461, cy: 0.359, r: 0.057 },
-  targetSeconds: 90,
   segments: [
-    { moveId: 'squat', seconds: 45 },
-    { moveId: 'second', seconds: 45 },
+    { moveId: 'squat', target: 6 },
+    { moveId: 'second', target: 3 },
   ],
 };
 
@@ -45,11 +44,10 @@ const stop3 = {
   intro: 'Last stop. The Night-Owl Boss.',
   art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion' },
   marker: { cx: 0.649, cy: 0.151, r: 0.056 },
-  targetSeconds: 120,
   segments: [
-    { moveId: 'squat', seconds: 30 },
-    { moveId: 'second', seconds: 30 },
-    { moveId: 'lion', seconds: 30, replaceWhenLionOff: 'squat' },
+    { moveId: 'squat', target: 6 },
+    { moveId: 'second', target: 3 },
+    { moveId: 'lion', target: 6, replaceWhenLionOff: 'squat' },
   ],
 };
 
@@ -66,10 +64,9 @@ export const FALLBACK_MAP = Object.freeze([
     intro: 'Stop one. The Sitting Demon.',
     art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong' },
     marker: { cx: 0.511, cy: 0.574, r: 0.061 },
-    targetSeconds: 60,
     segments: [
-      { moveId: 'squat', seconds: 30 },
-      { moveId: 'squat', seconds: 30 },
+      { moveId: 'squat', target: 5 },
+      { moveId: 'squat', target: 5 },
     ],
   },
 ]);

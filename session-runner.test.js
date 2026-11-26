@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionRunner } from './session-runner.js';
 import { resolveSegments } from './stop-plan.js';
 import { MAP_CONFIG } from './stops.js';
-import { INTRO_SLOT_MS, TUTORIAL_PLANNED_MS } from './snack-constants.js';
+import { INTRO_SLOT_MS, TUTORIAL_PLANNED_MS, REST_MS } from './snack-constants.js';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const VISIBLE = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
@@ -75,17 +75,19 @@ describe('Property 18: one shared flow runs every Stop', () => {
       expect(events.at(-1)).toMatchObject({ type: 'sessionEnd', reason: 'finished' });
       const sum = r.summary();
       expect(sum.segments.every((s) => s.completed && s.units >= 1)).toBe(true);
-      // Real run time: intro + tutorial + per Segment (6 s lead-in + seconds), Requirement 9.7.
-      const segSec = stop.segments.reduce((a, s) => a + s.seconds, 0);
-      const expected = INTRO_SLOT_MS + (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + stop.segments.length * 5500 + segSec * 1000;
-      expect(Math.abs(endMs - expected)).toBeLessThan(200);
+      // Run time at one Unit per second: intro + tutorial + per Segment (5.5 s lead-in + target s) + 15 s rests.
+      const units = stop.segments.reduce((a, s) => a + s.target, 0);
+      const expected = INTRO_SLOT_MS + (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + stop.segments.length * 5500 + units * 1000
+        + REST_MS * (stop.segments.length - 1);
+      expect(Math.abs(endMs - expected)).toBeLessThan(1000);
+      expect(r.view(endMs).hp).toBe(0);
     });
   }
 
   it('property: for any Stop config shape, the runner plays the Segments in order and ends', () => {
     fc.assert(
       fc.property(
-        fc.array(fc.record({ moveId: fc.constantFrom('squat', 'second'), seconds: fc.integer({ min: 5, max: 40 }) }), { minLength: 1, maxLength: 4 }),
+        fc.array(fc.record({ moveId: fc.constantFrom('squat', 'second'), target: fc.integer({ min: 1, max: 8 }) }), { minLength: 1, maxLength: 4 }),
         fc.boolean(),
         (segments, tutorial) => {
           const stop = { id: 'x', intro: 'Hi.', tutorial, segments };
@@ -116,11 +118,11 @@ describe('ending early, pause and silence', () => {
 
   it('a Stop tap ends the Session as stopped and keeps the counted Units', () => {
     const r = makeRunner(stop1);
-    const tapAt = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500 + 10000;
+    const tapAt = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500 + 3500;
     const { events } = run(r, { intentsAt: (t) => (t >= tapAt ? ['stop'] : []) });
     expect(events.at(-1)).toMatchObject({ type: 'sessionEnd', reason: 'tap' });
     expect(r.summary().segments[0]).toMatchObject({ completed: false });
-    expect(r.summary().segments[0].units).toBeGreaterThanOrEqual(9);
+    expect(r.summary().segments[0].units).toBeGreaterThanOrEqual(3);
   });
 
   it('the Tutorial shows its three steps in order, never evaluates the gesture, and lasts 14 s (Req 10)', () => {
@@ -142,28 +144,84 @@ describe('ending early, pause and silence', () => {
 
   it('out of frame over 1 s pauses the clock; 1 s visible + 3 s welcome back resumes; over 60 s ends', () => {
     const start = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500;
-    const r = makeRunner(stop1);
-    const away = (t) => t > start + 5000 && t < start + 20000;
+    const r = makeRunner(stop1, 2000);
+    const away = (t) => t > start + 3000 && t < start + 18000;
     const { events } = run(r, { frame: (t) => (away(t) ? [] : VISIBLE) });
     const pause = events.find((e) => e.type === 'pause');
-    expect(pause.t - (start + 5000)).toBeGreaterThan(1000);
+    expect(pause.t - (start + 3000)).toBeGreaterThan(1000);
     const resume = events.find((e) => e.type === 'resume');
-    expect(resume.t - (start + 20000)).toBeGreaterThanOrEqual(4000);
-    // The Segment still ran its full 30 s of unpaused time.
-    const end0 = events.find((e) => e.type === 'segmentEnd');
-    expect(end0.t - start - (resume.t - pause.t)).toBeGreaterThanOrEqual(29900);
+    expect(resume.t - (start + 18000)).toBeGreaterThanOrEqual(4000);
+    expect(events.find((e) => e.type === 'segmentEnd').t).toBeGreaterThan(resume.t);
 
-    const r2 = makeRunner(stop1);
-    const { events: ev2 } = run(r2, { frame: (t) => (t > start + 5000 ? [] : VISIBLE) });
+    const r2 = makeRunner(stop1, 2000);
+    const { events: ev2 } = run(r2, { frame: (t) => (t > start + 3000 ? [] : VISIBLE) });
     expect(ev2.at(-1)).toMatchObject({ type: 'sessionEnd', reason: 'auto' });
   });
 
   it('no silence longer than 5 s while Running', () => {
     const r = makeRunner(stop1, 0); // detector never counts
     const { events } = run(r);
-    const running = events.filter((e) => e.type === 'encourage');
-    expect(running.length).toBeGreaterThan(5);
-    const times = events.map((e) => e.t);
+    expect(events.filter((e) => e.type === 'encourage').length).toBeGreaterThan(5);
+    const s = events.findIndex((e) => e.type === 'segmentStart');
+    const e = events.findIndex((x) => x.type === 'segmentEnd');
+    const times = events.slice(s, e + 1).map((x) => x.t);
     for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeLessThanOrEqual(5500 + 33);
+  });
+});
+
+describe('defeat the demon (owner, 2026-11-25)', () => {
+  const stop1 = MAP_CONFIG[0];
+  const start = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500;
+  const types = (ev, ...t) => ev.filter((e) => t.includes(e.type));
+
+  it('count target: the Segment ends at its 5th hit, then 15 s of rest with nothing counted', () => {
+    const r = makeRunner(stop1, 1000);
+    const { events } = run(r, { maxMs: start + 5000 + REST_MS - 500 });
+    const end0 = events.find((e) => e.type === 'segmentEnd');
+    expect(end0.count).toBe(5);
+    expect(Math.abs(end0.t - (start + 5000))).toBeLessThan(200);
+    expect(events.some((e) => e.type === 'rest')).toBe(true);
+    expect(r.phase).toBe('rest');
+    expect(events.filter((e) => e.type === 'unit' && e.t > end0.t)).toEqual([]);
+    expect(r.view(end0.t + 1000).restLeftS).toBe(14);
+    expect(r.view(end0.t).hp).toBe(5);
+  });
+
+  it('60 s cap: with no Unit the Segment ends after 60 s of unpaused time, counted as passed', () => {
+    const r = makeRunner(stop1, 0);
+    const { events } = run(r, { maxMs: start + 61000 });
+    const end0 = events.find((e) => e.type === 'segmentEnd');
+    expect(Math.abs(end0.t - (start + 60000))).toBeLessThan(100);
+    expect(end0.count).toBe(0);
+    expect(r.view(end0.t).segmentLeft).toBe(0);
+    expect(r.view(end0.t).hp).toBe(5); // only Segment 2 left
+  });
+
+  it('taunt: 4 s without a Unit adds 1 HP, at most 3 times per Segment', () => {
+    const r = makeRunner(stop1, 0);
+    const { events } = run(r, { maxMs: start + 30000 });
+    const taunts = types(events, 'taunt');
+    expect(taunts.length).toBe(3);
+    expect(Math.abs(taunts[0].t - (start + 4000))).toBeLessThan(100);
+    expect(taunts.map((e) => e.hp)).toEqual([11, 12, 13]);
+  });
+
+  it('lazy imps: one appears after 6 s idle, at most one per 6 s and 3 in all; the next hits clear them first', () => {
+    // Idle for 25 s, then one Unit per second.
+    const det = fakeDetector('squats', 1000);
+    const idleUntil = start + 25000;
+    const lazy = { ...det, onFrame: (f) => (f.nowMs < idleUntil ? [] : det.onFrame(f)) };
+    const r = createSessionRunner({
+      stopId: 'x', intro: 'Hi.', tutorial: false,
+      plan: [{ moveId: 'squat', detectorId: 'squats', target: 5, seconds: 60 }],
+      baseline: {}, detectors: { squats: lazy },
+    });
+    const { events } = run(r, { maxMs: 60000 });
+    const spawns = types(events, 'impSpawn');
+    expect(spawns.length).toBe(3);
+    for (let i = 1; i < spawns.length; i++) expect(spawns[i].t - spawns[i - 1].t).toBeGreaterThanOrEqual(6000);
+    const hits = types(events, 'impHit', 'demonHit').map((e) => e.type);
+    expect(hits.slice(0, 3)).toEqual(['impHit', 'impHit', 'impHit']);
+    expect(hits[3]).toBe('demonHit');
   });
 });

@@ -36,6 +36,12 @@ function stageMarkup(s, ctx) {
     ? `<svg class="hold-ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" class="ring-bg"/>
         <circle cx="48" cy="48" r="40" class="ring-fg" data-live="ring" transform="rotate(-90 48 48)"/></svg>`
     : '';
+  // Lazy imps: the Stop demon's own art at about 40%, at the screen edges.
+  const lazy = Array.from({ length: s.lazyImps ?? 0 }, (_, i) =>
+    ctx.img(s.demonKey, `lazy-imp lazy-${i}`, s.demonName)).join('');
+  const rest = s.phase === 'rest'
+    ? `<div class="rest-card"><div class="rest-word">${esc(MSG.REST.text)}</div><div class="rest-left" data-live="rest"></div></div>`
+    : '';
   const pip = s.pipHidden
     ? `<button class="pip pip-closed" data-intent="pipToggle" aria-label="Show camera window">${shapeMarkup(ctx.shape('stand'), 'pip-icon')}</button>`
     : `<button class="pip" data-intent="pipToggle" aria-label="Hide camera window"><canvas data-live="pip"></canvas></button>`;
@@ -51,6 +57,8 @@ function stageMarkup(s, ctx) {
         ${s.smallDemons.includes('knees') ? '<div class="knee-ring"></div>' : ''}
       </div>
       ${imps}
+      ${lazy}
+      ${rest}
     </div>${pip}`;
 }
 
@@ -70,7 +78,7 @@ export function renderSession(vm, ctx) {
     ? `<div class="seg"><span>${esc(s.moveName)} ${s.segmentNumber}/${s.segmentTotal}</span><div class="bar"><b data-live="bar"></b></div><span data-live="time"></span></div>`
     : '';
   const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
-    s.moveName, s.demonKey, s.pose, s.pipHidden].join('|');
+    s.moveName, s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.phase === 'rest'].join('|');
   const html = `${stageMarkup(s, ctx)}<div class="hud">${left}${count}</div>${seg}${subCoach(ctx)}${hint(ctx, s.hint)}${stopButton}`;
   return { key, html };
 }

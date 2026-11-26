@@ -54,6 +54,10 @@ export const MSG = Object.freeze({
   TUT_STOP: seg('Hands up 1 second to stop.', 'Stand tall, raise both hands one second. Again to stop.'),
   CONVERTED: seg("Nice, that one's gone.", "Nice, that one's gone."),
   KEEP_GOING: seg('Keep going.', 'Keep going.'),
+  // Defeat the demon (owner, 2026-11-25).
+  TAUNT: seg('Tired already?', 'Tired already?'),
+  LAST_THREE: seg('Last three!', 'Last three!'),
+  REST: seg('Rest', 'Rest.'),
   YOU_GOT_THIS: seg("You've got this.", "You've got this."),
   CUE_SQUATS: seg('Sink low, stand tall.'),
   MOVE_SQUATS: seg('SQUATS', 'Palanquin squats.'),
