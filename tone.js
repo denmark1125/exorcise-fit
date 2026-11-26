@@ -17,6 +17,17 @@ export const TONE_RECIPES = Object.freeze({
   stamp: [{ f: 110, at: 0, len: 0.25, wave: 'sine' }, { f: 1320, at: 0.02, len: 0.06, wave: 'square' }],
   // A hit on the demon (mockup v2): a low thud plus a short high swish.
   hit: [{ f: 140, at: 0, len: 0.12, wave: 'square' }, { f: 1760, at: 0.01, len: 0.05, wave: 'sawtooth' }],
+  // Game feel v3: the drum guide beat, a Perfect chime, a combo drum roll and the finisher burst.
+  drum: [{ f: 82, at: 0, len: 0.22, wave: 'sine' }, { f: 165, at: 0, len: 0.06, wave: 'triangle' }],
+  perfect: [{ f: 988, at: 0, len: 0.08, wave: 'triangle' }, { f: 1319, at: 0.06, len: 0.14, wave: 'triangle' }],
+  drumroll: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36].map((at, i) => ({ f: 90 + i * 6, at, len: 0.07, wave: 'sine' }))
+    .concat([{ f: 70, at: 0.42, len: 0.3, wave: 'sine' }]),
+  finisher: [
+    { f: 60, at: 0, len: 0.5, wave: 'sine' },
+    { f: 523, at: 0.05, len: 0.12, wave: 'triangle' },
+    { f: 784, at: 0.15, len: 0.12, wave: 'triangle' },
+    { f: 1047, at: 0.25, len: 0.3, wave: 'triangle' },
+  ],
 });
 
 /** @param getCtor () => AudioContext constructor or undefined (injected for tests) */

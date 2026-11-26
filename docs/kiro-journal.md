@@ -192,3 +192,13 @@ The goal is an honest record, including the mistakes.
 - Spec: one paragraph each in `requirements.md` (Req 4 criterion 9) and `design.md` ("Count targets replace the time budget").
 - Tests for the count target, the 60 s cap, taunt regen and imp spawn and clear; earlier timing tests updated to the new rule. Tests: 363 → 374, all passing; build passes.
 - Kept as before: a Stop is cleared only when every Segment counted at least one Unit, so a Segment that ends at 60 s with no Unit still gives "Nice moving! Do every move once to clear this stop." Not checked on a phone: whether the taunt feels encouraging or nagging.
+### 2026-11-26 — Game feel v3: drum guide, Perfect, juice, finisher, first-time demo
+**My decisions**
+- (owner) Wrote `美術/設計稿/遊戲體驗_v3.md` and asked for sections 2, 3, 5 and 6: a drum beat that guides the pace, Perfect and Good, a pace that adapts to the player, hit juice, a slow-motion finisher and a coach demo for first-time players. Generated tones only; counting and privacy rules unchanged.
+**What Kiro did**
+- `rhythm.js` (new, pure): beat phase, "Down"/"Up", `judgeRep` (within ±0.6 s of a drum hit is Perfect, otherwise Good, never a miss) and `adaptPace` (3 slow reps: +0.3 s up to 4.0 s; 3 fast reps: −0.2 s down to 2.4 s). One small test each.
+- Reps are judged against the drum hit at the end of the cycle, not the bottom of the squat as the doc says, because RepCounter counts a rep when the user stands up again. Noted in design.md "Game feel".
+- Hit juice in `display-layer.js`: 70 ms hit-stop and white flash, flinch, screen shake 6/10 px, gold sparks and red paper confetti, "-1" or "-1 Perfect!"; drum roll at combo 5 and 10; every rep counted aloud. New tones `drum`, `perfect`, `drumroll`, `finisher`, listed in `docs/audio-sources.md`.
+- Finisher: "Demon down!", a burst, the demon spins away; the result screen follows 1.6 s later. First time: a large coach with "Watch me" in Tutorial step (b), then "Your turn, one squat" and a guaranteed Perfect.
+- Not done from section 3: the short shout every 2 to 3 reps (the doc gives no line for it). Not checked on a phone: whether the drum, the count voice and the coach voice crowd each other.
+- Tests: 374 → 387, all passing; build passes.

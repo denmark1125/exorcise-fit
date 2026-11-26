@@ -318,16 +318,26 @@ function renderStage(root, sg, landmarks, video) {
     stageLast.pop = sg.popCount;
     const fx = q('fx');
     const demon = q('demon');
-    if (!first && fx && typeof fx.animate === 'function') {
-      fx.animate([{ opacity: 1, transform: 'scale(0.7)' }, { opacity: 1, transform: 'scale(1.1)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.2)' }],
-        { duration: 450, easing: 'ease-out' });
-      demon?.animate?.(
-        [{ transform: 'translateX(-50%)', filter: 'brightness(1)' }, { transform: 'translateX(-46%) rotate(4deg)', filter: 'brightness(1.8)' },
-          { transform: 'translateX(-54%) rotate(-3deg)', filter: 'brightness(1.3)' }, { transform: 'translateX(-50%)', filter: 'brightness(1)' }],
-        { duration: 300, easing: 'ease-out' },
-      );
-    }
+    if (!first && fx && typeof fx.animate === 'function') hitJuice(root, q, sg.lastHit === 'perfect');
   }
+  // Drum guide ring under the Apprentice: fills on "Down", empties on "Up".
+  const beatRing = q('beatring');
+  if (beatRing && sg.beatPhase != null) {
+    const fill = sg.beatPhase < 0.5 ? sg.beatPhase * 2 : 2 - sg.beatPhase * 2;
+    beatRing.style.strokeDashoffset = String(251.3 * (1 - fill));
+    const label = q('beatlabel');
+    if (label && label.textContent !== sg.beatLabel) label.textContent = sg.beatLabel;
+  }
+  // Finisher: the demon spins and shrinks off stage in slow motion.
+  if (sg.finisher && !stageLast.finisher) {
+    q('demon')?.animate?.(
+      [{ transform: 'translateX(-50%) rotate(0) scale(1)', opacity: 1, filter: 'brightness(2)' },
+        { transform: 'translateX(-50%) rotate(200deg) scale(0.8)', opacity: 1, offset: 0.4 },
+        { transform: 'translateX(-50%) translateY(-30vh) rotate(720deg) scale(0)', opacity: 0 }],
+      { duration: 1500, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' },
+    );
+  }
+  stageLast.finisher = sg.finisher;
   // The demon taunts ("Tired already?"): a slow sideways wobble.
   if (sg.tauntCount !== stageLast.taunt) {
     const firstSeen = stageLast.taunt === undefined;
@@ -361,6 +371,57 @@ function renderStage(root, sg, landmarks, video) {
   }
   const pip = q('pip');
   if (pip) drawPip(pip, landmarks, video);
+}
+
+const SPARK_COLOURS = ['#ffe08a', '#f2c14e', '#fff4dc', '#d43a2c', '#b8281f']; // gold sparks, red firecracker paper
+
+/**
+ * One hit (game feel v3): 70 ms hit-stop, screen shake (6 px, Perfect 10 px), demon flinch with a
+ * white flash, sparks and red paper confetti, and "-1" (Perfect: "-1 Perfect!").
+ */
+function hitJuice(root, q, perfect) {
+  const stage = root.querySelector('.stage');
+  const demon = q('demon');
+  const dmg = q('dmg');
+  if (dmg) dmg.textContent = perfect ? '-1 Perfect!' : '-1';
+  dmg?.classList.toggle('perfect', perfect);
+  q('fx').animate(
+    [{ opacity: 1, transform: 'translateX(-50%) scale(0.7)' }, { opacity: 1, transform: 'translateX(-50%) scale(1.1)', offset: 0.3 },
+      { opacity: 0, transform: 'translateX(-50%) translateY(-4vh) scale(1.2)' }],
+    { duration: perfect ? 700 : 450, easing: 'ease-out' },
+  );
+  const px = perfect ? 10 : 6;
+  stage?.animate?.(
+    [{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px}px,${px / 2}px)` },
+      { transform: `translate(${px / 2}px,0)` }, { transform: 'translate(0,0)' }],
+    { duration: 120, easing: 'linear' },
+  );
+  // Hit-stop: hold still for 70 ms, then flinch (scale 0.92) with a white flash.
+  demon?.animate?.(
+    [{ transform: 'translateX(-50%) scale(1)', filter: 'brightness(3) saturate(0)', offset: 0 },
+      { transform: 'translateX(-50%) scale(1)', filter: 'brightness(3) saturate(0)', offset: 0.25 },
+      { transform: 'translateX(-50%) scale(0.92)', filter: 'brightness(1.6)', offset: 0.55 },
+      { transform: 'translateX(-50%) scale(1)', filter: 'brightness(1)' }],
+    { duration: 280, easing: 'ease-out' },
+  );
+  const box = q('sparks');
+  if (!box) return;
+  const n = perfect ? 18 : 10;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i');
+    const paper = i % 3 === 0;
+    p.className = paper ? 'confetti' : 'spark';
+    p.style.background = paper ? SPARK_COLOURS[3 + (i % 2)] : SPARK_COLOURS[i % 3];
+    box.appendChild(p);
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+    const d = (perfect ? 16 : 11) * (0.6 + Math.random() * 0.6);
+    const anim = p.animate(
+      [{ transform: 'translate(0,0) rotate(0)', opacity: 1 },
+        { transform: `translate(${Math.cos(a) * d}vh, ${Math.sin(a) * d + (paper ? 8 : 2)}vh) rotate(${paper ? 540 : 0}deg)`, opacity: 0 }],
+      { duration: paper ? 900 : 500, easing: 'cubic-bezier(.2,.7,.4,1)' },
+    );
+    anim.onfinish = () => p.remove();
+  }
 }
 
 const PIP_BONES = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]];

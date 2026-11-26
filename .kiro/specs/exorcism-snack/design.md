@@ -221,6 +221,16 @@ STOP_TOLERANCE_MS = 30000; GAP_PLANNED_MS = 8000; TUTORIAL_PLANNED_MS        // 
 
 **Count targets replace the time budget (owner, 2026-11-25; Requirement 4 criterion 9).** Stop configs give each Segment a `target` (5+5, 6+3, 6+3+6) and no `targetSeconds`. `resolveSegments` adds `seconds: SEGMENT_MAX_SECONDS` (60) to every Segment. `SessionRunner` keeps `rem[i]` = hits left in Segment i; a counted Unit first removes a lazy imp (`lazy-imps.js`, pure: over 6 s idle → one imp, one per 6 s, at most 3, cleared at Segment end, rest and pause), otherwise takes 1 from `rem[i]`. The demon HP is Σ `rem`. 4 s without a Unit: `taunt` ("Tired already?"), `rem[i] + 1`, at most 3 per Segment. HP 3 after a hit: "Last three!" once. A Segment ends when `rem[i]` is 0 or its 60 s clock runs out (then `rem[i]` is set to 0, no blame); a `rest` phase of `REST_MS` (15 s, "Rest" and a countdown, no counting) follows every Segment but the last. `plannedTotalMs` is now the longest run: tutorial + 60 s per Segment + 15 s per rest. The table below is the earlier time budget and no longer applies.
 
+### Game feel (owner's game feel v3, 2026-11-26)
+
+Feedback only: the counting rules, thresholds and privacy rules are unchanged, and a rep off the beat counts like any other.
+- **Drum guide** (`rhythm.js`, pure): during a squat Segment a `drum` tone sounds at the end of each beat cycle (default 3.0 s). A ring under the Apprentice fills on "Down" and empties on "Up". Sumo hold keeps its charge ring and has no drum.
+- **Perfect / Good**: RepCounter counts a rep when the user stands up again, so `judgeRep` compares the count time with the nearest drum hit (cycle end) instead of the bottom of the squat: within ±0.6 s it is Perfect (gold "-1 Perfect!", `perfect` tone, bigger shake and more sparks), otherwise Good. There is no miss.
+- **Adaptive pace** (`adaptPace`): three reps all slower than the beat slow it by 0.3 s (max 4.0 s); three all faster speed it up by 0.2 s (min 2.4 s); the beat restarts at that rep.
+- **Hit juice** (`display-layer.js` `hitJuice`): 70 ms hit-stop and white flash, flinch to 0.92, screen shake 6 px (Perfect 10 px) for 120 ms, gold sparks and red firecracker-paper confetti, "-1"; `drumroll` at combo 5 and 10; every rep is counted aloud.
+- **Finisher**: the hit that takes the demon to 0 HP plays the `finisher` tone, a big burst and "Demon down!" while the demon spins and shrinks away; the result screen follows 1.6 s later.
+- **First time** (no Stop cleared yet, tutorial Stop): during Tutorial step (b) the coach appears large with "Watch me" and dips twice; the first Segment opens with "Your turn, one squat", and that first rep is always a Perfect.
+
 **Duration budget per Stop.** Planned totals use the Requirement 4 criterion 9 formula (the tutorial planned length, the sum of Segment seconds, 8 s per gap between two consecutive Segments). The real run adds what the shared flow actually spends: `INTRO_SLOT_MS = 3000` for the spoken intro line, the 6 s lead-in of every Segment (2.5 s announce, 3 × 1 s countdown, 0.5 s go) including the first, and no pause. Requirement 9 criterion 7 limits the real run to the planned total plus 30 s.
 
 | Stop | Tutorial | Segment seconds | Gaps (8 s each) | Planned total | Target ± 30 s | Window | Real run, no pause | Limit (planned + 30 s) |

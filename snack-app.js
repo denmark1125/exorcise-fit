@@ -19,6 +19,10 @@ import { entryView, mapTimeText, applyGrowth, shrink, validateSettings } from '.
 import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
 import { chooseSecondMove, lionEnabled } from './moves.js';
 import { depthToBlend, smoothBlend, createCombo, comboHit, comboValue } from './player-pose.js';
+import { createBeat, beatIndex, beatPhase, beatCue, judgeRep, adaptPace } from './rhythm.js';
+
+/** Slow-motion finish after the last hit, before the result screen (game feel v3). */
+const FINISHER_MS = 1600;
 import { SECOND_MOVE, LION_ENABLED } from './snack-constants.js';
 import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
 import {
@@ -249,6 +253,13 @@ export function createSnackApp(deps) {
     app.converted = 0;
     app.blend = 0;
     app.combo = createCombo();
+    app.beat = null;
+    app.lastHit = null;
+    app.finisherUntil = 0;
+    // First time only (no Stop cleared yet, a tutorial Stop): the coach demonstrates, and the
+    // first rep is a guaranteed Perfect (game feel v3).
+    app.awaitFirstRep = !!stop.tutorial && Object.keys(app.data.progress?.cleared ?? {}).length === 0;
+    app.firstTime = app.awaitFirstRep;
     app.lastPrompt = '';
     app.startedWallMs = wall();
     deps.art?.preloadStop?.(stop);
@@ -335,8 +346,39 @@ export function createSnackApp(deps) {
       if (e.type === 'unit') {
         app.popCount += 1;
         app.combo = comboHit(app.combo, nowMs); // every counted Unit is a hit (on an imp first, then the demon)
+        // Game feel v3: Perfect or Good against the drum guide (feedback only; the rep counts either way).
+        let kind = 'good';
+        if (app.awaitFirstRep) {
+          kind = 'perfect'; // first-time player: the first rep is always a huge Perfect
+          app.awaitFirstRep = false;
+          setCoach('');
+        } else if (app.beat) kind = judgeRep(app.beat, nowMs);
+        if (app.beat) app.beat = adaptPace(app.beat, nowMs);
+        app.lastHit = kind;
+        if (kind === 'perfect') audio.cues({ type: 'perfect' }, ctx);
+        const c = comboValue(app.combo, nowMs);
+        if (c === 5 || c === 10) audio.cues({ type: 'drumRoll' }, ctx);
       }
       if (e.type === 'taunt') app.tauntCount += 1;
+      if (e.type === 'demonHit' && e.hp === 0) {
+        app.finisherUntil = nowMs + FINISHER_MS; // slow-motion finish before the result screen
+        audio.cues({ type: 'finisher' }, ctx);
+      }
+      if (e.type === 'segmentStart') {
+        const squats = app.plan[e.index]?.detectorId === 'squats';
+        app.beat = squats ? createBeat(nowMs) : null; // Sumo hold has its charge ring instead
+        app.lastBeatIdx = 0;
+        if (e.index === 0 && app.awaitFirstRep) {
+          setCoach(MSG.YOUR_TURN);
+          audio.say(MSG.YOUR_TURN.spoken, { priority: 'normal' });
+          continue;
+        }
+      }
+      if (['segmentEnd', 'rest', 'pause', 'stopRequest', 'sessionEnd'].includes(e.type)) app.beat = null;
+      if ((e.type === 'resume' || e.type === 'stopRequestExpired') && app.plan[app.runner?.view(nowMs).segmentIndex]?.detectorId === 'squats') {
+        app.beat = createBeat(nowMs);
+        app.lastBeatIdx = 0;
+      }
       if (CLEARS_CUE.has(e.type)) setCoach('');
       else if (cueFor(e)) setCoach(cueFor(e));
     }
@@ -546,6 +588,15 @@ export function createSnackApp(deps) {
       }
       app.newFrame = false;
       dispatch(events, nowMs);
+      // Drum guide: one drum hit at the end of every beat cycle while a squat Segment runs.
+      if (app.beat && app.runner.phase === 'running') {
+        const idx = beatIndex(app.beat, nowMs);
+        if (idx > app.lastBeatIdx) {
+          app.lastBeatIdx = idx;
+          audio.cues({ type: 'beat' }, {});
+        }
+      }
+      if (app.runner.phase === 'ended' && app.finisherUntil > nowMs) return; // let the finisher play
       if (app.runner.phase === 'ended') {
         const summary = app.runner.summary();
         summary.unitNames = app.plan.map((p) => deps.detectors[p.detectorId].unitName);
@@ -634,6 +685,12 @@ export function createSnackApp(deps) {
       // Demon HP = hits left in the whole Stop ÷ the Stop's total target.
       hp: v.hpMax > 0 ? Math.min(1, v.hp / v.hpMax) : 1,
       restLeftS: v.restLeftS,
+      // Game feel v3.
+      beatPhase: app.beat && v.phase === 'running' ? beatPhase(app.beat, nowMs) : null,
+      beatLabel: app.beat && v.phase === 'running' ? (beatCue(app.beat, nowMs) === 'Down' ? MSG.BEAT_DOWN.text : MSG.BEAT_UP.text) : '',
+      lastHit: app.lastHit,
+      finisher: app.finisherUntil > 0 && nowMs < app.finisherUntil + 1000,
+      demoCoach: app.firstTime && v.phase === 'tutorial' && TUTORIAL_STEPS[v.tutorialStepIndex]?.shape === 'squat',
       lazyImps: v.imps,
       tauntCount: app.tauntCount,
     };

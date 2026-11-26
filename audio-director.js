@@ -13,6 +13,7 @@ export const SESSION_EVENT_TYPES = Object.freeze([
   'intro', 'tutorialStep', 'tutorialEnd',
   'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
   'unit', 'formError', 'demonSpawn', 'demonConvert',
+  'beat', 'perfect', 'drumRoll', 'finisher',
   'secondsLeft', 'taunt', 'lastThree', 'impSpawn', 'rest', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
   'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
 ]);
@@ -63,13 +64,22 @@ export function cuesFor(e, ctx = {}) {
     case 'unit':
       return {
         tone: e.clean ? 'good' : 'bad',
-        voice: e.index % 5 === 0 ? normal(getRepCall(e.index), { staleAfterMs: 2500 }) : null,
+        // Game feel v3: count every rep aloud ("1.", "2." ...); a late count is dropped, not queued up.
+        voice: normal(getRepCall(e.index), { staleAfterMs: 1200 }),
         countTone: true,
       };
     case 'formError': {
       const line = e.kind === 'knees' ? MSG.KNEES_OUT : e.move === 'sumo-hold' ? MSG.SINK_DOWN : MSG.GO_LOWER;
       return { tone: 'bad', voice: critical(line.spoken, { reminder: true, key: e.kind }) };
     }
+    case 'beat':
+      return { tone: 'drum' };
+    case 'perfect':
+      return { tone: 'perfect' };
+    case 'drumRoll':
+      return { tone: 'drumroll' };
+    case 'finisher':
+      return { tone: 'finisher' };
     case 'taunt':
       return { tone: 'bad', voice: normal(MSG.TAUNT.spoken, { staleAfterMs: 2000 }) };
     case 'lastThree':

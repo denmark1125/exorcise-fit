@@ -33,8 +33,9 @@ describe('every event is audible', () => {
   });
 
   it('every 5th Unit speaks the total; countdown numbers and form reminders are critical', () => {
+    // Game feel v3: every rep is counted aloud.
     expect(cuesFor({ type: 'unit', clean: true, index: 5 }).voice.text).toBe('5.');
-    expect(cuesFor({ type: 'unit', clean: true, index: 4 }).voice).toBeNull();
+    expect(cuesFor({ type: 'unit', clean: true, index: 4 }).voice.text).toBe('4.');
     expect(cuesFor({ type: 'countdown', n: 2 }).voice).toMatchObject({ text: 'Two.', priority: 'critical' });
     expect(cuesFor({ type: 'formError', kind: 'shallow' }).voice).toMatchObject({ text: 'Go a little lower.', priority: 'critical', reminder: true });
   });

@@ -54,6 +54,13 @@ export const MSG = Object.freeze({
   TUT_STOP: seg('Hands up 1 second to stop.', 'Stand tall, raise both hands one second. Again to stop.'),
   CONVERTED: seg("Nice, that one's gone.", "Nice, that one's gone."),
   KEEP_GOING: seg('Keep going.', 'Keep going.'),
+  // Game feel v3 (owner, 2026-11-26): drum guide, Perfect, finisher, first-time demo.
+  BEAT_DOWN: seg('Down'),
+  BEAT_UP: seg('Up'),
+  PERFECT: seg('Perfect!'),
+  DEMON_DOWN: seg('Demon down!', 'Demon down!'),
+  WATCH_ME: seg('Watch me', 'Watch me.'),
+  YOUR_TURN: seg('Your turn, one squat', 'Your turn. One squat.'),
   // Defeat the demon (owner, 2026-11-25).
   TAUNT: seg('Tired already?', 'Tired already?'),
   LAST_THREE: seg('Last three!', 'Last three!'),

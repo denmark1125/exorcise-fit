@@ -47,10 +47,17 @@ function stageMarkup(s, ctx) {
     : `<button class="pip" data-intent="pipToggle" aria-label="Hide camera window"><canvas data-live="pip"></canvas></button>`;
   return `<div class="stage">
       ${ctx.img(s.demonKey, 'stage-demon', s.demonName).replace('class="stage-demon', 'data-live="demon" class="stage-demon')}
-      <div class="hit-fx" data-live="fx"><div class="hit-burst"></div><div class="hit-slash"></div><div class="hit-dmg">-1</div></div>
+      <div class="hit-fx" data-live="fx"><div class="hit-burst"></div><div class="hit-slash"></div><div class="hit-dmg" data-live="dmg">-1</div></div>
+      <div class="sparks" data-live="sparks"></div>
+      ${s.finisher ? `<div class="finisher"><div class="finisher-burst"></div><div class="finisher-text">${esc(MSG.DEMON_DOWN.text)}</div></div>` : ''}
+      ${s.demoCoach ? `<div class="demo-coach">${ctx.img('coach', 'demo-coach-img', 'Coach')}<div class="demo-label">${esc(MSG.WATCH_ME.text)}</div></div>` : ''}
       <div class="combo" data-live="combo"></div>
       ${ring}
       <div class="stage-shadow ${s.pose}"></div>
+      ${s.beatPhase !== null && s.beatPhase !== undefined ? `<div class="beat-guide">
+        <svg class="beat-ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" class="ring-bg"/>
+          <circle cx="48" cy="48" r="40" class="ring-fg" data-live="beatring" transform="rotate(-90 48 48)"/></svg>
+        <span class="beat-label" data-live="beatlabel"></span></div>` : ''}
       <div class="player ${s.pose}" data-live="player">
         ${ctx.img('player_stand', 'player-img', '').replace('class="player-img', 'data-live="pstand" class="player-img')}
         ${ctx.img(pose, 'player-img', '').replace('class="player-img', 'data-live="ppose" class="player-img')}
@@ -78,7 +85,8 @@ export function renderSession(vm, ctx) {
     ? `<div class="seg"><span>${esc(s.moveName)} ${s.segmentNumber}/${s.segmentTotal}</span><div class="bar"><b data-live="bar"></b></div><span data-live="time"></span></div>`
     : '';
   const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
-    s.moveName, s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.phase === 'rest'].join('|');
+    s.moveName, s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.phase === 'rest',
+    s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach].join('|');
   const html = `${stageMarkup(s, ctx)}<div class="hud">${left}${count}</div>${seg}${subCoach(ctx)}${hint(ctx, s.hint)}${stopButton}`;
   return { key, html };
 }
