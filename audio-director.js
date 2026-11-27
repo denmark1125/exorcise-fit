@@ -5,7 +5,8 @@
  * change the user needs to know about is audible (Requirement 17 criterion 1, listening-only).
  * createAudio() joins it to the Voice and Tone adapters and gives snack-app.js its audio interface.
  */
-import { MSG, getSegmentResult, getRepCall, getSecondsLeft } from './messages.js';
+import { MSG, getSegmentResult, getRepCall, getSecondsLeft, getCountdown } from './messages.js';
+import { isZh } from './i18n.js';
 import { TUTORIAL_STEPS } from './snack-constants.js';
 
 export const SESSION_EVENT_TYPES = Object.freeze([
@@ -20,16 +21,14 @@ export const SESSION_EVENT_TYPES = Object.freeze([
 ]);
 
 /** Spoken move names (Requirements 11.2, 12, 13, 14); on-screen names live in messages.js. */
-export const SPOKEN_MOVE = Object.freeze({
-  squats: MSG.MOVE_SQUATS.spoken,
-  punch: 'Song Jiang horse stance and punches.',
-  'sumo-hold': 'Sumo squat hold.',
-  lion: 'Lion dance lateral steps.',
-});
+// Read at call time, so the current language (i18n.js) is used.
+const SPOKEN_MOVE_EN = { punch: 'Song Jiang horse stance and punches.', lion: 'Lion dance lateral steps.' };
+export const spokenMove = (detectorId) =>
+  detectorId === 'squats' ? MSG.MOVE_SQUATS.spoken : detectorId === 'sumo-hold' ? MSG.MOVE_SUMO.spoken : SPOKEN_MOVE_EN[detectorId] ?? '';
 
 const normal = (text, extra = {}) => ({ text, priority: 'normal', ...extra });
 const critical = (text, extra = {}) => ({ text, priority: 'critical', ...extra });
-const COUNT_WORDS = ['Go!', 'One.', 'Two.', 'Three.'];
+const countWord = (n) => (n === 0 ? MSG.GO.spoken : getCountdown(n).spoken);
 
 export function cuesFor(e, ctx = {}) {
   switch (e.type) {
@@ -50,14 +49,14 @@ export function cuesFor(e, ctx = {}) {
     case 'tutorialEnd':
       return { tone: 'good' };
     case 'segmentAnnounce': {
-      const move = SPOKEN_MOVE[e.detectorId] ?? '';
+      const move = spokenMove(e.detectorId);
       // First Segment: the move name plus "Go at your own pace. Stop any time." in one line (Req 16.10).
       if (e.first) return { voice: normal(`${move} ${MSG.FIRST_SEGMENT_PACE.spoken}`, { staleAfterMs: 2500 }) };
-      const prev = `${getSegmentResult(e.prev?.count, e.prev?.unitName)} Next: `;
+      const prev = `${getSegmentResult(e.prev?.count, e.prev?.unitName)} ${isZh() ? '下一個：' : 'Next: '}`;
       return { voice: normal(`${prev}${move}`, { staleAfterMs: 2500 }) };
     }
     case 'countdown':
-      return { tone: e.n === 0 ? 'good' : 'count', voice: critical(COUNT_WORDS[e.n] ?? '') };
+      return { tone: e.n === 0 ? 'good' : 'count', voice: critical(countWord(e.n)) };
     case 'segmentStart':
       return { tone: 'good' };
     case 'segmentEnd':
@@ -76,7 +75,7 @@ export function cuesFor(e, ctx = {}) {
     case 'vs':
       return { tone: 'drumroll' };
     case 'roundFight':
-      return { tone: 'drum', voice: normal('Fight!', { staleAfterMs: 1500 }) };
+      return { tone: 'drum', voice: normal(isZh() ? '開打！' : 'Fight!', { staleAfterMs: 1500 }) };
     case 'windup':
       return { tone: 'windup' };
     case 'counter':

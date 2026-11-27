@@ -30,7 +30,7 @@ function fakeSquats(everyMs = 1000) {
   };
 }
 
-function setup({ everyMs = 1000, cameraFails = null } = {}) {
+function setup({ everyMs = 1000, cameraFails = null, howto = false } = {}) {
   const log = [];
   let t = 0;
   const camera = {
@@ -71,6 +71,8 @@ function setup({ everyMs = 1000, cameraFails = null } = {}) {
     loader: { load: () => Promise.resolve({}) },
     phase,
     resetPipeline: () => log.push('reset'),
+    howto,
+    navLanguage: 'en-US',
     detectors: { squats: fakeSquats(everyMs) },
     audio,
     mono: () => t,
@@ -98,6 +100,26 @@ describe('snack flow', () => {
     expect(vm.fairMap.primary.label).toBe('Start: Stop 1');
     expect(vm.fairMap.stops.map((s) => s.state)).toEqual(['next', 'locked', 'locked']);
     expect(log).not.toContain('camera.start');
+  });
+
+  it('first time: a skippable 3-panel how-to comes before Stop 1, and its button starts the Stop', () => {
+    const { app, log } = setup({ howto: true });
+    app.intent('primary');
+    expect(app.state.screen).toBe('howto');
+    expect(log).not.toContain('camera.start');
+    app.intent('howtoSkip');
+    expect(app.state.screen).toBe('starting');
+    expect(log).toContain('camera.start');
+  });
+
+  it('the 中文 / English switch changes the texts and is saved', () => {
+    const { app, storage } = setup();
+    expect(app.viewModel().fairMap.primary.label).toBe('Start: Stop 1');
+    app.intent('lang');
+    expect(app.viewModel().fairMap.primary.label).toBe('開始：第 1 站');
+    expect(storage.load().lang).toBe('zh-TW');
+    app.intent('lang');
+    expect(app.viewModel().fairMap.primary.label).toBe('Start: Stop 1');
   });
 
   it('the Start tap unlocks audio and speaks before it asks for the camera (Requirement 8.2, 8.3)', () => {

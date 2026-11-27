@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { depthToBlend, smoothBlend, createCombo, comboHit, comboValue, COMBO_RESET_MS } from './player-pose.js';
+import { depthToBlend, smoothBlend, createCombo, comboHit, comboValue, COMBO_RESET_MS, playerDepthTarget } from './player-pose.js';
 
 describe('depthToBlend', () => {
   it('maps 0.88 (standing) to 0 and 0.60 (bottom) to 1, clamped, junk to 0', () => {
@@ -14,6 +14,18 @@ describe('depthToBlend', () => {
   it('smoothBlend moves part of the way and starts at the first value', () => {
     expect(smoothBlend(null, 0.8)).toBe(0.8);
     expect(smoothBlend(0, 1, 0.25)).toBeCloseTo(0.25);
+  });
+});
+
+describe('playerDepthTarget (the figure does not move without a visible body)', () => {
+  it('no visible body, or not Running: always the standing pose', () => {
+    for (const phase of ['running', 'outOfFrame', 'resuming', 'rest', 'announce', 'intro', 'tutorial', 'stopRequest']) {
+      expect(playerDepthTarget({ phase, visible: false, depthRatio: 0.5 })).toBe(0);
+    }
+    for (const phase of ['outOfFrame', 'rest', 'announce', 'stopRequest']) {
+      expect(playerDepthTarget({ phase, visible: true, depthRatio: 0.5 })).toBe(0);
+    }
+    expect(playerDepthTarget({ phase: 'running', visible: true, depthRatio: 0.6 })).toBe(1);
   });
 });
 

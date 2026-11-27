@@ -8,7 +8,13 @@
  * The existing PreCheckHandler and CalibrationEngine run unchanged through PhaseController; when the
  * phase becomes 'counting' this module starts a SessionRunner instead of the step-1 CountingHandler.
  */
-import { MSG, getRoundFight, getResultsSentence, getStoppedAck, getConverted, getSegmentResult, getStopLabel } from './messages.js';
+import {
+  MSG, getRoundFight, getResultsSentence, getStoppedAck, getConverted, getSegmentResult, getStopLabel,
+  getRestBanner, getUnitLabel, getMapTimeText, getPrimaryLabel, getLockHint,
+} from './messages.js';
+import { getLang, setLang, detectLang } from './i18n.js';
+import { localStop } from './stop-text.js';
+import { KEY_LANG } from './storage.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
 import { createSessionRunner } from './session-runner.js';
 import { resolveSegments, chooseMap } from './stop-plan.js';
@@ -18,11 +24,13 @@ import { finishSession } from './snack-data.js';
 import { entryView, mapTimeText, applyGrowth, shrink, validateSettings } from './demon-time.js';
 import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
 import { chooseSecondMove, lionEnabled } from './moves.js';
-import { depthToBlend, smoothBlend, createCombo, comboHit, comboValue } from './player-pose.js';
+import { playerDepthTarget, smoothBlend, createCombo, comboHit, comboValue } from './player-pose.js';
 import { createBeat, beatIndex, beatPhase, beatCue, judgeRep, adaptPace } from './rhythm.js';
 
 /** Slow-motion finish after the last hit, before the result screen (game feel v3). */
 const FINISHER_MS = 1600;
+/** How long a cue ("Knees out!", "Counter!") holds the banner before it goes back to "Down"/"Up". */
+const CUE_SHOW_MS = 1500;
 import { comboRank } from './fight.js';
 import { SECOND_MOVE, LION_ENABLED } from './snack-constants.js';
 import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
@@ -159,7 +167,7 @@ export function buildResults({ stop, map, fin, summary, unitName, demonBefore, d
     demonKey: stop.art.demon,
     backgroundKey: stop.art.background,
     sittingKey: map[0].art?.demon,
-    sittingName: map[0].demonName,
+    sittingName: localStop(map[0]).demonName,
     stopDemonState: fin.kind === 'cleared' ? 'defeated' : 'pushedBack',
     sittingBefore: DEMON_SCALE_BASE + DEMON_SCALE_PER_STEP * demonBefore,
     sittingAfter: DEMON_SCALE_BASE + DEMON_SCALE_PER_STEP * demonAfter,
@@ -172,7 +180,7 @@ export function buildResults({ stop, map, fin, summary, unitName, demonBefore, d
     // The three stats of the result screen (mockup v1): Units, demon size change, time.
     stats: {
       units: fin.totalUnits ?? 0,
-      unitLabel: (fin.totalUnits === 1 ? unitName?.one : unitName?.many) ?? 'moves',
+      unitLabel: getUnitLabel(fin.totalUnits, unitName),
       demonDelta: Math.round((demonAfter - demonBefore) * 10) / 10,
       durationMs: summary.durationMs ?? 0,
     },
@@ -232,6 +240,9 @@ export function createSnackApp(deps) {
 
   function mount() {
     app.data = deps.storage.load();
+    // Language: the saved choice, else the browser language (zh… → 中文).
+    const nav = deps.navLanguage ?? (typeof navigator !== 'undefined' ? navigator.language : undefined);
+    setLang(app.data.lang ?? detectLang(nav));
     app.screen = 'fair-map';
     if (deps.storage.consumeUnavailableNotice?.()) setNotice(MSG.STORAGE_UNAVAILABLE);
     if (!audio.isAvailable()) setNotice(MSG.VOICE_UNAVAILABLE);
@@ -244,7 +255,7 @@ export function createSnackApp(deps) {
 
   // ── Start (Requirement 8): unlock audio, speak, then ask for the camera, all inside the tap ──
   function handleStartTap(stopId, { fromGesture = false } = {}) {
-    if (!['fair-map', 'results', 'map-cleared'].includes(app.screen)) return false;
+    if (!['fair-map', 'results', 'map-cleared', 'howto'].includes(app.screen)) return false;
     const stop = map.find((s) => s.id === stopId);
     if (!stop || !canStart(app.data.progress, stopId, map)) return false;
     if (!fromGesture) audio.unlock();
@@ -328,7 +339,7 @@ export function createSnackApp(deps) {
     });
     app.runner = createSessionRunner({
       stopId: stop.id,
-      intro: stop.intro,
+      intro: localStop(stop).intro,
       tutorial: stop.tutorial,
       plan,
       baseline: deps.phase.baseline,
@@ -416,7 +427,10 @@ export function createSnackApp(deps) {
         app.lastBeatIdx = 0;
       }
       if (CLEARS_CUE.has(e.type)) setCoach('');
-      else if (cueFor(e)) setCoach(cueFor(e));
+      else if (cueFor(e)) {
+        setCoach(cueFor(e));
+        app.cueAtMs = nowMs;
+      }
     }
   }
 
@@ -520,12 +534,37 @@ export function createSnackApp(deps) {
     if (name === 'noticeClose') { app.notice = null; return; }
     if (name === 'pipToggle') { app.pipHidden = !app.pipHidden; return; } // small camera window
     if (name === 'voiceSilent') { setNotice(MSG.VOICE_UNAVAILABLE); return; } // Requirement 8.5
+    if (name === 'lang') {
+      // 中文 / English switch; saved through storage.js (try/catch inside).
+      const next = setLang(getLang() === 'zh-TW' ? 'en' : 'zh-TW');
+      app.data = { ...app.data, lang: next };
+      persist(KEY_LANG, next);
+      return;
+    }
+    if (s === 'howto') {
+      if (name === 'howtoGo' || name === 'howtoSkip') {
+        app.howtoSeen = true;
+        handleStartTap(app.howtoStop); // still inside the tap: audio unlock and camera request
+      }
+      return;
+    }
     if (s === 'fair-map') {
+      // First time on a tutorial Stop: a 3-panel "how to play" card first (skippable), once per visit.
+      const startOrHowto = (stopId) => {
+        const stop = map.find((x) => x.id === stopId);
+        const firstEver = Object.keys(app.data.progress?.cleared ?? {}).length === 0;
+        if (deps.howto !== false && !app.howtoSeen && stop?.tutorial && firstEver && canStart(app.data.progress, stopId, map)) {
+          app.howtoStop = stopId;
+          app.screen = 'howto';
+          return;
+        }
+        handleStartTap(stopId);
+      };
       if (name === 'primary') {
         const p = primaryAction(app.data.progress, map);
         if (p.kind === 'replay') app.picker = true;
-        else handleStartTap(p.stopId);
-      } else if (name === 'startStop') handleStartTap(arg);
+        else startOrHowto(p.stopId);
+      } else if (name === 'startStop') startOrHowto(arg);
       else if (name === 'pickerClose') app.picker = false;
       else if (name === 'justMoved') justMoved();
       else if (name === 'settings') { app.settingsOpen = !app.settingsOpen; app.settingsError = null; }
@@ -568,9 +607,15 @@ export function createSnackApp(deps) {
   function onPoseFrame(lm, nowMs) {
     app.lm = lm;
     app.newFrame = true;
-    // The Apprentice follows the squat depth (display only, mockup v2).
-    if (app.screen === 'session' && deps.depthRatio && lm && lm.length >= 27) {
-      app.blend = smoothBlend(app.blend, depthToBlend(deps.depthRatio(lm)));
+    // The Apprentice follows the squat depth only while a Segment runs and the counter sees the body
+    // (display only). Otherwise it stands (owner's test 2026-11-27: it squatted while "Paused" showed).
+    if (app.screen === 'session' && app.runner) {
+      const v = app.runner.view(nowMs);
+      const det = v.detectorId ? deps.detectors[v.detectorId] : null;
+      const visible = !!det && det.missing(lm) === null;
+      app.poseActive = v.phase === 'running' && visible;
+      const depthRatio = visible && deps.depthRatio ? deps.depthRatio(lm) : null;
+      app.blend = smoothBlend(app.blend, playerDepthTarget({ phase: v.phase, visible, depthRatio }));
     }
     if (app.screen === 'precheck' || app.screen === 'calibration') deps.phase.onFrame(lm);
     if (app.screen === 'results' && deps.gesture && deps.camera.isStreaming && app.gestureState) {
@@ -624,6 +669,11 @@ export function createSnackApp(deps) {
       }
       app.newFrame = false;
       dispatch(events, nowMs);
+      // Not running (pause, rest, countdown…): the figure eases back to standing even without frames.
+      if (app.runner.phase !== 'running') {
+        app.poseActive = false;
+        app.blend = smoothBlend(app.blend, 0);
+      }
       // Drum guide: one drum hit at the end of every beat cycle while a squat Segment runs.
       if (app.beat && app.runner.phase === 'running') {
         const idx = beatIndex(app.beat, nowMs);
@@ -652,15 +702,17 @@ export function createSnackApp(deps) {
     const ev = entryView(app.data, nowWall);
     const open = new Set(unlockedIds(progress, map));
     const primary = primaryAction(progress, map);
+    const pn = map.findIndex((s) => s.id === primary.stopId) + 1;
     return {
-      timeText: mapTimeText(ev),
+      timeText: getMapTimeText(ev, mapTimeText(ev)),
       demonScale: ev.scale,
       demonSize: ev.size,
       demonKey: map[0].art.demon,
-      demonName: map[0].demonName,
-      primary,
+      demonName: localStop(map[0]).demonName,
+      primary: { ...primary, label: getPrimaryLabel(primary.kind, pn, primary.label) },
+      lang: getLang(),
       picker: app.picker
-        ? map.filter((s) => open.has(s.id)).map((s, i) => ({ id: s.id, label: getStopLabel(i + 1, s.placeName) }))
+        ? map.filter((s) => open.has(s.id)).map((s, i) => ({ id: s.id, label: getStopLabel(i + 1, localStop(s).placeName) }))
         : null,
       cleared: mapCleared(progress, map),
       settingsOpen: app.settingsOpen,
@@ -671,11 +723,11 @@ export function createSnackApp(deps) {
         return {
           id: s.id,
           number: i + 1,
-          label: getStopLabel(i + 1, s.placeName),
-          placeName: s.placeName,
-          demonName: s.demonName,
+          label: getStopLabel(i + 1, localStop(s).placeName),
+          placeName: localStop(s).placeName,
+          demonName: localStop(s).demonName,
           state,
-          hint: lockedHint(progress, s.id, map),
+          hint: lockedHint(progress, s.id, map) && getLockHint(i, lockedHint(progress, s.id, map)),
           noStamp: state !== 'cleared',
           marker: s.marker,
           stampKey: s.art.stamp,
@@ -705,11 +757,12 @@ export function createSnackApp(deps) {
       smallDemons: app.smallDemons.map((d) => d.kind),
       popCount: app.popCount,
       demonKey: app.stop.art.demon,
-      demonName: app.stop.demonName,
+      demonName: localStop(app.stop).demonName,
       // HUD of mockup v1: Segment number, Segment progress, unit label, the Stop demon's "HP".
       // Stage of mockup v2: the Apprentice, hits, combo, charge ring, small camera window.
       pose: det === 'sumo-hold' ? 'sumo' : 'squat',
       blend: app.blend,
+      poseActive: !!app.poseActive,
       combo: comboValue(app.combo, nowMs),
       holdFraction: v.holdFraction,
       pipHidden: app.pipHidden,
@@ -717,7 +770,7 @@ export function createSnackApp(deps) {
       segmentTotal: app.plan.length,
       // Segment bar = progress toward its target; the time label is the 60 s cap.
       segmentFraction: v.target ? Math.min(1, Math.max(0, 1 - v.segmentLeft / v.target)) : det && seg0(v) > 0 ? Math.min(1, 1 - v.timeLeftS / seg0(v)) : 0,
-      unitLabel: det ? (v.count === 1 ? deps.detectors[det]?.unitName.one : deps.detectors[det]?.unitName.many) ?? '' : '',
+      unitLabel: det ? getUnitLabel(v.count, deps.detectors[det]?.unitName) : '',
       // Demon HP = hits left in the whole Stop ÷ the Stop's total target.
       hp: v.hpMax > 0 ? Math.min(1, v.hp / v.hpMax) : 1,
       restLeftS: v.restLeftS,
@@ -747,17 +800,26 @@ export function createSnackApp(deps) {
     };
   }
 
-  /** The coach line DisplayLayer shows in #coach-message. */
-  function coach(seg) {
+  /**
+   * The ONE main instruction (owner, 2026-11-27): the banner at the top centre. Every status hint goes
+   * here; while playing it only says what to do now ("Down"/"Up" with the drum, "Rest 10").
+   */
+  function coach(seg, nowMs = mono()) {
     const s = app.screen;
+    const line = (text) => ({ text, distance: 'far' });
     if (s === 'session' && seg) {
-      if (seg.phase === 'intro') return { text: app.stop.demonName, distance: 'near' };
+      if (seg.phase === 'intro') return line(seg.demonName);
       if (seg.tutorialStep) return MSG[seg.tutorialStep.key];
-      if (seg.phase === 'announce') return { text: seg.countdown ? '' : seg.moveName, distance: 'far' };
-      if (seg.phase === 'rest') return { text: '', distance: 'far' }; // the big "Rest" card says it
+      if (seg.phase === 'announce') return line(seg.countdown ? seg.count : seg.moveName);
+      if (seg.phase === 'rest') return line(getRestBanner(seg.restLeftS ?? 0));
+      if (seg.phase === 'stopRequest') return MSG.STOP_REQUEST;
+      if (seg.phase === 'outOfFrame' || seg.phase === 'resuming') return line(getCoach() || MSG.PAUSED.text);
+      if (seg.round) return line(seg.round);
+      if (seg.phase2Banner) return MSG.PHASE_TWO;
       const t = getCoach();
-      if (t) return { text: t, distance: getCoachDistance() };
-      return seg.defaultCue ?? { text: '', distance: 'far' };
+      if (t && nowMs - (app.cueAtMs ?? 0) < CUE_SHOW_MS) return { text: t, distance: getCoachDistance() };
+      if (seg.beatLabel) return line(seg.beatLabel);
+      return seg.defaultCue ?? line('');
     }
     if (s === 'precheck' || s === 'calibration') return { text: getCoach(), distance: getCoachDistance() };
     if (s === 'starting') return MSG.TAP_ALLOW;
@@ -774,7 +836,12 @@ export function createSnackApp(deps) {
       segment: seg,
       results: app.results ? { ...app.results, cameraOn: deps.camera.isStreaming, holding: app.resultsGesture } : null,
       mapCleared: app.screen === 'map-cleared' ? { stamps: map.map((s) => s.art.stamp) } : null,
-      coach: coach(seg),
+      coach: coach(seg, nowMs),
+      // Paused or no body in view: dim the stage and show one big "stand 2 m away" card (owner, 2026-11-27).
+      positionCard:
+        (app.screen === 'session' && !!seg && seg.phase === 'outOfFrame') ||
+        (app.screen === 'precheck' && getCoach() === MSG.CANT_SEE_KNEES.text),
+      howto: app.screen === 'howto' ? { stopKey: map[0].art.demon } : null,
       showVideo: app.screen === 'precheck' || app.screen === 'calibration' || app.screen === 'starting',
       debug: !!deps.debug,
     };

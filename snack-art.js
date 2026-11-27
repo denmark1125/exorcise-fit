@@ -64,7 +64,24 @@ export const squatShape = () => ({
   ],
 });
 
-export const SHAPES = Object.freeze({ lock: lockShape, gear: gearShape, hands: raiseHandsShape, stand: standShape, squat: squatShape });
+/** Getting into position: a phone standing upright on the left, a figure in full view 2 m away. */
+export const positionShape = () => ({
+  viewBox: '0 0 160 100',
+  nodes: [
+    { tag: 'rect', attrs: s({ x: 8, y: 34, width: 22, height: 40, rx: 4, 'stroke-width': 4 }) },
+    { tag: 'circle', attrs: { cx: 19, cy: 68, r: 2.5, fill: INK } },
+    { tag: 'path', attrs: s({ d: 'M6 90 H154', 'stroke-width': 3, opacity: 0.6 }) },
+    { tag: 'path', attrs: s({ d: 'M38 82 H112 M38 82 l7 -5 M38 82 l7 5 M112 82 l-7 -5 M112 82 l-7 5', 'stroke-width': 3 }) },
+    { tag: 'text', attrs: { x: 75, y: 76, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: INK }, text: '2 m' },
+    { tag: 'circle', attrs: s({ cx: 132, cy: 18, r: 8, 'stroke-width': 4 }) },
+    { tag: 'path', attrs: s({ d: 'M132 26 V54 M132 33 L120 46 M132 33 L144 46 M132 54 L122 86 M132 54 L142 86', 'stroke-width': 4 }) },
+    { tag: 'rect', attrs: { x: 112, y: 4, width: 40, height: 86, rx: 6, fill: 'none', stroke: '#f2c14e', 'stroke-width': 2.5, 'stroke-dasharray': '6 5' } },
+  ],
+});
+
+export const SHAPES = Object.freeze({
+  lock: lockShape, gear: gearShape, hands: raiseHandsShape, stand: standShape, squat: squatShape, position: positionShape,
+});
 
 export function shape(name) {
   const f = SHAPES[name];

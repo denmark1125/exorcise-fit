@@ -11,6 +11,7 @@ const stop1 = {
   colour: '#3a2a52',
   tutorial: true,
   intro: 'Stop one. The Sitting Demon.',
+  zh: { placeName: '廟埕', demonName: '久坐妖', intro: '第一站，廟埕！久坐妖來了，打跑它！' },
   art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong', projectile: 'proj_cushion' },
   marker: { cx: 0.511, cy: 0.574, r: 0.061 },
   // target = count target of the Segment; the demon's HP is their sum (each Segment ends at its target or 60 s).
@@ -27,6 +28,7 @@ const stop2 = {
   colour: '#3b2a1e',
   tutorial: false,
   intro: 'Stop two. The Phone-Scroll Demon.',
+  zh: { placeName: '陣頭場', demonName: '滑手機妖', intro: '第二站，陣頭場！滑手機妖在偷懶！' },
   art: { background: 'bg_troupe', demon: 'demon_phone', stamp: 'stamp_drum', projectile: 'proj_bubble' },
   marker: { cx: 0.461, cy: 0.359, r: 0.057 },
   segments: [
@@ -42,6 +44,7 @@ const stop3 = {
   colour: '#4a1f1f',
   tutorial: false,
   intro: 'Last stop. The Night-Owl Boss.',
+  zh: { placeName: '舞獅台', demonName: '熬夜魔王', intro: '最後一站，舞獅台！熬夜魔王，拚了！' },
   art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion', projectile: 'proj_feather' },
   marker: { cx: 0.649, cy: 0.151, r: 0.056 },
   segments: [
@@ -62,6 +65,7 @@ export const FALLBACK_MAP = Object.freeze([
     colour: '#3a2a52',
     tutorial: true,
     intro: 'Stop one. The Sitting Demon.',
+    zh: { placeName: '廟埕', demonName: '久坐妖', intro: '第一站，廟埕！久坐妖來了，打跑它！' },
     art: { background: 'bg_plaza', demon: 'demon_sitting', stamp: 'stamp_gong', projectile: 'proj_cushion' },
     marker: { cx: 0.511, cy: 0.574, r: 0.061 },
     segments: [

@@ -18,7 +18,9 @@ export const KEY_LAST_MOVED = 'exfit.lastMoved';
 export const KEY_PROGRESS = 'exfit.progress';
 export const KEY_SESSIONS = 'exfit.sessions';
 
-export const ALLOWED_KEYS = [KEY_VERSION, KEY_SETTINGS, KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS];
+// The display language chosen in the settings ('en' or 'zh-TW'; owner, 2026-11-27).
+export const KEY_LANG = 'exfit.lang';
+export const ALLOWED_KEYS = [KEY_VERSION, KEY_SETTINGS, KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_LANG];
 export const RETIRED_KEYS = ['exfit.stamps'];
 
 // Requirement 7 criterion 4: object keys containing any of these (case-insensitive) are rejected.
@@ -127,6 +129,8 @@ export function sanitize(key, raw) {
       }
       return out.slice(-SESSION_SUMMARY_CAP);
     }
+    case KEY_LANG:
+      return raw === 'en' || raw === 'zh-TW' ? raw : null;
     default:
       return null;
   }
@@ -256,6 +260,7 @@ export function createStorage(backend, options = {}) {
       lastMoved: null,
       progress: { cleared: {} },
       sessions: [],
+      lang: null, // null = follow navigator.language
     };
     try {
       const v = storedVersion();
@@ -280,6 +285,7 @@ export function createStorage(backend, options = {}) {
         lastMoved: readKey(KEY_LAST_MOVED),
         progress: readKey(KEY_PROGRESS) ?? defaults.progress,
         sessions: readKey(KEY_SESSIONS) ?? [],
+        lang: readKey(KEY_LANG),
       };
     } catch {
       return defaults;

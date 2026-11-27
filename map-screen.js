@@ -9,10 +9,9 @@
  */
 import { esc, shapeMarkup } from './display-layer.js';
 import { mapLayout } from './map-view.js';
-import { MSG } from './messages.js';
+import { MSG, getDayName } from './messages.js';
 import { DEMON_MAX_STEPS } from './snack-constants.js';
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const PILL_FONT_VH = 1.7;
 const GLYPH_EM = 0.52;
@@ -63,21 +62,23 @@ function markerMarkup(s, L, ctx) {
 
 function settingsMarkup(m) {
   const st = m.settings;
-  const days = DAY_NAMES.map(
-    (d, i) => `<button class="btn day ${st.daysOff.includes(i) ? 'off' : 'work'}" data-intent="settingsDay" data-arg="${i}">${d}</button>`,
+  const days = [0, 1, 2, 3, 4, 5, 6].map(
+    (i) => `<button class="btn day ${st.daysOff.includes(i) ? 'off' : 'work'}" data-intent="settingsDay" data-arg="${i}">${esc(getDayName(i))}</button>`,
   ).join('');
   return `<div class="settings-sheet">
-    <div class="settings-title">Work hours</div>
-    <div class="settings-row"><span>Start ${hhmm(st.workStartMin)}</span>
+    <div class="settings-title">${esc(MSG.SETTINGS_LANGUAGE.text)}</div>
+    <div class="settings-row"><button class="btn lang-switch" data-intent="lang">${esc(MSG.LANG_SWITCH.text)}</button></div>
+    <div class="settings-title">${esc(MSG.SETTINGS_WORK_HOURS.text)}</div>
+    <div class="settings-row"><span>${esc(MSG.SETTINGS_START.text)} ${hhmm(st.workStartMin)}</span>
       <button class="btn" data-intent="settingsTime" data-arg="workStartMin:-30">−</button>
       <button class="btn" data-intent="settingsTime" data-arg="workStartMin:30">+</button></div>
-    <div class="settings-row"><span>End ${hhmm(st.workEndMin)}</span>
+    <div class="settings-row"><span>${esc(MSG.SETTINGS_END.text)} ${hhmm(st.workEndMin)}</span>
       <button class="btn" data-intent="settingsTime" data-arg="workEndMin:-30">−</button>
       <button class="btn" data-intent="settingsTime" data-arg="workEndMin:30">+</button></div>
-    <div class="settings-title">Days off (tap to change)</div>
+    <div class="settings-title">${esc(MSG.SETTINGS_DAYS_OFF.text)}</div>
     <div class="settings-days">${days}</div>
     <div class="settings-error">${esc(m.settingsError ?? '')}</div>
-    <button class="btn btn-primary" data-intent="settings">Done</button>
+    <button class="btn btn-primary" data-intent="settings">${esc(MSG.BTN_DONE.text)}</button>
   </div>`;
 }
 
@@ -94,7 +95,7 @@ export function renderMapScreen(vm, ctx) {
   const toast = vm.notice ? `<button class="btn sheet-toast" data-intent="noticeClose">${esc(vm.notice.text)}</button>` : '';
   const picker = m.picker
     ? `<div class="map-picker">${m.picker.map((p) => `<button class="btn btn-primary" data-intent="startStop" data-arg="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
-        <button class="btn btn-ghost" data-intent="pickerClose">Back</button></div>`
+        <button class="btn btn-ghost" data-intent="pickerClose">${esc(MSG.BTN_BACK.text)}</button></div>`
     : '';
   const html = `${markers}
     <div class="map-topbar"><h1>${esc(MSG.MAP_TITLE.text)}</h1>

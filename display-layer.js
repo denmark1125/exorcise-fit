@@ -10,6 +10,7 @@
  */
 
 import { DebugPanel } from './debug-panel.js';
+import { MSG, getRank } from './messages.js';
 
 /**
  * Which phase-dependent elements are visible. The coach message is always
@@ -385,7 +386,7 @@ function renderStage(root, sg, landmarks, video) {
   }
   if (combo && stageLast.combo !== cv + sg.rank) {
     stageLast.combo = cv + sg.rank;
-    combo.innerHTML = cv ? `${cv}<small>${esc(sg.rank || 'combo!')}</small>` : '';
+    combo.innerHTML = cv ? `${cv}<small>${esc(getRank(sg.rank) || MSG.COMBO.text)}</small>` : '';
   }
   const ring = q('ring');
   if (ring) {
@@ -409,7 +410,7 @@ function hitJuice(root, q, perfect, counter = false) {
   const stage = root.querySelector('.stage');
   const demon = q('demon');
   const dmg = q('dmg');
-  if (dmg && !counter) dmg.textContent = perfect ? '-1 Perfect!' : '-1';
+  if (dmg && !counter) dmg.textContent = perfect ? `-1 ${MSG.PERFECT.text}` : '-1';
   dmg?.classList.toggle('perfect', perfect);
   // The slash crosses the demon at a random angle (±20°).
   const slash = q('slash');
@@ -503,7 +504,7 @@ function drawPip(canvas, lm, video) {
 }
 
 function stageFor(vm) {
-  if (vm.screen === 'fair-map' || vm.screen === 'map-cleared') return { key: 'bg_fairmap', colour: '#2a1d14' };
+  if (vm.screen === 'fair-map' || vm.screen === 'map-cleared' || vm.screen === 'howto') return { key: 'bg_fairmap', colour: '#2a1d14' };
   if (vm.stop) return { key: vm.stop.backgroundKey, colour: vm.stop.colour };
   return { key: null, colour: '#000' };
 }
@@ -580,7 +581,9 @@ function renderSnack(state, e) {
     se.notice.textContent = n;
     se.notice.style.display = n ? 'block' : 'none';
   }
-  // Shared elements.
+  // Shared elements. #coach-message is the ONE main banner (top centre, one line): the font shrinks
+  // with the text length so it stays on one line (zh texts of up to 12 characters stay at full size).
+  if (e.coach && last.coach !== state.coachMessage) e.coach.style.setProperty('--len', String(Math.max(1, [...(state.coachMessage ?? '')].length)));
   setText(e.coach, 'coach', state.coachMessage);
   const near = state.coachDistance === 'near';
   if (e.coach && last.coachNear !== near) {

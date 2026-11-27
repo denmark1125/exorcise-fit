@@ -11,13 +11,31 @@
  * Callers pass these entries to setCoach(); no other file may pass a string
  * literal to setCoach() (except '' to clear).
  */
-const entry = (distance) => (text, extra = {}) => Object.freeze({ text, distance, ...extra });
+import { isZh, zhNumber } from './i18n.js';
+import { ZH, ZH_DAYS } from './messages-zh.js';
+
+const entry = (distance) => (text, extra = {}) => ({ text, distance, ...extra });
 const far = entry('far');
 const near = entry('near');
 const seg = (text, spoken) => far(text, spoken ? { spoken, screen: 'segment' } : { screen: 'segment' });
-const say = (spoken) => Object.freeze({ text: '', distance: 'far', spoken, spokenOnly: true });
+const say = (spoken) => ({ text: '', distance: 'far', spoken, spokenOnly: true });
 
-export const MSG = Object.freeze({
+/**
+ * Each entry reads its text in the current language (i18n.js) when it is used: `text` and `spoken`
+ * are getters over the English source and the zh-TW table (messages-zh.js). Everything else stays.
+ */
+function localized(id, en) {
+  const e = { ...en };
+  delete e.text;
+  delete e.spoken;
+  Object.defineProperty(e, 'text', { enumerable: true, get: () => (isZh() && ZH[id] ? ZH[id][0] : en.text) });
+  if (en.spoken !== undefined) {
+    Object.defineProperty(e, 'spoken', { enumerable: true, get: () => (isZh() && ZH[id]?.[1] ? ZH[id][1] : en.spoken) });
+  }
+  return Object.freeze(e);
+}
+
+const EN = {
   STARTING_UP: far('Starting up…'),
   LOADING: far("Loading… won't be long.", { spoken: "Loading. It won't take long." }),
   MODEL_READY: far('Model ready — camera next'),
@@ -118,10 +136,31 @@ export const MSG = Object.freeze({
   MAP_CLEARED_TITLE: far('Map cleared! Well done.', {
     spoken: 'You cleared the whole map. Thank you for moving with us.',
   }),
-});
+
+  // ── Readable screen (owner, 2026-11-27): position card, how-to, language, labels ──
+  POSITION_CARD: near('Stand 2 m away, whole body in view', { spoken: 'Stand two meters away, whole body in view.' }),
+  HOWTO_PHONE: near('Phone upright against a wall, stand 2 m away'),
+  HOWTO_DRUM: near('Squat on the drum = hit the demon'),
+  HOWTO_HANDS: near('Both hands up 1 second = pause'),
+  HOWTO_GO: near("Let's go!"),
+  HOWTO_SKIP: near('Skip'),
+  LANG_SWITCH: near('中文'),
+  SETTINGS_WORK_HOURS: near('Work hours'),
+  SETTINGS_START: near('Start'),
+  SETTINGS_END: near('End'),
+  SETTINGS_DAYS_OFF: near('Days off (tap to change)'),
+  SETTINGS_LANGUAGE: near('Language'),
+  BTN_DONE: near('Done'),
+  BTN_BACK: near('Back'),
+  STAT_DEMON_SIZE: near('demon size'),
+  STAT_TIME: near('time'),
+  COMBO: near('combo!'),
+};
+
+export const MSG = Object.freeze(Object.fromEntries(Object.entries(EN).map(([id, e]) => [id, localized(id, e)])));
 
 /** Countdown shown during calibration: "Get ready… N" (far). */
-export const getReady = (n) => far(`Get ready… ${n}`);
+export const getReady = (n) => Object.freeze(far(isZh() ? `準備… ${n}` : `Get ready… ${n}`));
 
 // ── Builders. Each takes integers and falls back to 0 for anything else. ─────
 const int = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
@@ -130,31 +169,78 @@ const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three'];
 /** Segment countdown: 3, 2, 1 (far, spoken "Three." ...). */
 export const getCountdown = (n) => {
   const k = Math.min(3, int(n));
-  return Object.freeze({ text: String(k), distance: 'far', screen: 'segment', spoken: `${NUMBER_WORDS[k]}.` });
+  const spoken = isZh() ? `${zhNumber(k)}。` : `${NUMBER_WORDS[k]}.`;
+  return Object.freeze({ text: String(k), distance: 'far', screen: 'segment', spoken });
 };
 
 /** Sumo hold Segment seconds left (Requirement 13 criterion 15): "Ten seconds left." */
 const LEFT_WORDS = { 20: 'Twenty', 10: 'Ten', 5: 'Five' };
-export const getSecondsLeft = (n) => `${LEFT_WORDS[int(n)] ?? int(n)} seconds left.`;
+export const getSecondsLeft = (n) =>
+  isZh() ? `還剩${zhNumber(int(n))}秒。` : `${LEFT_WORDS[int(n)] ?? int(n)} seconds left.`;
 
 /** Round banner at each Segment start: "Round 1 — Fight!" */
-export const getRoundFight = (n) => `Round ${Math.max(1, int(n))} — Fight!`;
+export const getRoundFight = (n) =>
+  isZh() ? `第 ${Math.max(1, int(n))} 回合，開打！` : `Round ${Math.max(1, int(n))} — Fight!`;
 
-/** "12 squats." */
+/** The single banner during a rest: "Rest 10" / 「休息 10」. */
+export const getRestBanner = (n) => `${MSG.REST.text} ${int(n)}`;
+
+/** "12 squats." (zh: "12 下。") */
 export const getSegmentResult = (count, unit) => {
   const n = int(count);
+  if (isZh()) return `${n} 下。`;
   const u = unit && typeof unit === 'object' ? unit : { one: 'move', many: 'moves' };
   return `${n} ${n === 1 ? u.one : u.many}.`;
 };
 
-/** Rep total every 5th Unit: "Five." / "10." */
-export const getRepCall = (n) => `${int(n)}.`;
+/** The count box label under the number: "squats" / zh "下". */
+export const getUnitLabel = (count, unit) => {
+  if (isZh()) return '下';
+  const u = unit && typeof unit === 'object' ? unit : { one: 'move', many: 'moves' };
+  return int(count) === 1 ? u.one : u.many;
+};
+
+/** Every rep counted aloud: "5." / zh "五。" */
+export const getRepCall = (n) => (isZh() ? `${zhNumber(int(n))}。` : `${int(n)}.`);
+
+/** Combo rank text (fight.js gives the English rank). */
+const ZH_RANK = { Good: '好！', Great: '很好！', Awesome: '超猛！', 'Legend!': '神！' };
+export const getRank = (rank) => (isZh() ? ZH_RANK[rank] ?? '' : rank ?? '');
+
+/** Day name for the settings sheet, 0 = Sunday. */
+const EN_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const getDayName = (d) => (isZh() ? ZH_DAYS : EN_DAYS)[int(d) % 7];
+
+/** The Temple Fair Map time line (Requirement 3 criteria 3 to 6). view = demon-time entryView(). */
+export const getMapTimeText = (view, enText) => {
+  if (!isZh()) return enText;
+  switch (view?.kind) {
+    case 'welcome': return '歡迎！你的妖怪還很小。';
+    case 'day-off': return '今天休假，妖怪在休息。';
+    case 'resting': return '妖怪在休息，只有上班時間會長大。';
+    default: return `距離上次一起動：${int(view?.hours)} 小時 ${String(int(view?.minutes)).padStart(2, '0')} 分（只算上班時間）`;
+  }
+};
+
+/** Map labels: the primary button and a locked Stop's hint. */
+export const getPrimaryLabel = (kind, n, enLabel) => {
+  if (!isZh()) return enLabel;
+  if (kind === 'replay') return '重玩一站';
+  return kind === 'start' ? `開始：第 ${int(n)} 站` : `繼續：第 ${int(n)} 站`;
+};
+export const getLockHint = (n, enHint) => (isZh() ? `過了第 ${int(n)} 站就開放` : enHint);
 
 /**
  * Requirement 21 criterion 2, first matching rule. unitWord 'reps' or 'moves'.
  */
 export const getResultsSentence = (n, k, s, unitWord = 'reps') => {
   const [N, K, S] = [int(n), int(k), int(s)];
+  if (isZh()) {
+    if (K >= 1) return `${N} 下，${K} 下膝蓋往內夾，下次腳再打開一點。`;
+    if (S >= 1) return `${N} 下，${S} 下蹲得淺了點，穩的話再低一點。`;
+    if (N >= 1) return `${N} 下，動作都很漂亮，讚！`;
+    return '謝謝你陪我動一動，下次見。';
+  }
   const w = unitWord === 'moves' ? 'moves' : 'reps';
   if (K >= 1) return `${N} ${w}, ${K} with knees caving in — widen your stance next time.`;
   if (S >= 1) return `${N} ${w}, ${S} a little shallow — go a bit lower if it feels steady.`;
@@ -164,13 +250,17 @@ export const getResultsSentence = (n, k, s, unitWord = 'reps') => {
 
 /** Requirement 20 criterion 2: "Thanks for moving with us. 7 squats counted." */
 export const getStoppedAck = (count, unit) =>
-  `Thanks for moving with us. ${getSegmentResult(count, unit).slice(0, -1)} counted.`;
+  isZh()
+    ? `謝謝你陪我動一動，算到 ${int(count)} 下。`
+    : `Thanks for moving with us. ${getSegmentResult(count, unit).slice(0, -1)} counted.`;
 
 /** "3 demons converted." */
 export const getConverted = (n) => {
   const k = int(n);
+  if (isZh()) return `打掉 ${k} 隻小鬼`;
   return `${k} ${k === 1 ? 'demon' : 'demons'} converted.`;
 };
 
-/** Stop label first line: "Stop 1: Temple Plaza". */
-export const getStopLabel = (number, placeName) => `Stop ${int(number)}: ${placeName}`;
+/** Stop label first line: "Stop 1: Temple Plaza" / 「第 1 站・廟埕」. */
+export const getStopLabel = (number, placeName) =>
+  isZh() ? `第 ${int(number)} 站・${placeName}` : `Stop ${int(number)}: ${placeName}`;

@@ -16,6 +16,16 @@ export function depthToBlend(depthRatio, up = Config.upThreshold, down = Config.
   return Math.min(1, Math.max(0, (up - depthRatio) / (up - down)));
 }
 
+/**
+ * Which depth the Apprentice shows (owner, 2026-11-27): the live squat depth only while a Segment is
+ * running AND the counter sees the body; in every other case (paused, knees not visible, getting into
+ * position, rest) the standing pose, 0. The screen adds a gentle breathing motion when it is 0.
+ */
+export function playerDepthTarget({ phase, visible, depthRatio }) {
+  if (phase !== 'running' || visible !== true) return 0;
+  return depthToBlend(depthRatio);
+}
+
 /** Exponential smoothing toward the new value. */
 export function smoothBlend(prev, next, alpha = BLEND_ALPHA) {
   if (typeof prev !== 'number' || !Number.isFinite(prev)) return next;

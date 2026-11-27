@@ -11,6 +11,7 @@
  */
 import { createPolicy, decide, nextQueued, clearQueue } from './voice-policy.js';
 import { VOICE_VOLUME, VOICE_START_TIMEOUT_MS } from './snack-constants.js';
+import { voiceLang } from './i18n.js';
 
 /**
  * @param env { synth, Utterance, now(), setTimeout, onSilent? }  injected so tests need no browser
@@ -25,9 +26,17 @@ export function createVoice(env) {
   let started = false;
   let failures = 0;
 
+  // The voice for the current language: en-US, or zh-TW (any zh voice as a fallback).
+  let voiceFor = null;
   const pickVoice = () => {
     try {
-      voice = (synth.getVoices?.() ?? []).find((v) => v.lang === 'en-US') ?? null;
+      const want = voiceLang();
+      const all = synth.getVoices?.() ?? [];
+      const norm = (l) => String(l ?? '').replace('_', '-');
+      voice = all.find((v) => norm(v.lang) === want)
+        ?? (want === 'zh-TW' ? all.find((v) => /^zh-(TW|Hant)/i.test(norm(v.lang))) ?? all.find((v) => /^zh/i.test(norm(v.lang))) : null)
+        ?? null;
+      voiceFor = want;
     } catch {
       voice = null;
     }
@@ -46,7 +55,8 @@ export function createVoice(env) {
 
   function utter(line) {
     const u = new Utterance(line.text);
-    u.lang = 'en-US';
+    if (voiceFor !== voiceLang()) pickVoice(); // the language was switched in the settings
+    u.lang = voiceLang();
     u.rate = 1;
     u.volume = VOICE_VOLUME;
     if (voice) u.voice = voice;

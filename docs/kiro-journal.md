@@ -214,3 +214,15 @@ The goal is an honest record, including the mistakes.
 - Found while working: a catalogue name with a digit (`PHASE_2`) is invisible to the name scan again; renamed `PHASE_TWO`.
 - Not checked: any of this on a phone (frame rate with the extra effects, readability of the cinematic). Some edits in `stops.js` were made with `sed`.
 - Tests: 387 → 406, all passing; build passes.
+### 2026-11-27 — Figure stays still without a body, one main instruction, zh-TW
+**My decisions**
+- (owner) Hands-on video (phone in hand, nobody in front of it): the screen said "Paused. Step back in." while the Apprentice kept squatting, and the player said the screen was hard to understand.
+- (owner) Asked for: the figure follows the depth only while a Segment runs and the body is visible; one main instruction in a top banner; a dimmed stage with one big "stand 2 m away" card when paused; a 3-panel how-to before the first Stop 1; zh-TW from the owner's string table, chosen by browser language with a 中文 / English switch; the two paused hooks switched back on.
+**What Kiro did**
+- `playerDepthTarget()` (pure, `player-pose.js`): the live depth only when the phase is Running and the counter's own visibility check passes, otherwise standing; the screen then plays a slow breathing motion. Test: no visible body always gives the standing pose. Cause of the bug: the old code fed every pose frame into the figure, even during the out-of-frame pause.
+- `#coach-message` is now the single banner at the top centre (Chinese: one line, at least 28 px); while playing it shows only 「蹲！」/「起！」 with the drum, short cues for 1.5 s, or 「休息 10」. The bottom subtitle, the coach image beside it, the small Raise-hands hint, the move name in the Segment bar and the separate round, phase-2 and rest overlays were removed. English lines that are too long for one line may wrap to two.
+- Pause / no body: the stage dims and a card with a drawn phone-and-figure icon says 「站到 2 公尺外，全身入鏡」; it disappears when the body is back. How-to screen with 3 panels (drawn icons and the Stop 1 demon art, no new files), Start and Skip.
+- zh-TW: `i18n.js`, `messages-zh.js` (every id; a few UI labels the table did not list are marked "(Kiro)"), builders and Stop names in both languages (`stops.js` `zh`), the voice uses a zh-TW voice, Chinese falls back to PingFang TC / Noto Sans TC from the system. The choice is saved as `exfit.lang` through `storage.js`. Test: every messages.js id has zh-TW text.
+- Found again: a catalogue name with a digit (`HOWTO_1`) is invisible to the name scan; renamed. Checked in headless Chrome (zh-TW): map, how-to and Pre-Check render in Chinese with no script errors. Not checked on a phone: the Chinese voice and the banner size.
+- Hooks `no-data-upload` and `ui-text-principles` switched back on (`"enabled": true`).
+- Tests: 406 → 430, all passing; build passes.
