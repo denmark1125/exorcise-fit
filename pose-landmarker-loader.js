@@ -36,6 +36,11 @@ const WASM_BASE_PATH =
 const MODEL_ASSET_PATH =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
 
+// The lite model, used only when the two-person Palanquin Duet runs under 20 fps (palanquin-duet Req 2.3).
+// Same MediaPipe asset host and path rule as the full model.
+export const LITE_MODEL_ASSET_PATH =
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+
 export const PoseLandmarkerLoader = {
   /** @type {((fraction: number) => void) | null} */
   _progressCallback: null,

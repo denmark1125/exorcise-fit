@@ -236,3 +236,16 @@ The goal is an honest record, including the mistakes.
 - `docs/audio-sources.md`: the recorded voice row with the owner's licence statement.
 - (owner) The palanquin art for the next two-player batch (record 17) goes through `prepare-art` like the other art (768 px long edge, 23 files); `docs/art-sources.md` has its row. The two check hooks stay off for now (credits) and go back on in the last batch before submission.
 - Not checked on a phone: iOS playback after the Start tap, ducking, how often the shouts come.
+### 2026-11-28 — Palanquin Duet (third spec)
+**My decisions**
+- (owner) The boss called carrying the palanquin together the signature of the work. A two-player mode on one phone, two people side by side; cross-device play is listed as a next step in the README.
+- (owner) Rules: a sync lift is both players completing a valid squat within 0.8 s (palanquin forward, demon −2 HP); a solo lift tilts the palanquin, resets the sync bar and gives the demon 1 HP (cap 3 per round); 10 sync lifts, rest after the 5th, 90 s per round; results show sync lifts, best streak and sync rate; no Stamp, no Stop progress. Recorded clips `duo_*` and new texts in both languages. Fast-check properties for the sync rule and one mutation check.
+**What Kiro did**
+- Spec first: `.kiro/specs/palanquin-duet/requirements.md` (10 requirements), `design.md`, `tasks.md`; then the code.
+- `duo.js` (pure): left/right matching by hip x with nearest-previous assignment, the 0.8 s sync window, palanquin height and tilt (left − right × 15°, ±15°), rounds, HP and stats. `duo-calibration.js`: a 1 s still + 1 s sample calibration per player. `duo-mode.js`: two RepCounter instances (`Object.create`), smoothing per player, the figure rule from `player-pose.js`.
+- Detection: `numPoses: 2` only while the Duet runs (`setOptions`), back to 1 after; under 20 fps for 3 s the model switches to `pose_landmarker_lite` (`setOptions` with `baseOptions`), logged in the console. The lite URL is the second allowed MediaPipe URL in the privacy test.
+- Screens: an always-open "Palanquin Duet" node on the map; the stage with the palanquin, two Apprentices (the right one blue by `hue-rotate`, no new art), the "two players" card, the shared drum, the big hit on each sync lift, results.
+- Tests: fast-check for "a pair counts only within 0.8 s", "one player alone never counts" and "matching stays stable when the pose order is shuffled"; an adapter test with two real squat counters. Mutation: removing the 0.8 s condition first did NOT turn the tests red, because the property test ticked the window every frame and the tick also expires the pending rep; the property now also runs with no tick between the two reps (a slow frame), and the mutation turns it red.
+- Checked in headless Chrome (zh-TW): map node, Duet screen with the two-player card, Stop, results; no script errors. Not checked: two real people on a phone, the frame rate with two poses, the lite fallback.
+- The repository has no LICENSE file yet; the competition needs an OSI licence (owner's choice).
+- Tests: 437 → 459, all passing; build passes.

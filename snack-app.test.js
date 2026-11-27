@@ -30,7 +30,7 @@ function fakeSquats(everyMs = 1000) {
   };
 }
 
-function setup({ everyMs = 1000, cameraFails = null, howto = false } = {}) {
+function setup({ everyMs = 1000, cameraFails = null, howto = false, extra = {} } = {}) {
   const log = [];
   let t = 0;
   const camera = {
@@ -73,6 +73,7 @@ function setup({ everyMs = 1000, cameraFails = null, howto = false } = {}) {
     resetPipeline: () => log.push('reset'),
     howto,
     navLanguage: 'en-US',
+    ...extra,
     detectors: { squats: fakeSquats(everyMs) },
     audio,
     mono: () => t,
@@ -206,6 +207,25 @@ describe('snack flow', () => {
     expect(app.viewModel().notice.text).toBe('Thanks for telling us. The demon shrank.');
     expect(storage.load().lastMoved).not.toBeNull();
     expect(log).not.toContain('camera.start');
+    expect(storage.load().progress.cleared).toEqual({});
+  });
+});
+
+describe('Palanquin Duet entry (palanquin-duet Requirements 1, 2.1, 8)', () => {
+  it('the map node opens the Duet without Stop 1, asks for two poses, and ends without touching progress', async () => {
+    const calls = [];
+    const { app, storage, flush } = setup({ extra: { setNumPoses: (n) => calls.push(n) } });
+    expect(app.viewModel().fairMap.duet.label).toBe('Palanquin Duet');
+    app.intent('duet');
+    expect(app.state.screen).toBe('duet');
+    await flush(); await flush();
+    expect(calls).toContain(2);
+    app.intent('stop');
+    expect(app.state.screen).toBe('duet-results');
+    expect(app.viewModel().duetResults).toMatchObject({ syncs: 0, bestStreak: 0, syncRate: 0 });
+    expect(calls.at(-1)).toBe(1);
+    app.intent('primary');
+    expect(app.state.screen).toBe('fair-map');
     expect(storage.load().progress.cleared).toEqual({});
   });
 });

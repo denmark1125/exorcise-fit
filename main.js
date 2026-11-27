@@ -13,7 +13,7 @@
  *   pre-loop status messages). Handlers only call setCoach().
  */
 import { Config } from './config.js';
-import { PoseLandmarkerLoader } from './pose-landmarker-loader.js';
+import { PoseLandmarkerLoader, LITE_MODEL_ASSET_PATH } from './pose-landmarker-loader.js';
 import { CameraManager } from './camera-manager.js';
 import { EMASmoother } from './ema-smoother.js';
 import { PhaseController } from './phase-controller.js';
@@ -41,6 +41,7 @@ import { browserArtLoader } from './art-loader.js';
 import { shape, mapArtKeys, stopArtKeys } from './snack-art.js';
 import { renderMapScreen } from './map-screen.js';
 import { SNACK_SCREENS } from './snack-screens.js';
+import { renderDuet, renderDuetResults } from './duo-screen.js';
 // Baloo 2 (SIL Open Font License 1.1), bundled by Vite from node_modules: no external font request.
 import '@fontsource/baloo-2/latin-500.css';
 import '@fontsource/baloo-2/latin-700.css';
@@ -164,8 +165,40 @@ function loop() {
   if (video.videoWidth && video.videoHeight) PhaseController.aspect = video.videoWidth / video.videoHeight;
 
   // 4. Route to active phase handler (snack mode: SnackApp routes it).
-  if (snack) snack.onPoseFrame(smoothedLandmarks, performance.now());
+  if (snack && snack.wantsTwoPoses()) {
+    // Palanquin Duet: every pose of the frame; duo-mode.js smooths each player itself.
+    snack.onPoseFrames(result?.landmarks ?? [], performance.now());
+    watchDuetFps(performance.now());
+  } else if (snack) snack.onPoseFrame(smoothedLandmarks, performance.now());
   else PhaseController.onFrame(smoothedLandmarks);
+}
+
+// ─── Palanquin Duet: two poses and the lite fallback (palanquin-duet Requirement 2) ──
+let numPoses = 1;
+let lowFpsSinceMs = null;
+let usingLite = false;
+
+/** numPoses 2 only while the Duet runs; back to 1 afterwards. */
+function setNumPoses(n) {
+  if (!poseLandmarker || numPoses === n) return;
+  numPoses = n;
+  poseLandmarker.setOptions({ numPoses: n }).catch((err) => console.warn('[main] setOptions numPoses', err));
+}
+
+/** Under 20 fps for 3 s in the Duet: switch to the lite model for the rest of the visit. */
+function watchDuetFps(now) {
+  if (usingLite || !poseLandmarker || fps === 0) return;
+  if (fps >= 20) {
+    lowFpsSinceMs = null;
+    return;
+  }
+  lowFpsSinceMs ??= now;
+  if (now - lowFpsSinceMs >= 3000) {
+    usingLite = true;
+    console.info('[main] Duet under 20 fps for 3 s: switching to pose_landmarker_lite');
+    poseLandmarker.setOptions({ baseOptions: { modelAssetPath: LITE_MODEL_ASSET_PATH } })
+      .catch((err) => console.warn('[main] setOptions lite', err));
+  }
 }
 
 // ─── Startup ──────────────────────────────────────────────────────────────────
@@ -285,6 +318,7 @@ function initSnackMode() {
       return createAudio({ voice, tone });
     })(),
     onModel: (model) => { poseLandmarker = model; },
+    setNumPoses,
     mono: () => performance.now(),
     wall: () => Date.now(),
     debug,
@@ -294,7 +328,7 @@ function initSnackMode() {
     url: (key) => (Config.artEnabled !== 0 && artLoader.status(key) === 'ready' ? ART[key].src : null),
     shape,
   });
-  DisplayLayer.setSnackRenderers({ ...SNACK_SCREENS, 'fair-map': renderMapScreen });
+  DisplayLayer.setSnackRenderers({ ...SNACK_SCREENS, 'fair-map': renderMapScreen, duet: renderDuet, 'duet-results': renderDuetResults });
   snack.mount();
   DisplayLayer.bindControls((name, arg) => snack.intent(name, arg));
   document.addEventListener('visibilitychange', () => {

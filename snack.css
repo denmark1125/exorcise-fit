@@ -344,6 +344,25 @@ body.snack button { font-family: inherit; }
 }
 @keyframes vs-word { from { transform: translate(-50%, -50%) scale(3); opacity: 0; } }
 
+/* ── Palanquin Duet (.kiro/specs/palanquin-duet) ───────────────────────────── */
+.map-marker.duet .duet-medal { border-color: #ff9a4a; box-shadow: 0 0 0 4px #0006, 0 0 22px #ff9a4a99; animation: medal-pulse 1.6s infinite; overflow: hidden; }
+.duet-icon { width: 86%; height: auto; }
+.duet-icon.art-fallback { width: 70%; height: 50%; font-size: 1.2vh; }
+.map-pill.duet { color: #ffd27a; }
+.duo-demon { top: 15vh; height: 26vh; }
+.duo-carry { position: absolute; left: 0; right: 0; bottom: 13vh; height: 40vh; }
+.duo-palanquin { position: absolute; left: 50%; top: 2vh; width: 92vw; transform-origin: 50% 70%; z-index: 2; }
+.duo-palanquin-img { width: 100%; height: auto; filter: drop-shadow(0 10px 14px #000c); }
+.duo-palanquin-img.art-fallback { height: 14vh; }
+.duo-player { position: absolute; bottom: 0; width: 34vw; height: 28vh; }
+.duo-player.left { left: 4vw; }
+.duo-player.right { right: 4vw; }
+/* The right Apprentice: blue headband and sash by hue rotation, no new art file (Requirement 4.2). */
+.duo-player.right .player-img { filter: hue-rotate(200deg) saturate(1.2) drop-shadow(0 12px 14px #000c); }
+.duo-player .player-img + .player-img { height: 66.3%; }
+.duo-result-img { position: absolute; top: 18vh; left: 50%; width: 70vw; height: auto; transform: translateX(-50%); filter: drop-shadow(0 6px 10px #000); }
+.duo-result-img.art-fallback { height: 14vh; }
+
 /* Lazy imps (the Stop demon at about 40%) at the screen edges, and the rest card. */
 .lazy-imp { position: absolute; height: 14.2vh; width: auto; opacity: 0.95; filter: drop-shadow(0 4px 6px #000);
   animation: lazy-bob 1.2s infinite alternate; }

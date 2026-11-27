@@ -14,6 +14,8 @@ import {
 } from './messages.js';
 import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
+import { createDuoMode } from './duo-mode.js';
+import { DUET_NODE } from './stops.js';
 import { localStop } from './stop-text.js';
 import { KEY_LANG } from './storage.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
@@ -540,6 +542,145 @@ export function createSnackApp(deps) {
     if (app.data.hasRecord) persist(KEY_DEMON, demon);
   }
 
+  // ── Palanquin Duet (.kiro/specs/palanquin-duet) ──────────────────────────────
+  /** Start tap on the Duet node: same unlock-then-camera order as a Stop (Requirement 8 of the snack). */
+  function startDuet() {
+    if (!['fair-map', 'duet-results'].includes(app.screen)) return;
+    audio.unlock();
+    audio.cancel();
+    audio.say(MSG.DUO_INTRO.spoken, { priority: 'normal' });
+    deps.resetPipeline();
+    audio.preload?.(['duo_intro', 'duo_need_two', 'duo_sync', 'duo_tilt', 'duo_done', 'round_fight', 'rest', 'rest_end',
+      'n1', 'n2', 'n3', 'n4', 'n5', 'demon_down', 'exorcised']);
+    app.duo = createDuoMode();
+    app.stop = DUET_NODE;
+    app.duoFx = { sync: 0, tilt: 0 };
+    app.duoAt = { needTwo: -Infinity, tilt: -Infinity };
+    app.duoResults = null;
+    app.finisherUntil = 0;
+    app.combo = createCombo();
+    app.beat = null;
+    app.screen = 'duet';
+    deps.setNumPoses?.(2); // Requirement 2.1: two poses only in the Duet
+    if (!deps.camera.isStreaming) {
+      const cam = deps.camera.start();
+      (async () => {
+        let model = null;
+        try { model = await deps.loader.load(); } catch { model = null; }
+        try { await cam; } catch {
+          setNotice(deps.camera.state === 'denied' ? MSG.CAMERA_BLOCKED : MSG.CAMERA_ERROR);
+          endDuet(false);
+          return;
+        }
+        if (!model) { setNotice(MSG.MODEL_FAILED); endDuet(false); return; }
+        deps.onModel?.(model);
+        deps.setNumPoses?.(2);
+      })();
+    }
+  }
+
+  function endDuet(showResults) {
+    deps.setNumPoses?.(1);
+    const v = app.duo ? app.duo.view(mono()) : null;
+    if (showResults && v) {
+      app.duoResults = { ...v.stats, title: MSG.DUO_DONE.text };
+      app.screen = 'duet-results';
+      audio.cancel();
+      audio.say(MSG.DUO_DONE.spoken, { priority: 'normal' });
+    } else {
+      deps.camera.stop();
+      app.screen = 'fair-map';
+      deps.resetPipeline();
+    }
+    app.duo = null;
+  }
+
+  /** Duet events → sound, hit effects, combo (display and audio only; the rules live in duo.js). */
+  function dispatchDuo(events, nowMs) {
+    for (const e of events) {
+      if (e.type === 'unit') audio.cues({ type: 'unit', clean: true, index: e.index }, {});
+      if (e.type === 'roundStart') {
+        audio.cues({ type: 'roundFight' }, {});
+        app.beat = createBeat(nowMs); // one shared drum for both players
+        app.lastBeatIdx = 0;
+      }
+      if (e.type === 'syncHit') {
+        app.duoFx.sync += 1;
+        app.popCount += 1;
+        app.combo = comboHit(app.combo, nowMs);
+        audio.cues({ type: 'perfect' }, {});
+        if (e.syncs % 3 === 0) audio.say(MSG.DUO_SYNC.spoken, { priority: 'normal' });
+        app.cueAtMs = nowMs;
+        app.duoCue = MSG.DUO_SYNC;
+        if (e.hp === 0) {
+          app.finisherUntil = nowMs + FINISHER_MS;
+          audio.cues({ type: 'finisher' }, {});
+        }
+      }
+      if (e.type === 'soloTilt') {
+        app.duoFx.tilt += 1;
+        app.combo = createCombo();
+        audio.cues({ type: 'projectileHit' }, {});
+        if (nowMs - app.duoAt.tilt >= 8000) {
+          app.duoAt.tilt = nowMs;
+          audio.say(MSG.DUO_TILT.spoken, { priority: 'normal' });
+        }
+        app.cueAtMs = nowMs;
+        app.duoCue = MSG.DUO_TILT;
+      }
+      if (e.type === 'rest') { app.beat = null; audio.cues({ type: 'rest' }, {}); }
+      if (e.type === 'restEnd') audio.cues({ type: 'shout', clip: 'rest_end' }, {});
+      if (e.type === 'done') app.duoDoneAt = nowMs;
+    }
+  }
+
+  function tickDuo(nowMs) {
+    if (!app.duo) return;
+    dispatchDuo(app.duo.tick(nowMs), nowMs);
+    const v = app.duo.view(nowMs);
+    if (v.needTwo && nowMs - app.duoAt.needTwo >= 8000) {
+      app.duoAt.needTwo = nowMs;
+      audio.say(MSG.DUO_NEED_TWO.spoken, { priority: 'normal' });
+    }
+    if (app.beat && v.phase === 'play') {
+      const idx = beatIndex(app.beat, nowMs);
+      if (idx > app.lastBeatIdx) { app.lastBeatIdx = idx; audio.cues({ type: 'beat' }, {}); }
+    }
+    if (v.phase === 'done' && nowMs >= Math.max(app.finisherUntil, (app.duoDoneAt ?? 0) + 300)) endDuet(true);
+  }
+
+  function duetView(nowMs) {
+    const v = app.duo.view(nowMs);
+    return {
+      ...v,
+      demonKey: DUET_NODE.art.demon,
+      demonName: localStop(map[0]).demonName,
+      palanquinKey: DUET_NODE.art.palanquin,
+      combo: comboValue(app.combo, nowMs),
+      rank: comboRank(comboValue(app.combo, nowMs)),
+      fxSync: app.duoFx.sync,
+      fxTilt: app.duoFx.tilt,
+      popCount: app.popCount,
+      lastHit: 'perfect',
+      finisher: app.finisherUntil > 0 && nowMs < app.finisherUntil + 1000,
+      beatPhase: app.beat && v.phase === 'play' ? beatPhase(app.beat, nowMs) : null,
+      pipHidden: app.pipHidden,
+    };
+  }
+
+  function duetBanner(d, nowMs) {
+    if (d.needTwo) return MSG.DUO_NEED_TWO;
+    if (d.phase === 'position') return MSG.HOLD_STILL;
+    if (d.phase === 'rest') return { text: getRestBanner(d.restLeftS ?? 0), distance: 'far' };
+    if (app.duoCue && nowMs - (app.cueAtMs ?? 0) < CUE_SHOW_MS) return app.duoCue;
+    return MSG.DUO_TOGETHER;
+  }
+
+  /** All poses of one frame (the Duet needs two); a Stop still gets the first pose via onPoseFrame. */
+  function onPoseFrames(poses, nowMs) {
+    if (app.screen === 'duet' && app.duo) dispatchDuo(app.duo.onPoses(poses, nowMs), nowMs);
+  }
+
   /** Every tap and gesture ends up here. Runs synchronously inside the click handler. */
   function intent(name, arg) {
     const s = app.screen;
@@ -551,6 +692,14 @@ export function createSnackApp(deps) {
       const next = setLang(getLang() === 'zh-TW' ? 'en' : 'zh-TW');
       app.data = { ...app.data, lang: next };
       persist(KEY_LANG, next);
+      return;
+    }
+    if (s === 'duet') {
+      if (name === 'stop' || name === 'hidden') endDuet(true); // stopping early still shows what they did
+      return;
+    }
+    if (s === 'duet-results') {
+      if (name === 'primary') endDuet(false);
       return;
     }
     if (s === 'howto') {
@@ -576,7 +725,8 @@ export function createSnackApp(deps) {
         const p = primaryAction(app.data.progress, map);
         if (p.kind === 'replay') app.picker = true;
         else startOrHowto(p.stopId);
-      } else if (name === 'startStop') startOrHowto(arg);
+      } else if (name === 'duet') startDuet();
+      else if (name === 'startStop') startOrHowto(arg);
       else if (name === 'pickerClose') app.picker = false;
       else if (name === 'justMoved') justMoved();
       else if (name === 'settings') { app.settingsOpen = !app.settingsOpen; app.settingsError = null; }
@@ -640,6 +790,10 @@ export function createSnackApp(deps) {
   }
 
   function tick(nowMs) {
+    if (app.screen === 'duet') {
+      tickDuo(nowMs);
+      return;
+    }
     if (app.notice && nowMs - app.noticeSinceMs > 6000) app.notice = null; // banner hides after 6 s
     const phase = deps.phase.currentPhase;
     if (app.screen === 'precheck' || app.screen === 'calibration') {
@@ -737,6 +891,7 @@ export function createSnackApp(deps) {
       demonName: localStop(map[0]).demonName,
       primary: { ...primary, label: getPrimaryLabel(primary.kind, pn, primary.label) },
       lang: getLang(),
+      duet: { label: MSG.DUO_TITLE.text, marker: DUET_NODE.marker, palanquinKey: DUET_NODE.art.palanquin },
       picker: app.picker
         ? map.filter((s) => open.has(s.id)).map((s, i) => ({ id: s.id, label: getStopLabel(i + 1, localStop(s).placeName) }))
         : null,
@@ -862,7 +1017,9 @@ export function createSnackApp(deps) {
       segment: seg,
       results: app.results ? { ...app.results, cameraOn: deps.camera.isStreaming, holding: app.resultsGesture } : null,
       mapCleared: app.screen === 'map-cleared' ? { stamps: map.map((s) => s.art.stamp) } : null,
-      coach: coach(seg, nowMs),
+      duet: app.screen === 'duet' && app.duo ? duetView(nowMs) : null,
+      duetResults: app.screen === 'duet-results' ? app.duoResults : null,
+      coach: app.screen === 'duet' && app.duo ? duetBanner(app.duo.view(nowMs), nowMs) : coach(seg, nowMs),
       // Paused or no body in view: dim the stage and show one big "stand 2 m away" card (owner, 2026-11-27).
       positionCard:
         (app.screen === 'session' && !!seg && seg.phase === 'outOfFrame') ||
@@ -873,5 +1030,9 @@ export function createSnackApp(deps) {
     };
   }
 
-  return { mount, intent, tick, onPoseFrame, viewModel, handleStartTap, get state() { return app; }, map };
+  return {
+    mount, intent, tick, onPoseFrame, onPoseFrames, viewModel, handleStartTap, map,
+    get state() { return app; },
+    wantsTwoPoses: () => app.screen === 'duet',
+  };
 }

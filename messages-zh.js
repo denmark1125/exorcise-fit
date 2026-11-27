@@ -75,6 +75,18 @@ export const ZH = Object.freeze({
   BTN_BACK_TO_MAP: ['回地圖', ''],
   BTN_STOP: ['停止', ''],
   MAP_CLEARED_TITLE: ['三站全破！厲害！', '三站全破！謝謝你陪我動一動！'],
+  // Palanquin Duet (owner's texts, 2026-11-28; the stat labels and spoken lines marked (Kiro)).
+  DUO_TITLE: ['雙人扛轎', ''],
+  DUO_NEED_TWO: ['要兩個人：並排站到 3 公尺外', '要兩個人喔，並排站到三公尺外。'],
+  DUO_TOGETHER: ['一起蹲！', ''],
+  DUO_SYNC: ['同心！', '同心！'],
+  DUO_TILT: ['轎子歪了！', '轎子歪了！'],
+  DUO_DONE: ['扛得好！', '扛得好！'],
+  DUO_SYNC_LABEL: ['同心', ''],
+  DUO_STAT_SYNCS: ['同步次數', ''], // (Kiro)
+  DUO_STAT_STREAK: ['最長連續', ''], // (Kiro)
+  DUO_STAT_RATE: ['同心度', ''], // (Kiro)
+  DUO_INTRO: ['', '兩個人扛一頂轎，一起蹲，轎子才會走！'], // (Kiro)
   // (Kiro) UI labels added in this batch.
   POSITION_CARD: ['站到 2 公尺外，全身入鏡', '站到兩公尺外，讓我看到你全身。'],
   HOWTO_PHONE: ['手機直立靠牆，站 2 公尺外', ''],

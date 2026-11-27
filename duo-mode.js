@@ -1,0 +1,128 @@
+/**
+ * duo-mode.js: the Palanquin Duet adapter (palanquin-duet design "Modules").
+ * Two independent squat counters (RepCounter instances), per-player smoothing and calibration, and the
+ * pure rules of duo.js. No DOM, no audio: snack-app.js turns the events into screen and sound.
+ */
+import { RepCounter } from './rep-counter.js';
+import { EMASmoother } from './ema-smoother.js';
+import { VisibilityGuard } from './visibility-guard.js';
+import { computeFrameMetrics } from './frame-metrics.js';
+import { playerDepthTarget, smoothBlend } from './player-pose.js';
+import { assignPlayers, createSync, syncRep, syncTick, palanquinPose, createDuet, duetStep, duetStats } from './duo.js';
+import { createDuoCalib, stepDuoCalib } from './duo-calibration.js';
+
+const SIDES = ['left', 'right'];
+
+function createPlayer() {
+  const counter = Object.create(RepCounter);
+  counter.reset();
+  const smoother = Object.create(EMASmoother);
+  smoother._state = new Map();
+  return { counter, smoother, calib: createDuoCalib(), baseline: null, lm: null, visible: false, blend: 0, count: 0 };
+}
+
+export function createDuoMode() {
+  let players = { left: createPlayer(), right: createPlayer() };
+  let prev = { leftX: null, rightX: null };
+  let sync = createSync();
+  let duet = createDuet();
+  let lastFrameMs = 0;
+
+  function reset() {
+    players = { left: createPlayer(), right: createPlayer() };
+    prev = { leftX: null, rightX: null };
+    sync = createSync();
+    duet = createDuet();
+  }
+
+  /** Apply one duet event and collect the outputs. */
+  function apply(e, out) {
+    const r = duetStep(duet, e);
+    duet = r.state;
+    out.push(...r.out);
+  }
+
+  /** One pose frame with all detected poses (raw MediaPipe landmarks). Returns output events. */
+  function onPoses(poses, nowMs) {
+    const out = [];
+    lastFrameMs = nowMs;
+    const a = assignPlayers(poses, prev);
+    prev = { leftX: a.leftX, rightX: a.rightX };
+    for (const side of SIDES) {
+      const p = players[side];
+      const raw = a[side];
+      p.lm = raw ? p.smoother.smooth(raw) : null;
+      p.visible = !!p.lm && VisibilityGuard.allVisible(p.lm);
+    }
+    if (duet.phase === 'position') {
+      for (const side of SIDES) {
+        const p = players[side];
+        p.calib = stepDuoCalib(p.calib, p.lm, p.visible, nowMs);
+        p.baseline = p.calib.baseline;
+      }
+      if (players.left.baseline && players.right.baseline) apply({ type: 'start', atMs: nowMs }, out);
+      return out;
+    }
+    const counting = duet.phase === 'play';
+    for (const side of SIDES) {
+      const p = players[side];
+      const depth = p.visible && p.baseline ? computeFrameMetrics(p.lm, p.baseline, 1).depthRatio : null;
+      p.blend = smoothBlend(p.blend, playerDepthTarget({ phase: counting ? 'running' : 'rest', visible: p.visible, depthRatio: depth }));
+      if (!counting || !p.visible || !p.baseline) continue;
+      const before = p.counter.repCount;
+      p.counter.onFrame(p.lm, p.baseline, nowMs); // Squat_Counter_Spec Req 4, one counter per player
+      if (p.counter.repCount > before) {
+        p.count = p.counter.repCount;
+        apply({ type: 'rep', side, atMs: nowMs }, out);
+        out.push({ type: 'unit', side, index: p.count, atMs: nowMs });
+        const r = syncRep(sync, side, nowMs);
+        sync = r.state;
+        for (const ev of r.events) apply(ev, out);
+      }
+    }
+    return out;
+  }
+
+  /** Every rAF tick: the sync window, rounds, rest. */
+  function tick(nowMs) {
+    const out = [];
+    if (duet.phase === 'play') {
+      const r = syncTick(sync, nowMs);
+      sync = r.state;
+      for (const ev of r.events) apply(ev, out);
+    } else if (duet.phase === 'rest') {
+      for (const side of SIDES) players[side].blend = smoothBlend(players[side].blend, 0);
+    }
+    if (duet.phase === 'play' || duet.phase === 'rest') apply({ type: 'tick', atMs: nowMs }, out);
+    return out;
+  }
+
+  function view(nowMs) {
+    const pal = palanquinPose(players.left.blend, players.right.blend);
+    const inView = SIDES.filter((s) => players[s].visible).length;
+    return {
+      phase: duet.phase,
+      round: duet.round,
+      hp: duet.hp,
+      hpMax: duet.hpMax,
+      syncs: duet.syncs,
+      streak: duet.streak,
+      steps: duet.steps,
+      restLeftS: duet.phase === 'rest' ? Math.max(0, Math.ceil((10000 - (nowMs - duet.phaseStartMs)) / 1000)) : null,
+      roundLeftS: duet.phase === 'play' ? Math.max(0, Math.ceil((90000 - (nowMs - duet.roundStartMs)) / 1000)) : null,
+      blendL: players.left.blend,
+      blendR: players.right.blend,
+      activeL: duet.phase === 'play' && players.left.visible,
+      activeR: duet.phase === 'play' && players.right.visible,
+      lift: pal.lift,
+      tiltDeg: pal.tiltDeg,
+      needTwo: inView < 2 && duet.phase !== 'done',
+      inView,
+      stats: duetStats(duet),
+      landmarks: [players.left.lm, players.right.lm],
+      stale: nowMs - lastFrameMs > 1500,
+    };
+  }
+
+  return { reset, onPoses, tick, view, get phase() { return duet.phase; } };
+}

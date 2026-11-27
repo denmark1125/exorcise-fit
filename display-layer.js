@@ -223,7 +223,7 @@ export function visibilityForScreen(screen, { debug = false } = {}) {
   // Stop background and the Apprentice fill the screen; the camera keeps running for detection, hidden,
   // and shows up only as a small stick-figure window.
   const camera = screen === 'starting' || screen === 'precheck' || screen === 'calibration';
-  const playing = screen === 'session';
+  const playing = screen === 'session' || screen === 'duet';
   return {
     video: camera,
     frame: camera,
@@ -474,10 +474,76 @@ function hitJuice(root, q, perfect, counter = false) {
   }
 }
 
+const duoLast = { sync: undefined, tilt: undefined, combo: null };
+
+/** Per-frame values of the Palanquin Duet stage (.kiro/specs/palanquin-duet). */
+function renderDuoStage(root, d, video) {
+  const q = (k) => root.querySelector(`[data-live="${k}"]`);
+  for (const [side, b, active] of [['left', d.blendL, d.activeL], ['right', d.blendR, d.activeR]]) {
+    const v = Math.round((b ?? 0) * 100) / 100;
+    const stand = q(`duo-${side}-stand`);
+    const squat = q(`duo-${side}-squat`);
+    if (stand) stand.style.opacity = String(1 - v);
+    if (squat) squat.style.opacity = String(v);
+    const pl = q(`duo-${side}`);
+    if (pl) {
+      pl.style.transform = `translateY(${(v * 12).toFixed(1)}%)`;
+      pl.classList.toggle('breathing', !active);
+    }
+  }
+  // Palanquin: height = mean depth, tilt towards the shallower side (palanquin-duet Requirement 5).
+  const pal = q('duo-palanquin');
+  if (pal) pal.style.transform = `translate(-50%, ${(d.lift * 9).toFixed(2)}vh) rotate(${d.tiltDeg.toFixed(1)}deg)`;
+  const hp = q('hp');
+  if (hp) hp.style.width = `${Math.round((d.hp / d.hpMax) * 100)}%`;
+  const count = q('count');
+  const ct = `${d.syncs}/10`;
+  if (count && count.textContent !== ct) count.textContent = ct;
+  const bar = q('bar');
+  if (bar) bar.style.width = `${Math.min(100, d.streak * 20)}%`;
+  const time = q('time');
+  const tt = d.roundLeftS != null ? `${d.roundLeftS}s` : '';
+  if (time && time.textContent !== tt) time.textContent = tt;
+  const beatRing = q('beatring');
+  if (beatRing && d.beatPhase != null) {
+    const fill = d.beatPhase < 0.5 ? d.beatPhase * 2 : 2 - d.beatPhase * 2;
+    beatRing.style.strokeDashoffset = String(251.3 * (1 - fill));
+  }
+  // A sync lift: the big hit (Perfect size) and the palanquin steps forward with a bounce.
+  if (d.fxSync !== duoLast.sync) {
+    if (duoLast.sync !== undefined && q('fx')) {
+      hitJuice(root, q, true);
+      const dmg = q('dmg');
+      if (dmg) dmg.textContent = '-2';
+      q('duo-carry')?.animate?.([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-2vh) scale(1.04)' }, { transform: 'translateY(0) scale(1)' }],
+        { duration: 320, easing: 'ease-out' });
+    }
+    duoLast.sync = d.fxSync;
+  }
+  // A solo lift: the palanquin wobbles.
+  if (d.fxTilt !== duoLast.tilt) {
+    if (duoLast.tilt !== undefined) {
+      pal?.animate?.(
+        [{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '8deg' }, { rotate: '-5deg' }, { rotate: '0deg' }],
+        { duration: 600, easing: 'ease-out', composite: 'add' },
+      );
+    }
+    duoLast.tilt = d.fxTilt;
+  }
+  const combo = q('combo');
+  const cv = d.combo >= 2 ? `×${d.combo}` : '';
+  if (combo && duoLast.combo !== cv + d.rank) {
+    duoLast.combo = cv + d.rank;
+    combo.innerHTML = cv ? `${cv}<small>${esc(getRank(d.rank) || MSG.COMBO.text)}</small>` : '';
+  }
+  const pip = q('pip');
+  if (pip) drawPip(pip, d.landmarks, video, ['#8fe08a', '#7ab8ff']);
+}
+
 const PIP_BONES = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]];
 
 /** The small camera window: body lines only, never the camera image (mockup v2). */
-function drawPip(canvas, lm, video) {
+function drawPip(canvas, lm, video, colours = null) {
   const ctx = canvas.getContext?.('2d');
   if (!ctx) return;
   const w = canvas.clientWidth;
@@ -489,12 +555,18 @@ function drawPip(canvas, lm, video) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  // The Duet passes both players (green left, blue right); a Stop passes one pose.
+  const list = colours ? lm : [lm];
+  list.forEach((pose, k) => drawSkeleton(ctx, pose, video, w, h, colours ? colours[k] : '#8fe08a'));
+}
+
+function drawSkeleton(ctx, lm, video, w, h, colour) {
   if (!lm || lm.length < 29 || !video?.videoWidth) return;
   const p = (i) => {
     const m = mapLandmarkToCanvas(lm[i], video.videoWidth, video.videoHeight, w, h);
     return { x: w - m.x, y: m.y, v: lm[i].visibility ?? 1 }; // mirrored like the user sees themself
   };
-  ctx.strokeStyle = '#8fe08a';
+  ctx.strokeStyle = colour;
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
   for (const [a, b] of PIP_BONES) {
@@ -562,6 +634,7 @@ function renderSnack(state, e) {
     snackLast.time = null;
   }
   // Live values of the Segment screen, with the count pop (Requirement 18 criterion 6).
+  if (vm.screen === 'duet' && vm.duet && se.layer) renderDuoStage(se.layer, vm.duet, e.video);
   if (vm.screen === 'session' && se.layer) {
     const sg = vm.segment;
     const c = se.layer.querySelector('[data-live="count"]');

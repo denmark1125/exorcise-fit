@@ -4,6 +4,15 @@
 
 export const FAIR_MAP_FALLBACK_COLOUR = '#2a1d14';
 
+// The Palanquin Duet node (.kiro/specs/palanquin-duet): always open, not a Stop, no Stamp.
+// Its title comes from messages.js (DUO_TITLE); marker in the same image fractions as the Stops.
+export const DUET_NODE = Object.freeze({
+  id: 'duet',
+  colour: '#3a2a52',
+  art: Object.freeze({ background: 'bg_plaza', demon: 'demon_sitting', palanquin: 'palanquin' }),
+  marker: Object.freeze({ cx: 0.29, cy: 0.47, r: 0.05 }),
+});
+
 const stop1 = {
   id: 'stop-1',
   placeName: 'Temple Plaza',

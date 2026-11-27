@@ -8,7 +8,7 @@
  * right of a tall phone is already taken into account).
  */
 import { esc, shapeMarkup } from './display-layer.js';
-import { mapLayout } from './map-view.js';
+import { mapLayout, markerToStage, FAIRMAP_IMG } from './map-view.js';
 import { MSG, getDayName } from './messages.js';
 import { DEMON_MAX_STEPS } from './snack-constants.js';
 
@@ -60,6 +60,18 @@ function markerMarkup(s, L, ctx) {
   return button + pill;
 }
 
+/** The Palanquin Duet node: always open, a gold medal with the palanquin and a name pill. */
+function duetMarkup(m, ctx) {
+  if (!m.duet) return '';
+  const p = markerToStage(m.duet.marker, FAIRMAP_IMG, ctx.stage);
+  const size = Math.max(2 * p.r, 56);
+  const pill = `${m.duet.label}`;
+  return `<button class="map-marker duet" style="left:${p.x - size / 2}px;top:${p.y - size / 2}px;width:${size}px;height:${size}px"
+      data-intent="duet" aria-label="${esc(pill)}"><span class="medal duet-medal" style="width:${size}px;height:${size}px">
+      ${ctx.img(m.duet.palanquinKey, 'duet-icon', '')}</span></button>
+    <div class="map-pill duet" style="left:${pillCentreX([pill], p.x, ctx.stage)}px;top:${p.y + size / 2 + 6}px">${esc(pill)}</div>`;
+}
+
 function settingsMarkup(m) {
   const st = m.settings;
   const days = [0, 1, 2, 3, 4, 5, 6].map(
@@ -85,7 +97,7 @@ function settingsMarkup(m) {
 export function renderMapScreen(vm, ctx) {
   const m = vm.fairMap;
   const layout = mapLayout(m.stops, ctx.stage);
-  const markers = m.stops.map((s, i) => markerMarkup(s, layout[i], ctx)).join('');
+  const markers = m.stops.map((s, i) => markerMarkup(s, layout[i], ctx)).join('') + duetMarkup(m, ctx);
   const on = Math.round(Math.min(DEMON_MAX_STEPS, Math.max(0, m.demonSize ?? 0)));
   const meter = Array.from({ length: DEMON_MAX_STEPS }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('');
   const slots = m.stops

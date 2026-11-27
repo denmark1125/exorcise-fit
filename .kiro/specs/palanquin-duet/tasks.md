@@ -1,0 +1,21 @@
+# Implementation Plan: Palanquin Duet
+
+- [x] 1. Pure duet rules (`duo.js`, `duo-calibration.js`)
+  - Player matching, sync window, palanquin pose, rounds, HP, stats
+  - _Requirements: 2.2, 3.1, 5.1, 6.1, 6.2, 7.1, 8.1_
+  - Verify: `npx vitest --run duo.test.js`
+- [x] 2. Property tests and mutation check
+  - fast-check: pairs only within 0.8 s; solo never counts; matching stable under shuffled pose order
+  - _Requirements: 10.1, 10.2_
+  - Verify: `npx vitest --run duo.test.js`; mutation: drop the 0.8 s condition, tests go red
+- [x] 3. Two-pose detection and the duet adapter (`duo-mode.js`, `main.js`)
+  - numPoses 2 only in the Duet; two RepCounter instances; per-player smoothing; lite fallback under 20 fps
+  - _Requirements: 2.1, 2.3, 4.1_
+  - Verify: `npm test`; on a phone two people are tracked without swapping
+- [x] 4. Map node, screens, texts and voice (`map-screen.js`, `duo-screen.js`, `snack-app.js`, messages, clips)
+  - Always-open node; need-two card; palanquin and two Apprentices; results; no progress change
+  - _Requirements: 1.1, 1.2, 3.2, 4.2, 7.2, 8.1, 9.1, 9.2_
+  - Verify: `npm test`; `npx vite build --mode development`; on a phone the Duet runs to the result
+- [x] 5. Checkpoint: journal, commit, push, deploy
+  - _Requirements: competition.md working rules_
+  - Verify: tests and build pass; journal entry added

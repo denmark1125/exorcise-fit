@@ -52,6 +52,12 @@ export const CLIP_BY_KEY = Object.freeze({
   STAMP_NEW: 'stamp_new',
   NEXT_UNLOCKED: 'next_unlocked',
   MAP_CLEARED_TITLE: 'map_cleared',
+  // Palanquin Duet
+  DUO_INTRO: 'duo_intro',
+  DUO_NEED_TWO: 'duo_need_two',
+  DUO_SYNC: 'duo_sync',
+  DUO_TILT: 'duo_tilt',
+  DUO_DONE: 'duo_done',
 });
 
 /** Game events with their own clips (not tied to one messages.js key). */

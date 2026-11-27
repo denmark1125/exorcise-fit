@@ -1,0 +1,62 @@
+/**
+ * duo-screen.js: markup of the Palanquin Duet screens (.kiro/specs/palanquin-duet "Screens").
+ * Stage: the Sitting Demon, the palanquin, one Apprentice under each end of the pole (the right one
+ * tinted blue with a CSS filter), the HUD, the sync bar and the "two players" card. DisplayLayer
+ * writes the live values (pose blends, palanquin lift and tilt, bars) every frame.
+ */
+import { esc, shapeMarkup } from './display-layer.js';
+import { MSG } from './messages.js';
+
+const apprentice = (ctx, side) => `<div class="duo-player ${side}" data-live="duo-${side}">
+    ${ctx.img('player_stand', 'player-img', '').replace('class="player-img', `data-live="duo-${side}-stand" class="player-img`)}
+    ${ctx.img('player_squat', 'player-img', '').replace('class="player-img', `data-live="duo-${side}-squat" class="player-img`)}
+  </div>`;
+
+export function renderDuet(vm, ctx) {
+  const d = vm.duet;
+  const card = d.needTwo
+    ? `<div class="pos-dim"></div><div class="pos-card">${shapeMarkup(ctx.shape('position'), 'pos-icon')}
+        <div class="pos-line">${esc(MSG.DUO_NEED_TWO.text)}</div></div>`
+    : '';
+  const pip = d.pipHidden
+    ? `<button class="pip pip-closed" data-intent="pipToggle" aria-label="Show camera window">${shapeMarkup(ctx.shape('stand'), 'pip-icon')}</button>`
+    : `<button class="pip" data-intent="pipToggle" aria-label="Hide camera window"><canvas data-live="pip"></canvas></button>`;
+  const html = `<div class="stage duo">
+      ${ctx.img(d.demonKey, 'stage-demon duo-demon', d.demonName).replace('class="stage-demon', 'data-live="demon" class="stage-demon')}
+      <div class="hit-fx" data-live="fx">${ctx.img('fx_hit_spark', 'hit-spark', '')}
+        ${ctx.img('fx_slash', 'hit-slash-img', '').replace('class="hit-slash-img', 'data-live="slash" class="hit-slash-img')}
+        <div class="hit-dmg" data-live="dmg">-2</div></div>
+      <div class="speedlines" data-live="speed"></div>
+      <div class="sparks" data-live="sparks"></div>
+      <div class="combo" data-live="combo"></div>
+      ${d.finisher ? `<div class="finisher"><div class="finisher-burst"></div><div class="finisher-text">${esc(MSG.EXORCISED.text)}</div></div>` : ''}
+      <div class="duo-carry" data-live="duo-carry">
+        <div class="duo-palanquin" data-live="duo-palanquin">${ctx.img(d.palanquinKey, 'duo-palanquin-img', '')}</div>
+        ${apprentice(ctx, 'left')}${apprentice(ctx, 'right')}
+      </div>
+      ${d.beatPhase !== null && d.beatPhase !== undefined ? `<div class="beat-guide"><svg class="beat-ring" viewBox="0 0 96 96" aria-hidden="true">
+        <circle cx="48" cy="48" r="40" class="ring-bg"/><circle cx="48" cy="48" r="40" class="ring-fg" data-live="beatring" transform="rotate(-90 48 48)"/></svg></div>` : ''}
+    </div>${card}${pip}
+    <div class="hud">
+      <div class="boss glass">${ctx.img(d.demonKey, '', d.demonName)}
+        <div style="flex:1"><div class="boss-name">${esc(d.demonName)}</div><div class="hp"><b data-live="hp"></b></div></div></div>
+      <div class="count-box"><span class="n" data-live="count"></span><div class="l">${esc(MSG.DUO_SYNC_LABEL.text)}</div></div>
+    </div>
+    <div class="seg"><span>${esc(MSG.DUO_SYNC_LABEL.text)}</span><div class="bar"><b data-live="bar"></b></div><span data-live="time"></span></div>
+    <button class="btn btn-stop" data-intent="stop">${esc(MSG.BTN_STOP.text)}</button>`;
+  return { key: ['duet', d.needTwo, d.finisher, d.pipHidden, d.beatPhase != null, MSG.BTN_STOP.text].join('|'), html };
+}
+
+export function renderDuetResults(vm, ctx) {
+  const r = vm.duetResults;
+  const html = `<div class="res-dim"></div>
+    <div class="rtitle">${esc(r.title)}</div>
+    <div class="burst"></div>${ctx.img('palanquin', 'duo-result-img', '')}
+    <div class="stats">
+      <div class="stat"><div class="n">${r.syncs}</div><div class="l">${esc(MSG.DUO_STAT_SYNCS.text)}</div></div>
+      <div class="stat"><div class="n">${r.bestStreak}</div><div class="l">${esc(MSG.DUO_STAT_STREAK.text)}</div></div>
+      <div class="stat"><div class="n">${r.syncRate}%</div><div class="l">${esc(MSG.DUO_STAT_RATE.text)}</div></div>
+    </div>
+    <div class="rbtns"><button class="btn btn-primary" data-intent="primary">${esc(MSG.BTN_BACK_TO_MAP.text)}</button></div>`;
+  return { key: html, html };
+}

@@ -137,6 +137,19 @@ const EN = {
     spoken: 'You cleared the whole map. Thank you for moving with us.',
   }),
 
+  // ── Palanquin Duet (.kiro/specs/palanquin-duet) ──
+  DUO_TITLE: near('Palanquin Duet'),
+  DUO_NEED_TWO: near('Two players: stand side by side, 3 m back', { spoken: 'Two players please. Stand side by side, three meters back.' }),
+  DUO_TOGETHER: seg('Squat together!'),
+  DUO_SYNC: seg('In sync!', 'In sync!'),
+  DUO_TILT: seg('Tilting!', 'Tilting!'),
+  DUO_DONE: near('Great carrying!', { spoken: 'Great carrying!' }),
+  DUO_SYNC_LABEL: seg('Sync'),
+  DUO_STAT_SYNCS: near('sync lifts'),
+  DUO_STAT_STREAK: near('best streak'),
+  DUO_STAT_RATE: near('sync rate'),
+  DUO_INTRO: say("Two of you, one palanquin. Squat together and it moves!"),
+
   // ── Readable screen (owner, 2026-11-27): position card, how-to, language, labels ──
   POSITION_CARD: near('Stand 2 m away, whole body in view', { spoken: 'Stand two meters away, whole body in view.' }),
   HOWTO_PHONE: near('Phone upright against a wall, stand 2 m away'),
