@@ -51,7 +51,7 @@ export const ZH = Object.freeze({
   CUE_SQUATS: ['蹲低，站直', ''],
   MOVE_SQUATS: ['深蹲', '深蹲！蹲一下打一下！'],
   MOVE_SUMO: ['相撲蹲', '相撲蹲！腳打開，蹲低撐住！'],
-  CUE_SUMO: ['蹲低撐住', ''],
+  CUE_SUMO: ['蹲低不動，撐 3 秒', ''],
   SINK_DOWN: ['往下沉一點', '往下沉一點。'],
   GO: ['開始！', '開始！'],
   SESSION_START: ['', '來來來！站遠一點，讓我看到你的膝蓋。'],

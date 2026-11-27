@@ -43,6 +43,15 @@ describe('Sumo hold', () => {
     expect(d.view().holdSecondsLeft).toBe(45);
   });
 
+  it('"Sink down" at most once per Segment, even when standing for 20 s; again after reset (2026-12-02)', () => {
+    const d = createSumoDetector();
+    d.reset(0, BASE, 30000);
+    const sh = feed(d, 20000, () => lm(0.8)).filter((e) => e.type === 'formError' && e.kind === 'shallow');
+    expect(sh.length).toBe(1);
+    d.reset(30000, BASE, 30000);
+    const again = feed(d, 2000, () => lm(0.8)).filter((e) => e.type === 'formError' && e.kind === 'shallow');
+    expect(again.length).toBe(1);
+  });
   it('a leg lift (sides differ by more than 0.15) breaks the hold; the 3 s restart', () => {
     const d = createSumoDetector();
     d.reset(0, BASE, 45000);

@@ -294,3 +294,9 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### 2026-12-02 — Last small batch: Sumo cue, counter_now clip, hooks back on
+**My decisions**
+- (owner) Claude tested the live site with a real squat video as a fake camera: the Duet worked (both players seen standing and squatting, 10 sync lifts, cleared in 33 s), and the Stop 3 countdown and "Squat to counter!" showed. Still wrong: "Sink down" kept repeating in the Stop 3 Sumo Segment. The owner's recorded `counter_now` clips (zh, en) are added.
+**What Kiro did**
+- Cause: the once-per-Segment rule from 2026-11-30 was only added to `squat-detector.js`; `sumo-detector.js` still repeated its shallow cue every few seconds. Now once per Segment (test: 20 s standing gives one cue; again after reset). The Sumo banner now says "Squat low, stay still: hold 3 s" / 「蹲低不動，撐 3 秒」 next to the existing charge ring.
+- Hooks `no-data-upload` and `ui-text-principles` set back to `"enabled": true`. Their checks run once over the whole repository: privacy test 7/7, no network-sending call in any app file; UI text has no Mazu, medical or blame words (the only hit, 「載入失敗」, describes a failed download, not the player).

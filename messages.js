@@ -96,7 +96,7 @@ const EN = {
   CUE_SQUATS: seg('Sink low, stand tall.'),
   MOVE_SQUATS: seg('SQUATS', 'Palanquin squats.'),
   MOVE_SUMO: seg('SUMO HOLD', 'Sumo squat hold.'),
-  CUE_SUMO: seg('Hold it low and steady.'),
+  CUE_SUMO: seg('Squat low, stay still: hold 3 s'),
   SINK_DOWN: seg('Sink down a little.', 'Sink down a little.'),
   GO: seg('Go!', 'Go!'),
 
