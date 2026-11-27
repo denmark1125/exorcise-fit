@@ -7,7 +7,7 @@
  * and "Try again" restarts it. HP always stays between 0 and 5.
  */
 export const PLAYER_HP_MAX = 5;
-export const IDLE_HIT_MS = 8000;
+export const IDLE_HIT_MS = 12000; // was 8 s; boss's iPhone test 2026-11-30 (rests never count: see hpTick)
 export const PERFECT_HEAL_RUN = 3;
 
 const clamp = (n) => Math.max(0, Math.min(PLAYER_HP_MAX, n));

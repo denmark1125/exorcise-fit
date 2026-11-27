@@ -183,15 +183,15 @@ describe('defeat the demon (owner, 2026-11-25)', () => {
     expect(events.some((e) => e.type === 'rest')).toBe(true);
     expect(r.phase).toBe('rest');
     expect(events.filter((e) => e.type === 'unit' && e.t > end0.t)).toEqual([]);
-    expect(r.view(end0.t + 1000).restLeftS).toBe(14);
+    expect(r.view(end0.t + 1000).restLeftS).toBe(REST_MS / 1000 - 1);
     expect(r.view(end0.t).hp).toBe(5);
   });
 
   it('60 s cap: with no Unit the Segment ends after 60 s of unpaused time, counted as passed', () => {
     const r = makeRunner(stop1, 0);
-    const { events } = run(r, { maxMs: start + 61000 });
+    const { events } = run(r, { maxMs: start + 41000 });
     const end0 = events.find((e) => e.type === 'segmentEnd');
-    expect(Math.abs(end0.t - (start + 60000))).toBeLessThan(100);
+    expect(Math.abs(end0.t - (start + 40000))).toBeLessThan(100); // 40 s cap since 2026-11-30
     expect(end0.count).toBe(0);
     expect(r.view(end0.t).segmentLeft).toBe(0);
     expect(r.view(end0.t).hp).toBe(5); // only Segment 2 left

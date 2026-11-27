@@ -12,6 +12,16 @@ const apprentice = (ctx, side) => `<div class="duo-player ${side}" data-live="du
     ${ctx.img('player_squat', 'player-img', '').replace('class="player-img', `data-live="duo-${side}-squat" class="player-img`)}
   </div>`;
 
+/** What the two players should do now (position guide, 2026-11-30). null when both are seen. */
+export function duoGuideLine(d) {
+  const g = d.guide ?? { left: 'none', right: 'none', tooClose: false };
+  if (g.tooClose) return MSG.DUO_SPLIT;
+  if (g.left === 'back' && g.right === 'back') return MSG.DUO_BOTH_BACK;
+  if (g.left === 'back') return MSG.DUO_LEFT_BACK;
+  if (g.right === 'back') return MSG.DUO_RIGHT_BACK;
+  return d.needTwo ? MSG.DUO_NEED_TWO : null;
+}
+const sideIcon = (ctx, status) => shapeMarkup(ctx.shape('stand'), `duo-side ${status}`);
 export function renderDuet(vm, ctx) {
   const d = vm.duet;
   // The stage waits for its art (palanquin, both Apprentices) so no empty frames show.
@@ -19,9 +29,15 @@ export function renderDuet(vm, ctx) {
     return { key: ['duet-loading', MSG.LOADING.text].join('|'),
       html: `<div class="stage duo"></div><div class="pos-dim"></div><div class="pos-card"><div class="pos-line">${esc(MSG.LOADING.text)}</div></div>` };
   }
+  // Position card: one big line, each player's live state (green seen, yellow step back, grey not seen), the placement hint.
+  const g = d.guide ?? { left: 'none', right: 'none', tooClose: false };
+  const line = d.needTwo ? duoGuideLine(d) ?? MSG.DUO_NEED_TWO : null;
   const card = d.needTwo
-    ? `<div class="pos-dim"></div><div class="pos-card">${shapeMarkup(ctx.shape('positionDuo'), 'pos-icon')}
-        <div class="pos-line">${esc(MSG.DUO_NEED_TWO.text)}</div></div>`
+    ? `<div class="pos-dim"></div><div class="pos-card duo-pos">
+        <div class="pos-line">${esc(line.text)}</div>
+        <div class="duo-sides">${sideIcon(ctx, g.tooClose ? 'back' : g.left)}${sideIcon(ctx, g.tooClose ? 'back' : g.right)}</div>
+        ${shapeMarkup(ctx.shape('positionDuo'), 'pos-icon')}
+        <div class="pos-hint">${esc(MSG.DUO_PLACE_HINT.text)}</div></div>`
     : '';
   const pip = d.pipHidden
     ? `<button class="pip pip-closed" data-intent="pipToggle" aria-label="Show camera window">${shapeMarkup(ctx.shape('stand'), 'pip-icon')}</button>`
@@ -49,7 +65,7 @@ export function renderDuet(vm, ctx) {
     </div>
     <div class="seg"><span>${esc(MSG.DUO_SYNC_LABEL.text)}</span><div class="bar"><b data-live="bar"></b></div><span data-live="time"></span></div>
     <button class="btn btn-stop" data-intent="stop">${esc(MSG.BTN_STOP.text)}</button>`;
-  return { key: ['duet', d.needTwo, d.finisher, d.pipHidden, d.beatPhase != null, MSG.BTN_STOP.text].join('|'), html };
+  return { key: ['duet', d.needTwo, d.needTwo && line.text, g.left, g.right, g.tooClose, d.finisher, d.pipHidden, d.beatPhase != null, MSG.BTN_STOP.text].join('|'), html };
 }
 
 export function renderDuetResults(vm, ctx) {

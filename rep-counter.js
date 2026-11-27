@@ -174,7 +174,11 @@ export const RepCounter = {
 
         FormChecker.onFrame(lm, baseline, s);
 
-        if (depthRatio > Config.downThreshold) {
+        if (depthRatio > Config.upThreshold) {
+          // Straight back to standing in one frame (fast rep or a slow frame at 20 detections/s).
+          this._validateAndRecord(timestamp, baseline);
+          s.phase = 'idle';
+        } else if (depthRatio > Config.downThreshold) {
           // Transition: AtBottom → Ascending
           s.phase = 'ascending';
         }
@@ -225,6 +229,7 @@ export const RepCounter = {
         repNumber:   this.repCount,
         timestampMs: endTimestampMs,
         formTag,
+        deep: s.minDepthRatio < Config.deepThreshold, // a Perfect needs the full depth
       });
     } else {
       // ── Invalid rep — determine what feedback to show ────────────────────

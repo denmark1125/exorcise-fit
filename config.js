@@ -20,13 +20,16 @@ export const Config = {
   emaAlpha: 0.35,
 
   // Rep depth detection
-  downThreshold: 0.60,
+  // Boss's iPhone test 2026-11-30 (only 8 reps counted in 2 min): a half squat (about 120° at the knee)
+  // now counts; the old depth (0.60) is "deep" and needed for a Perfect.
+  downThreshold: 0.75,
+  deepThreshold: 0.60,
   upThreshold: 0.88,
 
-  // Rep validity
-  minRepDurationMs: 600,
+  // Rep validity (both knees together and the minimum time stay; only the depth was relaxed)
+  minRepDurationMs: 500,
   legLiftDivergence: 0.15,
-  hipDescentThreshold: 0.25,
+  hipDescentThreshold: 0.15,
 
   // Form checking
   kneeWidthThreshold: 0.95,

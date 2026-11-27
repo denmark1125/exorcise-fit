@@ -20,7 +20,7 @@ describe('resolveSegments', () => {
   it('lion off: squat, second, squat with the same targets, no lion left', () => {
     const r = resolveSegments(stop3, { secondMove: 'sumo-hold', lionEnabled: false });
     expect(r.map((s) => s.moveId)).toEqual(['squat', 'second', 'squat']);
-    expect(r.map((s) => s.target)).toEqual([6, 3, 6]);
+    expect(r.map((s) => s.target)).toEqual([4, 3, 4]);
     expect(r.some((s) => s.moveId === 'lion' || s.detectorId === 'lion')).toBe(false);
   });
   it('second resolves from the given move, default sumo-hold', () => {
@@ -30,16 +30,17 @@ describe('resolveSegments', () => {
 });
 
 describe('count targets and the 60 s cap (owner, 2026-11-25)', () => {
-  it('targets: Stop 1 5+5, Stop 2 6+3, Stop 3 6+3+6; the demon HP is their sum', () => {
-    expect(MAP_CONFIG.map((s) => s.segments.map((g) => g.target))).toEqual([[5, 5], [6, 3], [6, 3, 6]]);
-    expect(MAP_CONFIG.map(stopHp)).toEqual([10, 9, 15]);
+  it('targets (boss test 2026-11-30): Stop 1 5+5, Stop 2 5+3, Stop 3 4+3+4; the demon HP is their sum', () => {
+    expect(MAP_CONFIG.map((s) => s.segments.map((g) => g.target))).toEqual([[5, 5], [5, 3], [4, 3, 4]]);
+    expect(MAP_CONFIG.map(stopHp)).toEqual([10, 8, 11]);
   });
-  it('every resolved Segment carries the 60 s cap', () => {
-    for (const s of MAP_CONFIG) expect(resolveSegments(s).every((g) => g.seconds === 60)).toBe(true);
+  it('Segment caps: 40 s by default, 23 s at Stop 3', () => {
+    expect(resolveSegments(stop1).map((g) => g.seconds)).toEqual([40, 40]);
+    expect(resolveSegments(stop3).map((g) => g.seconds)).toEqual([23, 23, 23]);
   });
-  it('longest run: tutorial + 60 s per Segment + 15 s rest between', () => {
-    expect(plannedTotalMs(stop1)).toBe(14000 + 120000 + 15000);
-    expect(plannedTotalMs(stop3, { lionEnabled: false })).toBe(180000 + 30000);
+  it('longest run: every Stop at most 90 s of Segments and rests (plus the Stop 1 tutorial)', () => {
+    expect(plannedTotalMs(stop1)).toBe(14000 + 80000 + 10000);
+    for (const s of MAP_CONFIG) expect(plannedTotalMs(s) - (s.tutorial ? 14000 : 0)).toBeLessThanOrEqual(90000);
   });
 });
 

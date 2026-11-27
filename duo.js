@@ -12,8 +12,9 @@ export const PALANQUIN_MAX_TILT = 15;
 
 const hipX = (lm) => (lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : null);
 // Who counts as a person (boss's iPhone test 2026-11-29: one still person was "two players in sync").
-export const PERSON_MIN_VISIBILITY = 0.6; // hips, knees and ankles
-export const PERSON_MIN_HEIGHT = 0.25; // body box height, fraction of the frame
+// Lowered 2026-11-30 (0.6 → 0.5, 25% → 18%): at 3–4 m two people were often not seen at all.
+export const PERSON_MIN_VISIBILITY = 0.5; // hips, knees and ankles
+export const PERSON_MIN_HEIGHT = 0.18; // body box height, fraction of the frame
 export const SAME_PERSON_HIP_DX = 0.15; // hip midpoints closer than this = the same person twice
 export const SAME_PERSON_OVERLAP = 0.5; // boxes overlapping more than this = the same person twice
 const LEG_POINTS = [23, 24, 25, 26, 27, 28];
@@ -32,6 +33,30 @@ export function isPerson(lm) {
   const box = bodyBox(lm);
   if (!box || box.y1 - box.y0 < PERSON_MIN_HEIGHT) return false;
   return LEG_POINTS.every((i) => (lm[i].visibility ?? 0) >= PERSON_MIN_VISIBILITY);
+}
+/**
+ * Position guidance (2026-11-30). Each side as the players see it on the mirrored screen:
+ * 'ok' (seen), 'back' (a body but the legs are cut off: one step back), 'none' (nobody there).
+ * tooClose: two real bodies merged into one because they stand too close together.
+ * Returns { left, right, tooClose }.
+ */
+export function positionGuide(poses) {
+  const bodies = (poses ?? []).filter((lm) => hipX(lm) !== null && (lm[23].visibility ?? 0) >= PERSON_MIN_VISIBILITY);
+  const legsSeen = (lm) => LEG_POINTS.every((i) => (lm[i]?.visibility ?? 0) >= PERSON_MIN_VISIBILITY);
+  const status = (lm) => (isPerson(lm) ? 'ok' : legsSeen(lm) ? 'none' : 'back');
+  const okCount = bodies.filter(isPerson).length;
+  const tooClose = okCount >= 2 && realPeople(bodies).length < okCount;
+  const out = { left: 'none', right: 'none', tooClose };
+  // Mirrored screen: a larger camera x is on the screen's left.
+  const sorted = [...bodies].sort((a, b) => hipX(b) - hipX(a)).slice(0, 2);
+  if (sorted.length === 2 && !tooClose) {
+    out.left = status(sorted[0]);
+    out.right = status(sorted[1]);
+  } else if (sorted.length >= 1) {
+    const lm = sorted[0];
+    out[hipX(lm) >= 0.5 ? 'left' : 'right'] = status(lm);
+  }
+  return out;
 }
 /** Overlap area divided by the smaller box's area (0..1). */
 export function boxOverlap(a, b) {

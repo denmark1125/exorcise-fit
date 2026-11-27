@@ -23,7 +23,7 @@ import { RepCounter } from './rep-counter.js';
 import { CountingHandler } from './counting-handler.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
 import { MSG } from './messages.js';
-import { DisplayLayer } from './display-layer.js';
+import { DisplayLayer, setLowFx } from './display-layer.js';
 import { FormChecker } from './form-checker.js';
 import { createSnackApp } from './snack-app.js';
 import { SquatDetector } from './squat-detector.js';
@@ -53,6 +53,9 @@ import { ART_START_WAIT_MS } from './snack-constants.js';
 const artLoader = browserArtLoader();
 
 const params = new URLSearchParams(location.search);
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// iPhone starts on the lite model (boss's test 2026-11-30); ?model=full keeps the full one.
+PoseLandmarkerLoader.preferLite = (IS_IOS || params.get('perf') === 'low') && params.get('model') !== 'full';
 const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
 const debug = params.get('debug') === '1';
 /** @type {ReturnType<typeof createSnackApp> | null} */
@@ -109,7 +112,7 @@ function buildState() {
       landmarks: lastLandmarks,
       loadProgress,
       snack: vm,
-      debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps,
+      debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps: renderFps, detectHz: fps,
         people: vm.duet ? { detected: vm.duet.detected, counted: vm.duet.counted } : null },
     };
   }
@@ -137,25 +140,58 @@ let poseLandmarker = null;
 /** Tracks the last video timestamp to avoid re-running inference on the same frame. */
 let lastVideoTime = -1;
 
+// Phones (boss's iPhone test 2026-11-30): detection at most 20 times a second on a 256 px copy of the
+// frame, rendering on every animation frame regardless. ?perf=low forces this on a desktop.
+const LOW_PERF = IS_IOS || params.get('perf') === 'low';
+const DETECT_MIN_INTERVAL_MS = 50;
+const DETECT_SIZE = 256;
+let lastDetectMs = -Infinity;
+let detectCanvas = null;
+let renderFps = 0;
+let lastRafMs = null;
+let lowFpsSince = null;
+function detectSource() {
+  if (!LOW_PERF || !video.videoWidth) return video;
+  const scale = DETECT_SIZE / Math.max(video.videoWidth, video.videoHeight);
+  const w = Math.round(video.videoWidth * scale);
+  const h = Math.round(video.videoHeight * scale);
+  detectCanvas ??= document.createElement('canvas');
+  if (detectCanvas.width !== w || detectCanvas.height !== h) { detectCanvas.width = w; detectCanvas.height = h; }
+  detectCanvas.getContext('2d').drawImage(video, 0, 0, w, h);
+  return detectCanvas;
+}
+/** Screen frame rate; 3 s under 40 fps switches off speed lines and the zoom punch. */
+function watchRenderFps(now) {
+  if (lastRafMs !== null && now > lastRafMs) renderFps = renderFps === 0 ? 1000 / (now - lastRafMs) : renderFps * 0.95 + (1000 / (now - lastRafMs)) * 0.05;
+  lastRafMs = now;
+  if (renderFps >= 40) { lowFpsSince = null; return; }
+  lowFpsSince ??= now;
+  if (now - lowFpsSince >= 3000) setLowFx(true);
+}
+
 function loop() {
   requestAnimationFrame(loop);
+  const now0 = performance.now();
+  watchRenderFps(now0);
 
   // Snack timers run on every rAF, even when the camera delivered no new frame.
-  if (snack) snack.tick(performance.now());
+  if (snack) snack.tick(now0);
   DisplayLayer.render(buildState());
 
   // Skip inference until model and camera are both ready.
   if (!poseLandmarker || !video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
     return;
   }
+  if (now0 - lastDetectMs < DETECT_MIN_INTERVAL_MS) return; // at most 20 detections a second
 
   // MediaPipe requires a strictly increasing timestamp.
   const videoTime = video.currentTime;
   if (videoTime === lastVideoTime) return;
   lastVideoTime = videoTime;
+  lastDetectMs = now0;
 
   // 1. Pose detection.
-  const result = poseLandmarker.detectForVideo(video, performance.now());
+  const result = poseLandmarker.detectForVideo(detectSource(), performance.now());
 
   // 2. Extract raw landmarks (first pose only).
   const rawLandmarks = result?.landmarks?.[0] ?? [];
@@ -190,7 +226,7 @@ function setNumPoses(n) {
 /** Under 20 fps for 3 s in the Duet: switch to the lite model for the rest of the visit. */
 function watchDuetFps(now) {
   if (usingLite || !poseLandmarker || fps === 0) return;
-  if (fps >= 20) {
+  if (fps >= 15) { // detection is capped at 20 a second, so the switch now waits for under 15
     lowFpsSinceMs = null;
     return;
   }

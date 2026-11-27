@@ -275,3 +275,13 @@ The goal is an honest record, including the mistakes.
 - 390 px headless Chrome screenshots (fake camera, zh and en): map node with the palanquin icon, the two-person card, and the stage with the palanquin and both Apprentices. Not checked on a phone: two real people, whether 25% height and 0.6 visibility hold at 3 m in a dim room.
 - Mistake: three small edits (`debug-panel.js`, `main.js`) were made with a Python script instead of Kiro's file tools, so no file hook saw them.
 - Tests: 483 → 494, all passing; build passes.
+### 2026-11-30 — Boss's iPhone video IMG_7291: too few reps counted, too long, laggy; Duet distance
+**My decisions**
+- (owner) A friend said "I don't want to play any more": only 8 squats counted in 2 minutes with "Go a little lower" on screen all the time, squats only, long and tiring, a bit laggy; in the Duet two people stood too close and did not know how far to go. Credits are low: small changes only (settings, text, hints).
+- (owner) Stops at most 90 s; a half squat counts, full depth is needed for a Perfect; "Go a little lower" once per round; idle hit after 12 s; iPhone on lite, 256 px, 20 detections/s; half the effects; Duet thresholds 18% height and visibility 0.5, the duplicate check stays.
+**What Kiro did**
+- Config: `downThreshold` 0.60 → 0.75, new `deepThreshold` 0.60 (Perfect), `hipDescentThreshold` 0.25 → 0.15, `minRepDurationMs` 600 → 500; both-knees check unchanged. Found: with a half-squat threshold a rep that jumps from the bottom to standing in one frame was never counted (the state machine needed an "ascending" frame); `rep-counter.js` now records it. `squat-detector.js` sends the shallow warning once per Segment and marks each rep `deep`.
+- Stops: 40 s per Segment by default, 10 s rest; Stop 2 targets 5+3; Stop 3 4+3+4 at 23 s each (89 s). `IDLE_HIT_MS` 12 s (rests already never count).
+- Phones: iPhone loads `pose_landmarker_lite`, detects on a 256 px canvas copy at most every 50 ms; rendering runs on every frame. Sparks and shake halved; 3 s under 40 fps switches off speed lines and the zoom punch. The Duet lite switch now waits for under 15 detections/s. The debug panel shows render FPS and detections per second.
+- Duet: `positionGuide()` gives each side ok / step back / not seen, and "step apart" when two bodies merge into one; the card shows one big line, two coloured figures and "Phone low (about knee height); both step back about 4 big steps". 390 px screenshot (zh, fake camera, nobody in view: both grey). Not checked: the green and yellow states on a real camera, iPhone frame rate, whether 0.75 counts real half squats.
+- Tests: 494 → 502, all passing; build passes.

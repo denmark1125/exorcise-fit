@@ -94,6 +94,11 @@ export const ZH = Object.freeze({
   // Palanquin Duet (owner's texts, 2026-11-28; the stat labels and spoken lines marked (Kiro)).
   DUO_TITLE: ['雙人扛轎', ''],
   DUO_NEED_TWO: ['要兩個人：並排站到 3 公尺外', '要兩個人喔，並排站到三公尺外。'],
+  DUO_LEFT_BACK: ['左邊的人再退一步', '左邊的人，再退一步。'],
+  DUO_RIGHT_BACK: ['右邊的人再退一步', '右邊的人，再退一步。'],
+  DUO_BOTH_BACK: ['兩個人都再退一步', '兩個人都再退一步。'],
+  DUO_SPLIT: ['兩個人分開一點，中間空一個人的寬度', '兩個人分開一點，中間空一個人的寬度。'],
+  DUO_PLACE_HINT: ['手機放低（大約膝蓋高度），兩個人退到大約 4 大步', ''],
   DUO_TOGETHER: ['一起蹲！', ''],
   DUO_SYNC: ['同心！', '同心！'],
   DUO_TILT: ['轎子歪了！', '轎子歪了！'],

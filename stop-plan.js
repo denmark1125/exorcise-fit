@@ -14,7 +14,7 @@ export function resolveSegments(stop, { secondMove = 'sumo-hold', lionEnabled = 
   return stop.segments.map((seg) => {
     const moveId = seg.moveId === 'lion' && !lionEnabled ? seg.replaceWhenLionOff : seg.moveId;
     const detectorId = moveId === 'second' ? secondMove : DETECTOR_FOR_FIXED[moveId];
-    return { moveId, detectorId, target: seg.target, seconds: SEGMENT_MAX_SECONDS };
+    return { moveId, detectorId, target: seg.target, seconds: seg.seconds ?? SEGMENT_MAX_SECONDS };
   });
 }
 
@@ -26,7 +26,7 @@ export function stopHp(stop) {
 /** Longest planned run: tutorial (if any) + 60 s per Segment + one 15 s rest between Segments. */
 export function plannedTotalMs(stop, opts = {}) {
   const segs = resolveSegments(stop, opts);
-  return (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + segs.length * SEGMENT_MAX_SECONDS * 1000 + REST_MS * Math.max(0, segs.length - 1);
+  return (stop.tutorial ? TUTORIAL_PLANNED_MS : 0) + segs.reduce((sum, s) => sum + s.seconds * 1000, 0) + REST_MS * Math.max(0, segs.length - 1);
 }
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;

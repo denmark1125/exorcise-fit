@@ -15,6 +15,7 @@ import {
 import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
 import { createDuoMode } from './duo-mode.js';
+import { duoGuideLine } from './duo-screen.js';
 import { DUET_NODE } from './stops.js';
 import { localStop } from './stop-text.js';
 import { KEY_LANG, KEY_TODAY, KEY_MOVED } from './storage.js';
@@ -398,7 +399,10 @@ export function createSnackApp(deps) {
           kind = 'perfect'; // first-time player: the first rep is always a huge Perfect
           app.awaitFirstRep = false;
           setCoach('');
-        } else if (app.beat) kind = judgeRep(app.beat, nowMs);
+        } else if (app.beat) {
+          kind = judgeRep(app.beat, nowMs);
+          if (e.deep === false) kind = 'good'; // a half squat counts; a Perfect needs the full depth (2026-11-30)
+        }
         if (app.beat) app.beat = adaptPace(app.beat, nowMs);
         app.lastHit = kind;
         if (kind === 'perfect') {
@@ -747,7 +751,8 @@ export function createSnackApp(deps) {
     const v = app.duo.view(nowMs);
     if (v.needTwo && nowMs - app.duoAt.needTwo >= 8000) {
       app.duoAt.needTwo = nowMs;
-      audio.say(MSG.DUO_NEED_TWO.spoken, { priority: 'normal' });
+      const line = duoGuideLine(v) ?? MSG.DUO_NEED_TWO;
+      audio.say(line.spoken, { priority: 'normal' });
     }
     if (app.beat && v.phase === 'play') {
       const idx = beatIndex(app.beat, nowMs);
@@ -777,7 +782,7 @@ export function createSnackApp(deps) {
   }
 
   function duetBanner(d, nowMs) {
-    if (d.needTwo) return MSG.DUO_NEED_TWO;
+    if (d.needTwo) return duoGuideLine(d) ?? MSG.DUO_NEED_TWO;
     if (d.countdown) return getCountdown(d.countdown);
     if (d.phase === 'position') return MSG.HOLD_STILL;
     if (d.phase === 'rest') return { text: getRestBanner(d.restLeftS ?? 0), distance: 'far' };

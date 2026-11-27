@@ -369,7 +369,7 @@ function renderStage(root, sg, landmarks, video) {
     if (stageLast.playerHit !== undefined) {
       q('player')?.animate?.([{ filter: 'none' }, { filter: 'sepia(1) saturate(6) hue-rotate(-30deg) brightness(1.2)' }, { filter: 'none' }], { duration: 400 });
       root.querySelector('.stage')?.animate?.(
-        [{ transform: 'translate(0,0)' }, { transform: 'translate(-9px,4px)' }, { transform: 'translate(8px,-4px)' }, { transform: 'translate(0,0)' }],
+        [{ transform: 'translate(0,0)' }, { transform: 'translate(-5px,2px)' }, { transform: 'translate(4px,-2px)' }, { transform: 'translate(0,0)' }],
         { duration: 200 },
       );
       q('me')?.animate?.([{ background: 'rgba(200,30,20,0.9)' }, { background: 'rgba(20,12,30,0.72)' }], { duration: 500 });
@@ -429,6 +429,9 @@ function renderStage(root, sg, landmarks, video) {
   if (pip) drawPip(pip, landmarks, video);
 }
 
+let lowFx = false;
+/** main.js calls this when the screen stays under 40 fps for 3 s: no speed lines, no zoom punch. */
+export function setLowFx(on) { lowFx = !!on; }
 const SPARK_COLOURS = ['#ffe08a', '#f2c14e', '#fff4dc', '#d43a2c', '#b8281f']; // gold sparks, red firecracker paper
 
 /**
@@ -450,15 +453,18 @@ function hitJuice(root, q, perfect, counter = false) {
       [{ filter: 'brightness(4) saturate(0)' }, { filter: 'brightness(0)', offset: 0.5 }, { filter: 'brightness(1)' }],
       { duration: 100, easing: 'steps(2, end)' },
     );
-    q('speed')?.animate?.([{ opacity: 0.9, transform: 'scale(0.8)' }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 350, easing: 'ease-out' });
-    stage?.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 220, easing: 'ease-out' });
+    // Speed lines and the zoom punch switch off after 3 s under 40 fps (setLowFx, boss's test 2026-11-30).
+    if (!lowFx) {
+      q('speed')?.animate?.([{ opacity: 0.9, transform: 'scale(0.8)' }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 350, easing: 'ease-out' });
+      stage?.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 220, easing: 'ease-out' });
+    }
   }
   q('fx').animate(
     [{ opacity: 1, transform: 'translateX(-50%) scale(0.7)' }, { opacity: 1, transform: 'translateX(-50%) scale(1.1)', offset: 0.3 },
       { opacity: 0, transform: 'translateX(-50%) translateY(-4vh) scale(1.2)' }],
     { duration: perfect ? 700 : 450, easing: 'ease-out' },
   );
-  const px = perfect ? 10 : 6;
+  const px = perfect ? 5 : 3; // halved for phones (2026-11-30)
   stage?.animate?.(
     [{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px}px,${px / 2}px)` },
       { transform: `translate(${px / 2}px,0)` }, { transform: 'translate(0,0)' }],
@@ -474,7 +480,7 @@ function hitJuice(root, q, perfect, counter = false) {
   );
   const box = q('sparks');
   if (!box) return;
-  const n = perfect ? 18 : 10;
+  const n = perfect ? 9 : 5; // halved for phones (2026-11-30)
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');
     const paper = i % 3 === 0;

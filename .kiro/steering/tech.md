@@ -15,7 +15,7 @@
 - Laptop webcams usually cannot see the feet → **require only hips (23/24) and knees (25/26)**; ankles are optional.
 - Never use fixed knee-angle thresholds: MediaPipe systematically underestimates knee angles. Use ratios relative to a standing calibration.
 - Calibration: 5-second countdown so the user can walk back into position, then sample 2 seconds of standing.
-- Depth ratio = current vertical hip-to-knee distance ÷ the same distance while standing. Down < 0.60, up > 0.88.
+- Depth ratio = current vertical hip-to-knee distance ÷ the same distance while standing. Down < 0.75 counts a rep (half squat, since 2026-11-30), < 0.60 is "deep" and needed for a Perfect; up > 0.88. Hips must drop at least 15% of the hip-to-knee length; a rep takes at least 0.5 s.
 - Knees caving in = (knee width ÷ hip width) at the bottom of the rep, relative to standing, < 0.95.
   Measured: normal reps 1.25–1.49, deliberate knees-in reps 0.63–0.66.
 - Smooth landmark measurements with an exponential moving average (alpha ≈ 0.35).

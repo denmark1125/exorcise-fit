@@ -17,6 +17,7 @@ import { Config } from './config.js';
 export const THRESHOLD_SPECS = [
   { key: 'emaAlpha',            min: 0.05, max: 1,    step: 0.05 },
   { key: 'downThreshold',       min: 0.2,  max: 1,    step: 0.01 },
+  { key: 'deepThreshold',       min: 0.2,  max: 1,    step: 0.01 },   // depth needed for a Perfect
   { key: 'upThreshold',         min: 0.5,  max: 1.2,  step: 0.01 },
   { key: 'minRepDurationMs',    min: 0,    max: 3000, step: 50 },
   { key: 'legLiftDivergence',   min: 0.02, max: 1,    step: 0.01 },
@@ -51,9 +52,9 @@ export function parseThresholdInput(raw, spec) {
 }
 
 /** Live-value lines for the given state (pure; used by render and tests). */
-export function composeLiveLines(landmarks, metrics, paused, fps, people = null) {
+export function composeLiveLines(landmarks, metrics, paused, fps, people = null, detectHz = null) {
   const lines = {};
-  lines.fps = `FPS ${formatNumber(fps, 0)}`;
+  lines.fps = `FPS ${formatNumber(fps, 0)}` + (detectHz != null ? `  detect ${formatNumber(detectHz, 0)}/s` : '');
   // Palanquin Duet: poses detected and real, different people counted.
   lines.people = people ? `people ${people.detected} detected, ${people.counted} counted` : '';
   if (paused) {
@@ -133,7 +134,7 @@ export function render(state) {
   if (!built) build(root);
 
   const dv = state.debugValues ?? {};
-  const lines = composeLiveLines(state.landmarks, dv.metrics, !!dv.paused, dv.fps, dv.people ?? null);
+  const lines = composeLiveLines(state.landmarks, dv.metrics, !!dv.paused, dv.fps, dv.people ?? null, dv.detectHz ?? null);
   for (const key of Object.keys(lines)) {
     if (liveEls[key] && lastText[key] !== lines[key]) {
       liveEls[key].textContent = lines[key];

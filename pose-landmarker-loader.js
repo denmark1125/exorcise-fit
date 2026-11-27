@@ -105,7 +105,7 @@ export const PoseLandmarkerLoader = {
       // This compiles the model and warms up the GPU delegate.
       const poseLandmarker = await PoseLandmarker.createFromOptions(wasmFileset, {
         baseOptions: {
-          modelAssetPath: MODEL_ASSET_PATH,
+          modelAssetPath: this.preferLite ? LITE_MODEL_ASSET_PATH : MODEL_ASSET_PATH,
           delegate: 'GPU',
         },
         runningMode: 'VIDEO',

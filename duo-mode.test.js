@@ -2,7 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { createDuoMode } from './duo-mode.js';
-import { isPerson, realPeople, samePerson } from './duo.js';
+import { isPerson, realPeople, samePerson, positionGuide } from './duo.js';
+import { duoGuideLine } from './duo-screen.js';
+import { MSG } from './messages.js';
 
 const D = 0.25; // standing hip-to-knee distance
 const FLOOR = 0.4 + 2 * D; // ankles stay on the floor
@@ -82,11 +84,25 @@ describe('duo-mode with two real squat counters', () => {
 });
 
 describe('who counts as a person (boss test 2026-11-29)', () => {
-  it('hips, knees and ankles need visibility 0.6 and the body at least 25% of the frame tall', () => {
+  it('hips, knees and ankles need visibility 0.5 and the body at least 18% of the frame tall (2026-11-30)', () => {
     expect(isPerson(person(0.5))).toBe(true);
-    expect(isPerson(person(0.5, 1, 0.4, () => 0, 0.55))).toBe(false);
-    const tiny = person(0.5).map((p) => ({ ...p, y: 0.5 + (p.y - 0.5) * 0.3 }));
+    expect(isPerson(person(0.5, 1, 0.4, () => 0, 0.55))).toBe(true);
+    expect(isPerson(person(0.5, 1, 0.4, () => 0, 0.45))).toBe(false);
+    const tiny = person(0.5).map((p) => ({ ...p, y: 0.5 + (p.y - 0.5) * 0.2 }));
     expect(isPerson(tiny)).toBe(false);
+  });
+  it('position guide: green / step back / not seen per side, and "step apart" when two merge into one', () => {
+    const cut = (lm) => lm.map((p, i) => (i === 27 || i === 28 ? { ...p, visibility: 0.1 } : p));
+    // Mirrored screen: camera x 0.7 is the screen's left player.
+    expect(positionGuide([person(0.3), person(0.7)])).toEqual({ left: 'ok', right: 'ok', tooClose: false });
+    expect(positionGuide([person(0.3), cut(person(0.7))])).toEqual({ left: 'back', right: 'ok', tooClose: false });
+    expect(positionGuide([cut(person(0.3))])).toEqual({ left: 'none', right: 'back', tooClose: false });
+    expect(positionGuide([])).toEqual({ left: 'none', right: 'none', tooClose: false });
+    expect(positionGuide([person(0.5), person(0.56)]).tooClose).toBe(true);
+    expect(duoGuideLine({ guide: { left: 'back', right: 'ok', tooClose: false }, needTwo: true })).toBe(MSG.DUO_LEFT_BACK);
+    expect(duoGuideLine({ guide: { left: 'ok', right: 'back', tooClose: false }, needTwo: true })).toBe(MSG.DUO_RIGHT_BACK);
+    expect(duoGuideLine({ guide: { left: 'ok', right: 'ok', tooClose: true }, needTwo: true })).toBe(MSG.DUO_SPLIT);
+    expect(duoGuideLine({ guide: { left: 'none', right: 'none', tooClose: false }, needTwo: true })).toBe(MSG.DUO_NEED_TWO);
   });
   it('two skeletons closer than 15% of the width, or overlapping, are the same person', () => {
     expect(samePerson(person(0.5), person(0.6))).toBe(true);

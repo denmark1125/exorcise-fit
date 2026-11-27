@@ -41,7 +41,7 @@ const stop2 = {
   art: { background: 'bg_troupe', demon: 'demon_phone', stamp: 'stamp_drum', projectile: 'proj_bubble' },
   marker: { cx: 0.461, cy: 0.359, r: 0.057 },
   segments: [
-    { moveId: 'squat', target: 6 },
+    { moveId: 'squat', target: 5 },
     { moveId: 'second', target: 3 },
   ],
 };
@@ -57,9 +57,10 @@ const stop3 = {
   art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion', projectile: 'proj_feather' },
   marker: { cx: 0.649, cy: 0.151, r: 0.056 },
   segments: [
-    { moveId: 'squat', target: 6 },
-    { moveId: 'second', target: 3 },
-    { moveId: 'lion', target: 6, replaceWhenLionOff: 'squat' },
+    // 3 × 23 s + 2 rests of 10 s = at most 89 s (boss's iPhone test 2026-11-30: at most 90 s per Stop).
+    { moveId: 'squat', target: 4, seconds: 23 },
+    { moveId: 'second', target: 3, seconds: 23 },
+    { moveId: 'lion', target: 4, replaceWhenLionOff: 'squat', seconds: 23 },
   ],
 };
 

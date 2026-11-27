@@ -24,6 +24,7 @@ export const SquatDetector = {
     RepCounter.reset();
     this._count = 0;
     this._lastText = getCoach();
+    this._shallowSaid = false; // "Go a little lower" at most once per Segment (boss's test 2026-11-30)
   },
 
   /** @param {{ lm:Array, baseline:object, nowMs:number }} frame */
@@ -32,14 +33,18 @@ export const SquatDetector = {
     RepCounter.onFrame(frame.lm, frame.baseline, frame.nowMs);
     const text = getCoach();
     if (text !== this._lastText) {
-      if (text === MSG.GO_LOWER.text) events.push({ type: 'formError', move: 'squat', kind: 'shallow', atMs: frame.nowMs });
+      if (text === MSG.GO_LOWER.text && !this._shallowSaid) {
+        this._shallowSaid = true;
+        events.push({ type: 'formError', move: 'squat', kind: 'shallow', atMs: frame.nowMs });
+      }
       if (text === MSG.KNEES_OUT.text) events.push({ type: 'formError', move: 'squat', kind: 'knees', atMs: frame.nowMs });
       this._lastText = text;
     }
     while (this._count < RepCounter.repCount) {
       this._count += 1;
       const tag = RepCounter.repList[this._count - 1]?.formTag;
-      events.push({ type: 'unit', move: 'squat', clean: tag === 'Good', index: this._count, atMs: frame.nowMs });
+      const deep = RepCounter.repList[this._count - 1]?.deep !== false;
+      events.push({ type: 'unit', move: 'squat', clean: tag === 'Good', deep, index: this._count, atMs: frame.nowMs });
     }
     return events;
   },

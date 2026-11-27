@@ -20,7 +20,7 @@ function squat(t0, { bottomSpread = 0.2, deep = true } = {}) {
   const frames = [
     [lm(0.4, 1.0), 0],
     [lm(0.43, 0.8, bottomSpread), 200],
-    [lm(0.5, deep ? 0.5 : 0.7, bottomSpread), 400],
+    [lm(0.5, deep === true ? 0.5 : deep === 'half' ? 0.7 : 0.8, bottomSpread), 400],
     [lm(0.43, 0.8), 700],
     [lm(0.4, 1.0), 900],
   ];
@@ -51,6 +51,22 @@ describe('SquatDetector wraps the unchanged RepCounter', () => {
     const ev = squat(1000, { deep: false });
     expect(ev.filter((e) => e.type === 'unit')).toEqual([]);
     expect(ev.filter((e) => e.type === 'formError' && e.kind === 'shallow').length).toBe(1);
+  });
+
+  it('a half squat (depth 0.7) counts but is not deep (no Perfect); a full squat is deep (boss test 2026-11-30)', () => {
+    const half = squat(1000, { deep: 'half' }).filter((e) => e.type === 'unit');
+    expect(half).toHaveLength(1);
+    expect(half[0].deep).toBe(false);
+    const full = squat(3000).filter((e) => e.type === 'unit');
+    expect(full[0].deep).toBe(true);
+  });
+
+  it('"Go a little lower" at most once per Segment', () => {
+    let n = 0;
+    for (let i = 0; i < 4; i++) n += squat(1000 + i * 2000, { deep: false }).filter((e) => e.kind === 'shallow').length;
+    expect(n).toBe(1);
+    SquatDetector.reset();
+    expect(squat(20000, { deep: false }).filter((e) => e.kind === 'shallow')).toHaveLength(1);
   });
 
   it('several squats: unit count always equals RepCounter.repCount; reset() starts at 0', () => {

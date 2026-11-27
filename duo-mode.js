@@ -8,7 +8,7 @@ import { EMASmoother } from './ema-smoother.js';
 import { VisibilityGuard } from './visibility-guard.js';
 import { computeFrameMetrics } from './frame-metrics.js';
 import { playerDepthTarget, smoothBlend } from './player-pose.js';
-import { realPeople, isPerson, assignPlayers, createSync, syncRep, syncTick, palanquinPose, createDuet, duetStep, duetStats } from './duo.js';
+import { realPeople, isPerson, positionGuide, assignPlayers, createSync, syncRep, syncTick, palanquinPose, createDuet, duetStep, duetStats } from './duo.js';
 import { createDuoCalib, stepDuoCalib } from './duo-calibration.js';
 
 const SIDES = ['left', 'right'];
@@ -32,6 +32,7 @@ export function createDuoMode() {
   let counted = 0; // real, different people among them
   let countdownAt = null;
   let countdownN = 3;
+  let guide = { left: 'none', right: 'none', tooClose: false };
 
   function reset() {
     players = { left: createPlayer(), right: createPlayer() };
@@ -53,6 +54,7 @@ export function createDuoMode() {
     const out = [];
     lastFrameMs = nowMs;
     detected = (poses ?? []).length;
+    guide = positionGuide(poses);
     // Only real people, and one person detected twice counts once (boss's test 2026-11-29).
     const people = realPeople(poses);
     counted = people.length;
@@ -152,6 +154,7 @@ export function createDuoMode() {
       inView,
       detected,
       counted,
+      guide,
       countdown: duet.phase === 'position' && countdownAt !== null ? Math.max(1, 3 - Math.floor((nowMs - countdownAt) / 1000)) : null,
       stats: duetStats(duet),
       landmarks: [players.left.lm, players.right.lm],
