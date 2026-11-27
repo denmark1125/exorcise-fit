@@ -226,3 +226,13 @@ The goal is an honest record, including the mistakes.
 - Found again: a catalogue name with a digit (`HOWTO_1`) is invisible to the name scan; renamed. Checked in headless Chrome (zh-TW): map, how-to and Pre-Check render in Chinese with no script errors. Not checked on a phone: the Chinese voice and the banner size.
 - Hooks `no-data-upload` and `ui-text-principles` switched back on (`"enabled": true`).
 - Tests: 406 → 430, all passing; build passes.
+### 2026-11-28 — The coach's recorded voice; two-line banner
+**My decisions**
+- (owner) Players said the browser voice was a woman's voice, not a master's. The owner generated the old martial-arts master's voice as clips on 2026-11-27 (Gemini API TTS, voice Charon, script `美術/語音腳本_v1.md`; licence confirmed by the owner: Google claims no ownership of generated content, the owner releases the clips under the repository licence) in `public/voice/zh` and `public/voice/en`, with an id table; a line without a clip stays text only, and browser speech is used only when no clip loads at all. The banner may use two lines (at least 22 px) instead of being cut with "…".
+**What Kiro did**
+- `voice-clips.js` (new): the id table, one shared HTMLAudioElement unlocked in the Start tap (Web Audio decoding would need a network call, which the privacy check forbids), clips preloaded before each Stop, voice-policy rules with rep counts at the lowest priority, drums and tones ducked to 50% while a clip plays. Event clips: Stop intros, round, countdown (one clip), counts n1–n12, a short shout every 2–3 reps 0.4 s after the count, Sumo charge 3/2/1 and done, last one, lazy imp, rest over, finisher.
+- Banner: Chinese text up to 12 characters on one line; longer text on two lines; size from the pure `bannerFontPx()` (never under 22 px), no ellipsis.
+- Tests: every clip id has a zh file (passes; the owner added the last files during the batch), en missing files only warn; a missing clip never calls speech; speech only when every clip fails. Tests: 430 → 437.
+- `docs/audio-sources.md`: the recorded voice row with the owner's licence statement.
+- (owner) The palanquin art for the next two-player batch (record 17) goes through `prepare-art` like the other art (768 px long edge, 23 files); `docs/art-sources.md` has its row. The two check hooks stay off for now (credits) and go back on in the last batch before submission.
+- Not checked on a phone: iOS playback after the Start tap, ducking, how often the shouts come.

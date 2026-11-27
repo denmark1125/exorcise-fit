@@ -26,9 +26,10 @@ const CAPS = {
 
 describe('Property 51: art budget and caps', () => {
   // 13 files of Requirement 24, the three Apprentice poses (record 15), three effects and three projectiles (record 16).
-  it('manifest lists exactly 22 entries and public/art holds exactly those files', () => {
-    expect(entries).toHaveLength(22);
-    expect(files).toHaveLength(22);
+  // ...plus the palanquin for the two-player mode (record 17).
+  it('manifest lists exactly 23 entries and public/art holds exactly those files', () => {
+    expect(entries).toHaveLength(23);
+    expect(files).toHaveLength(23);
     const manifestFiles = entries.map(([, e]) => e.src.replace('/art/', '')).sort();
     expect(files.slice().sort()).toEqual(manifestFiles);
   });

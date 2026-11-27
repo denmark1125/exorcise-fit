@@ -206,6 +206,17 @@ export function render(state) {
 // template only when its structure key changes; per-frame values (count, time) are written in place.
 // Buttons carry data-intent / data-arg; bindControls() turns a click into one intent call.
 
+/**
+ * Chinese banner font size (pure; owner, 2026-11-28): up to 12 characters on one line, longer text on
+ * two lines; shrinks to fit the width, never below 22 px and never above 4.6% of the screen height.
+ * Each Chinese character is about 1 em wide; the banner's text width is 88% of the screen width.
+ */
+export function bannerFontPx(chars, screenW, screenH) {
+  const perLine = chars <= 12 ? chars : Math.ceil(chars / 2);
+  const fit = (0.88 * screenW) / Math.max(1, perLine);
+  return Math.round(Math.max(22, Math.min(fit, 0.046 * screenH)));
+}
+
 /** Which shared elements a snack screen shows (pure). */
 export function visibilityForScreen(screen, { debug = false } = {}) {
   // The camera image is shown only while getting into position (mockup v2). During the Session the
@@ -583,7 +594,11 @@ function renderSnack(state, e) {
   }
   // Shared elements. #coach-message is the ONE main banner (top centre, one line): the font shrinks
   // with the text length so it stays on one line (zh texts of up to 12 characters stay at full size).
-  if (e.coach && last.coach !== state.coachMessage) e.coach.style.setProperty('--len', String(Math.max(1, [...(state.coachMessage ?? '')].length)));
+  if (e.coach && last.coach !== state.coachMessage) {
+    const len = Math.max(1, [...(state.coachMessage ?? '')].length);
+    e.coach.style.setProperty('--len', String(len));
+    e.coach.style.setProperty('--zfs', `${bannerFontPx(len, window.innerWidth, window.innerHeight)}px`);
+  }
   setText(e.coach, 'coach', state.coachMessage);
   const near = state.coachDistance === 'near';
   if (e.coach && last.coachNear !== near) {

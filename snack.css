@@ -386,8 +386,11 @@ body.snack.screen-precheck #coach-message, body.snack.screen-calibration #coach-
   font-size: clamp(22px, calc(150vw / var(--len, 10)), 4.4vh);
   max-height: calc(2 * 1.15em + 1.8vh); overflow: hidden;
 }
+/* Chinese: up to 12 characters stay on one line at full size; longer lines shrink (not below 22 px)
+ * and wrap to two lines at most. No ellipsis (owner, 2026-11-28). */
 html:lang(zh-Hant-TW) body.snack #coach-message {
-  white-space: nowrap; text-overflow: ellipsis; font-size: clamp(28px, calc(88vw / var(--len, 8)), 4.6vh);
+  white-space: normal; text-overflow: clip; word-break: break-all;
+  font-size: var(--zfs, 28px);
 }
 body.snack #coach-message.coach-near { font-size: clamp(20px, calc(150vw / var(--len, 10)), 3vh); }
 html:lang(zh-Hant-TW) body.snack #coach-message.coach-near { font-size: clamp(22px, calc(88vw / var(--len, 8)), 3.4vh); white-space: normal; }

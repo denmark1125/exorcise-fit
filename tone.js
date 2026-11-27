@@ -46,6 +46,15 @@ export function createTone(getCtor) {
   let master = null;
   return {
     get unlocked() { return ctx !== null; },
+    /** Ducking: drums and tones at 50% while the coach's voice clip plays, back to full after. */
+    duck(on) {
+      if (!ctx || !master) return;
+      try {
+        master.gain.setValueAtTime(TONE_MASTER_GAIN * (on ? 0.5 : 1), ctx.currentTime);
+      } catch {
+        // ignore
+      }
+    },
     /** Inside a tap: create the context, resume it and play one silent sample (iOS unlock). */
     unlock() {
       try {

@@ -19,6 +19,8 @@ export function createPolicy() {
  */
 export function decide(state, line, nowMs, speaking) {
   if (!line || typeof line.text !== 'string' || line.text === '') return { state, action: 'drop' };
+  // Rep counts are the lowest priority (owner, 2026-11-28): never queued, dropped while anything plays.
+  if (line.priority === 'low' && speaking) return { state, action: 'drop' };
   let next = state;
   if (line.reminder) {
     const key = line.key ?? line.text;

@@ -20,6 +20,7 @@ No music, no recordings and no external audio files are used yet. The Coach voic
 | `whoosh` | a demon projectile reaching the Apprentice | generated in code, no external file (`tone.js`, falling sawtooth and sine) |
 | `special` | the special move "Lion Burst" | generated in code, no external file (`tone.js`, low boom and a rising triangle run) |
 | `roar` | Night-Owl Boss phase 2 | generated in code, no external file (`tone.js`, two low sawtooth notes) |
-| Coach voice | every spoken Coach line | the browser's speech synthesis on the device; no audio file, no server |
+| Coach voice (recorded) | the coach lines in the owner's clip table (`voice-clips.js`), `public/voice/zh/<id>.mp3` and `public/voice/en/<id>.mp3` | Generated with the Gemini API text-to-speech (gemini-3.8-flash-tts, prebuilt voice "Charon") from our own script, 2026-11-27. Under the Gemini API Additional Terms of Service, Google does not claim ownership of generated content (https://ai.google.dev/gemini-api/terms). Speech only, no music. The owner releases these clips under the repository's license. |
+| Coach voice (fallback) | only when no recorded clip can be loaded at all (for example offline) | the browser's speech synthesis on the device; no audio file, no server |
 
 If a CC0 or recorded file is added later, add its licence and source here before it is committed.

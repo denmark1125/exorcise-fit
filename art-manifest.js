@@ -22,4 +22,5 @@ export const ART = Object.freeze({
   proj_cushion: Object.freeze({ src: '/art/proj_cushion.webp', width: 256, height: 191, bytes: 17920, kind: 'proj', alpha: true }),
   proj_bubble: Object.freeze({ src: '/art/proj_bubble.webp', width: 256, height: 197, bytes: 14198, kind: 'proj', alpha: true }),
   proj_feather: Object.freeze({ src: '/art/proj_feather.webp', width: 256, height: 223, bytes: 19064, kind: 'proj', alpha: true }),
+  palanquin: Object.freeze({ src: '/art/palanquin.webp', width: 768, height: 377, bytes: 49658, kind: 'demon', alpha: true }),
 });

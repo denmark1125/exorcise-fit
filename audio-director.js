@@ -7,6 +7,7 @@
  */
 import { MSG, getSegmentResult, getRepCall, getSecondsLeft, getCountdown } from './messages.js';
 import { isZh } from './i18n.js';
+import { repClip, SHOUTS } from './voice-clips.js';
 import { TUTORIAL_STEPS } from './snack-constants.js';
 
 export const SESSION_EVENT_TYPES = Object.freeze([
@@ -43,20 +44,32 @@ export function cuesFor(e, ctx = {}) {
     case 'prompt':
       return { voice: normal(e.entry?.spoken ?? '', { reminder: true, key: e.entry?.text }) };
     case 'intro':
-      return { voice: normal(e.text ?? '') };
+      return { voice: normal(e.text ?? '', { clip: ctx.stopNumber ? `intro_${ctx.stopNumber}` : null }) };
     case 'tutorialStep':
       return { voice: normal(MSG[TUTORIAL_STEPS[e.index]?.key]?.spoken ?? '', { staleAfterMs: 3000 }) };
     case 'tutorialEnd':
       return { tone: 'good' };
     case 'segmentAnnounce': {
       const move = spokenMove(e.detectorId);
-      // First Segment: the move name plus "Go at your own pace. Stop any time." in one line (Req 16.10).
-      if (e.first) return { voice: normal(`${move} ${MSG.FIRST_SEGMENT_PACE.spoken}`, { staleAfterMs: 2500 }) };
+      const moveClip = e.detectorId === 'squats' ? 'move_squats' : e.detectorId === 'sumo-hold' ? 'move_sumo' : null;
+      // First Segment: the move name plus "Go at your own pace. Stop any time." (Req 16.10).
+      // With recorded clips these are two clips in a row; the speech fallback keeps one line.
+      if (e.first) {
+        return {
+          voice: normal(`${move} ${MSG.FIRST_SEGMENT_PACE.spoken}`, { staleAfterMs: 2500, clip: moveClip }),
+          extra: normal(MSG.FIRST_SEGMENT_PACE.spoken, { staleAfterMs: 6000, clip: 'pace', clipOnly: true }),
+        };
+      }
       const prev = `${getSegmentResult(e.prev?.count, e.prev?.unitName)} ${isZh() ? '下一個：' : 'Next: '}`;
-      return { voice: normal(`${prev}${move}`, { staleAfterMs: 2500 }) };
+      // After a rest: "rest is over", then the move name.
+      return {
+        voice: normal(`${prev}${move}`, { staleAfterMs: 2500, clip: 'rest_end' }),
+        extra: normal(move, { staleAfterMs: 6000, clip: moveClip, clipOnly: true }),
+      };
     }
     case 'countdown':
-      return { tone: e.n === 0 ? 'good' : 'count', voice: critical(countWord(e.n)) };
+      // The recorded "3, 2, 1, go" is one clip, started at 3; 2, 1 and go are text only then.
+      return { tone: e.n === 0 ? 'good' : 'count', voice: critical(countWord(e.n), { clip: e.n === 3 ? 'countdown' : null }) };
     case 'segmentStart':
       return { tone: 'good' };
     case 'segmentEnd':
@@ -64,8 +77,9 @@ export function cuesFor(e, ctx = {}) {
     case 'unit':
       return {
         tone: e.clean ? 'good' : 'bad',
-        // Game feel v3: count every rep aloud ("1.", "2." ...); a late count is dropped, not queued up.
-        voice: normal(getRepCall(e.index), { staleAfterMs: 1200 }),
+        // Every rep counted aloud, lowest priority: dropped while anything else plays, cut off by any
+        // new line; above 12 no number is said (clips n1…n12).
+        voice: { text: getRepCall(e.index), priority: 'low', staleAfterMs: 1200, clip: repClip(e.index) },
         countTone: true,
       };
     case 'formError': {
@@ -75,7 +89,7 @@ export function cuesFor(e, ctx = {}) {
     case 'vs':
       return { tone: 'drumroll' };
     case 'roundFight':
-      return { tone: 'drum', voice: normal(isZh() ? '開打！' : 'Fight!', { staleAfterMs: 1500 }) };
+      return { tone: 'drum', voice: normal(isZh() ? '開打！' : 'Fight!', { staleAfterMs: 1500, clip: 'round_fight' }) };
     case 'windup':
       return { tone: 'windup' };
     case 'counter':
@@ -93,13 +107,28 @@ export function cuesFor(e, ctx = {}) {
     case 'drumRoll':
       return { tone: 'drumroll' };
     case 'finisher':
-      return { tone: 'finisher' };
+      return {
+        tone: 'finisher',
+        voice: critical(MSG.DEMON_DOWN.spoken, { clip: 'demon_down' }),
+        extra: normal(MSG.EXORCISED.spoken, { clip: 'exorcised', staleAfterMs: 4000 }),
+      };
+    // Recorded-voice events (owner, 2026-11-28).
+    case 'lastOne':
+      return { voice: critical('', { clip: 'last_one' }) };
+    case 'sumoLeft':
+      return { voice: { text: '', priority: 'low', staleAfterMs: 800, clip: `sumo_left_${e.n}` } };
+    case 'sumoDone':
+      return { voice: normal('', { clip: 'sumo_done', staleAfterMs: 1500 }) };
+    case 'shout':
+      return { voice: normal('', { clip: e.clip, staleAfterMs: 1500 }) };
+    case 'watchMe':
+      return { voice: normal(MSG.WATCH_ME.spoken) };
     case 'taunt':
       return { tone: 'bad', voice: normal(MSG.TAUNT.spoken, { staleAfterMs: 2000 }) };
     case 'lastThree':
       return { voice: critical(MSG.LAST_THREE.spoken) };
     case 'impSpawn':
-      return { tone: 'bad' };
+      return { tone: 'bad', voice: normal('', { clip: 'imp_appear', staleAfterMs: 2000 }) };
     case 'rest':
       return { tone: 'good', voice: normal(MSG.REST.spoken) };
     case 'secondsLeft':
@@ -136,14 +165,20 @@ export function cuesFor(e, ctx = {}) {
   }
 }
 
-/** The audio interface snack-app.js uses. voice = createVoice(); tone = createTone(). */
-export function createAudio({ voice, tone }) {
+/**
+ * The audio interface snack-app.js uses. voice = the recorded clip voice (voice-clips.js) or a
+ * speech voice (voice.js); tone = createTone(). `later` and `random` are injected for tests.
+ */
+export function createAudio({ voice, tone, later = (fn, ms) => setTimeout(fn, ms), random = Math.random }) {
+  let nextShoutAt = 2 + Math.floor(random() * 2); // a short shout every 2 to 3 reps
+  const hasVoice = (l) => l && (l.text || l.clip);
   return {
     isAvailable: () => voice.isAvailable(),
     unlock() {
       tone.unlock();
       voice.prime();
     },
+    preload: (ids) => voice.preload?.(ids),
     say(text, opts = {}) {
       if (text) voice.speak({ text, priority: opts.priority ?? 'normal', staleAfterMs: opts.staleAfterMs });
     },
@@ -154,8 +189,14 @@ export function createAudio({ voice, tone }) {
         tone.play('hit'); // every counted Unit is also a hit on the demon (mockup v2)
       }
       if (c.tone) tone.play(c.tone);
-      if (c.voice?.text) voice.speak(c.voice);
-      if (c.extra?.text) voice.speak(c.extra);
+      if (hasVoice(c.voice)) voice.speak(c.voice);
+      // A clip-only extra (two recorded clips for one speech line) is skipped by the speech fallback.
+      if (hasVoice(c.extra) && !(c.extra.clipOnly && !voice.preload)) voice.speak(c.extra);
+      if (event.type === 'unit' && voice.preload && event.index >= nextShoutAt) {
+        nextShoutAt = event.index + 2 + Math.floor(random() * 2);
+        const pick = SHOUTS[Math.floor(random() * SHOUTS.length)];
+        later(() => voice.speak({ text: '', priority: 'normal', staleAfterMs: 1500, clip: pick }), 400);
+      }
     },
     cancel() {
       voice.cancel();

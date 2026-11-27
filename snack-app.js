@@ -13,6 +13,7 @@ import {
   getRestBanner, getUnitLabel, getMapTimeText, getPrimaryLabel, getLockHint,
 } from './messages.js';
 import { getLang, setLang, detectLang } from './i18n.js';
+import { stopClipIds } from './voice-clips.js';
 import { localStop } from './stop-text.js';
 import { KEY_LANG } from './storage.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
@@ -246,6 +247,8 @@ export function createSnackApp(deps) {
     app.screen = 'fair-map';
     if (deps.storage.consumeUnavailableNotice?.()) setNotice(MSG.STORAGE_UNAVAILABLE);
     if (!audio.isAvailable()) setNotice(MSG.VOICE_UNAVAILABLE);
+    // Warm the first coach clips (Pre-Check lines); if none can load at all, speech takes over.
+    audio.preload?.(['session_start', 'step_back', 'cant_see_knees', 'hold_still', 'calib_retry', 'calib_done']);
     // The pose model preloads while the map is shown; a failure is reported only when a Stop starts.
     app.loading = Promise.resolve()
       .then(() => deps.loader.load())
@@ -283,9 +286,12 @@ export function createSnackApp(deps) {
     // first rep is a guaranteed Perfect (game feel v3).
     app.awaitFirstRep = !!stop.tutorial && Object.keys(app.data.progress?.cleared ?? {}).length === 0;
     app.firstTime = app.awaitFirstRep;
+    app.watchSaid = false;
+    app.sumoBucket = -1;
     app.lastPrompt = '';
     app.startedWallMs = wall();
     deps.art?.preloadStop?.(stop);
+    audio.preload?.(stopClipIds(map.indexOf(stop) + 1)); // the coach's clips for this Stop
     if (deps.camera.isStreaming) {
       app.screen = 'precheck';
       deps.phase.advance('precheck');
@@ -365,7 +371,7 @@ export function createSnackApp(deps) {
       app.converted += r.converted;
       all = events.concat(r.derived);
     }
-    const ctx = { stop: app.stop, plan: app.plan, runner: app.runner, nowMs };
+    const ctx = { stop: app.stop, plan: app.plan, runner: app.runner, nowMs, stopNumber: map.indexOf(app.stop) + 1 };
     for (const e of all) {
       audio.cues(e, ctx);
       if (e.type === 'unit') {
@@ -406,6 +412,12 @@ export function createSnackApp(deps) {
           app.finisherUntil = nowMs + 1600 + FINISHER_MS;
           audio.cues({ type: 'finisher' }, ctx);
         }
+      }
+      if ((e.type === 'demonHit' || e.type === 'special') && e.hp === 1) audio.cues({ type: 'lastOne' }, ctx); // "last one!"
+      // Sumo hold: the hold Unit is the charge done ("sumo_done" clip).
+      if (e.type === 'unit' && e.move === 'sumo-hold') {
+        audio.cues({ type: 'sumoDone' }, ctx);
+        app.sumoBucket = -1;
       }
       if (e.type === 'demonHit' && e.hp === 0) {
         app.finisherUntil = nowMs + FINISHER_MS; // slow-motion finish before the result screen
@@ -675,6 +687,20 @@ export function createSnackApp(deps) {
         app.blend = smoothBlend(app.blend, 0);
       }
       // Drum guide: one drum hit at the end of every beat cycle while a squat Segment runs.
+      // Sumo charge: "3", "2", "1" seconds left while the 3 s hold fills (recorded clips only).
+      const vNow = app.runner.view(nowMs);
+      if (vNow.phase === 'running' && vNow.detectorId === 'sumo-hold' && vNow.holdFraction > 0) {
+        const bucket = Math.min(2, Math.floor(vNow.holdFraction * 3));
+        if (bucket !== app.sumoBucket) {
+          app.sumoBucket = bucket;
+          audio.cues({ type: 'sumoLeft', n: 3 - bucket }, {});
+        }
+      } else if (vNow.holdFraction === 0) app.sumoBucket = -1;
+      // First time: "Watch me" when the coach starts the demonstration.
+      if (app.firstTime && vNow.phase === 'tutorial' && TUTORIAL_STEPS[vNow.tutorialStepIndex]?.shape === 'squat' && !app.watchSaid) {
+        app.watchSaid = true;
+        audio.cues({ type: 'watchMe' }, {});
+      }
       if (app.beat && app.runner.phase === 'running') {
         const idx = beatIndex(app.beat, nowMs);
         if (idx > app.lastBeatIdx) {

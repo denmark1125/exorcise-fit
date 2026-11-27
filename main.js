@@ -32,6 +32,7 @@ import { Storage } from './storage.js';
 import { ART } from './art-manifest.js';
 import { createAudio } from './audio-director.js';
 import { browserVoice } from './voice.js';
+import { browserClipVoice } from './voice-clips.js';
 import { browserTone } from './tone.js';
 import { GestureDetector } from './gesture-detector.js';
 import { SmallDemons } from './small-demons.js';
@@ -277,7 +278,12 @@ function initSnackMode() {
     gesture: GestureDetector,
     smallDemons: SmallDemons,
     depthRatio: (lm) => computeFrameMetrics(lm, PhaseController.baseline, PhaseController.aspect).depthRatio ?? 0,
-    audio: createAudio({ voice: browserVoice(() => snack?.intent('voiceSilent')), tone: browserTone() }),
+    // The coach's recorded voice; browser speech only steps in when no clip can be loaded at all.
+    audio: (() => {
+      const tone = browserTone();
+      const voice = browserClipVoice({ fallback: browserVoice(() => snack?.intent('voiceSilent')), onDuck: (on) => tone.duck(on) });
+      return createAudio({ voice, tone });
+    })(),
     onModel: (model) => { poseLandmarker = model; },
     mono: () => performance.now(),
     wall: () => Date.now(),
