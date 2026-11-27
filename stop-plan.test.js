@@ -34,9 +34,12 @@ describe('count targets and the 60 s cap (owner, 2026-11-25)', () => {
     expect(MAP_CONFIG.map((s) => s.segments.map((g) => g.target))).toEqual([[5, 5], [5, 3], [4, 3, 4]]);
     expect(MAP_CONFIG.map(stopHp)).toEqual([10, 8, 11]);
   });
-  it('Segment caps: 40 s by default, 23 s at Stop 3', () => {
+  it('Segment caps: 40 s by default; Stop 3 20 / 30 / 20 s, and its Sumo hold is still there with room for every charge', () => {
     expect(resolveSegments(stop1).map((g) => g.seconds)).toEqual([40, 40]);
-    expect(resolveSegments(stop3).map((g) => g.seconds)).toEqual([23, 23, 23]);
+    const r = resolveSegments(stop3);
+    expect(r.map((g) => g.seconds)).toEqual([20, 30, 20]);
+    expect(r[1].detectorId).toBe('sumo-hold');
+    expect(r[1].seconds * 1000).toBeGreaterThanOrEqual(r[1].target * 3000 + 9000);
   });
   it('longest run: every Stop at most 90 s of Segments and rests (plus the Stop 1 tutorial)', () => {
     expect(plannedTotalMs(stop1)).toBe(14000 + 80000 + 10000);

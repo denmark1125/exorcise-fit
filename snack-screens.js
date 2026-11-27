@@ -51,7 +51,8 @@ function stageMarkup(s, ctx) {
   const demonCls = `stage-demon${s.windup ? ' winding' : ''}${s.phase2 ? ' enraged' : ''}`;
   return `<div class="stage${s.phase2 ? ' phase2' : ''}">
       ${ctx.img(s.demonKey, demonCls, s.demonName).replace(`class="${demonCls}`, `data-live="demon" class="${demonCls}`)}
-      ${s.windup ? '<div class="windup-mark">!</div>' : ''}
+      ${s.windup ? `<div class="windup-count${s.windupCount === 0 ? ' go' : ''}">${s.windupCount ? s.windupCount : esc(MSG.WINDUP_GO.text)}</div>
+        <div class="windup-cue">${esc(MSG.COUNTER_NOW.text)}</div>` : ''}
       <div class="hit-fx" data-live="fx">${ctx.img('fx_hit_spark', 'hit-spark', '')}
         ${ctx.img('fx_slash', 'hit-slash-img', '').replace('class="hit-slash-img', 'data-live="slash" class="hit-slash-img')}
         <div class="hit-dmg" data-live="dmg">-1</div></div>
@@ -117,7 +118,7 @@ export function renderSession(vm, ctx) {
   const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
     s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.poseActive,
     s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach,
-    s.vs, s.windup, s.special, s.phase2, vm.positionCard, MSG.BTN_STOP.text, s.ko, s.koSlow].join('|');
+    s.vs, s.windup, s.windupCount, s.special, s.phase2, vm.positionCard, MSG.BTN_STOP.text, s.ko, s.koSlow].join('|');
   const stage = stageMarkup(s, ctx).replace('<div class="stage', `<div class="stage${s.koSlow || s.ko ? ' slowmo' : ''}`);
   const html = `${stage}${card}${ko}<div class="hud">${me}${count}${left}</div>${seg}${qi}${s.hint ? hint(ctx) : ''}${stopButton()}`;
   return { key, html };

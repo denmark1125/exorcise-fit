@@ -42,7 +42,7 @@ import { createPlayerHp, hpOnRep, hpOnProjectile, hpTick, hpResetIdle, hpRestEnd
 const POSE_FRESH_MS = 500; // a pose frame older than this means the body is not in view
 /** How long a cue ("Knees out!", "Counter!") holds the banner before it goes back to "Down"/"Up". */
 const CUE_SHOW_MS = 1500;
-import { comboRank } from './fight.js';
+import { comboRank, windupCount } from './fight.js';
 import { SECOND_MOVE, LION_ENABLED } from './snack-constants.js';
 import { KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_SETTINGS } from './storage.js';
 import {
@@ -432,6 +432,11 @@ export function createSnackApp(deps) {
       if (e.type === 'taunt') app.tauntCount += 1;
       // Fight spectacle (game feel v3 section 8): display only.
       if (e.type === 'intro') audio.cues({ type: 'vs' }, ctx);
+      // Wind-up: the coach says "Squat to counter!" once per attack (clip counter_now; text until the clip exists).
+      if (e.type === 'windup') {
+        app.windupSaid = 3;
+        audio.say(MSG.COUNTER_NOW.spoken, { priority: 'normal' });
+      }
       if (e.type === 'segmentStart') {
         app.roundUntil = nowMs + 1300;
         app.roundNumber = e.index + 1;
@@ -979,6 +984,12 @@ export function createSnackApp(deps) {
         }
       }
       // Standing still while a Segment runs: the demon strikes after 8 s, then every 8 s.
+      // Wind-up countdown 3, 2, 1, "Squat!": one drum on "Squat!".
+      if (vNow.windup) {
+        const n = windupCount(vNow.windupElapsedMs ?? 0);
+        if (n === 0 && app.windupSaid !== 0) audio.cues({ type: 'beat' }, {});
+        app.windupSaid = n;
+      }
       // Only while the Segment runs and the body is in view (no HP lost while paused or out of frame).
       if (app.php) playerHit(hpTick(app.php, nowMs, hpActive(nowMs)), nowMs, {});
       if (app.runner.phase === 'ended' && app.finisherUntil > nowMs) return; // let the finisher play
@@ -1088,6 +1099,7 @@ export function createSnackApp(deps) {
       qi: v.qi ?? 0,
       qiMax: v.qiMax ?? 8,
       windup: !!v.windup,
+      windupCount: v.windup ? windupCount(v.windupElapsedMs ?? 0) : null,
       phase2: !!v.phase2,
       phase2Banner: nowMs < app.phase2Until,
       special: nowMs < app.specialUntil,

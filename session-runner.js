@@ -461,6 +461,7 @@ export function createSessionRunner(opts) {
       qi: st.qi,
       qiMax: QI_FULL,
       windup: st.phase === 'running' && !!st.attack && st.attack.windupSinceMs !== null,
+      windupElapsedMs: st.phase === 'running' && st.attack?.windupSinceMs != null ? nowMs - st.attack.windupSinceMs : null,
       phase2: st.phase2,
       tutorialStepIndex: st.tutorialStepIndex,
       missingKind: st.missingKind,

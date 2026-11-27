@@ -161,7 +161,7 @@ describe('ending early, pause and silence', () => {
   it('no silence longer than 5 s while Running', () => {
     const r = makeRunner(stop1, 0); // detector never counts
     const { events } = run(r);
-    expect(events.filter((e) => e.type === 'encourage').length).toBeGreaterThan(5);
+    expect(events.filter((e) => e.type === 'encourage').length).toBeGreaterThan(3); // shorter Segments since 2026-11-30
     const s = events.findIndex((e) => e.type === 'segmentStart');
     const e = events.findIndex((x) => x.type === 'segmentEnd');
     const times = events.slice(s, e + 1).map((x) => x.t);

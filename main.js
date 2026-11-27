@@ -113,7 +113,7 @@ function buildState() {
       loadProgress,
       snack: vm,
       debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps: renderFps, detectHz: fps,
-        people: vm.duet ? { detected: vm.duet.detected, counted: vm.duet.counted } : null },
+        people: vm.duet ? { detected: vm.duet.detected, counted: vm.duet.counted, why: vm.duet.guide?.why } : null },
     };
   }
   return {

@@ -226,7 +226,7 @@ describe('snack flow', () => {
     const { app, flush, advance, storage, log } = setup({ everyMs: 0 });
     app.intent('primary');
     await flush(); await flush();
-    await advance(60000);
+    for (let i = 0; i < 12 && app.state.screen === 'session' || i === 0; i++) await advance(10000); // 12 s idle hits; rests do not count
     const vm = app.viewModel();
     expect(vm.screen).toBe('results');
     expect(vm.results.caseKind).toBe('ko');

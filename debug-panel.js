@@ -56,7 +56,9 @@ export function composeLiveLines(landmarks, metrics, paused, fps, people = null,
   const lines = {};
   lines.fps = `FPS ${formatNumber(fps, 0)}` + (detectHz != null ? `  detect ${formatNumber(detectHz, 0)}/s` : '');
   // Palanquin Duet: poses detected and real, different people counted.
-  lines.people = people ? `people ${people.detected} detected, ${people.counted} counted` : '';
+  lines.people = people
+    ? `people ${people.detected} detected, ${people.counted} counted` + (people.why?.length ? ` [${people.why.join(',')}]` : '')
+    : '';
   if (paused) {
     lines.metrics = PAUSED_TEXT;
   } else {

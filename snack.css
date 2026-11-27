@@ -288,8 +288,20 @@ body.snack button { font-family: inherit; }
 @keyframes windup-pulse { to { transform: translateX(-50%) scale(1.25); } }
 .proj { position: absolute; left: 55%; top: 30vh; width: 9vh; height: auto; opacity: 0; filter: drop-shadow(0 4px 8px #000); }
 .proj.art-fallback { display: none; }
-.stage.phase2::after { content: ""; position: absolute; inset: 0; background: #0000004d; pointer-events: none; }
-.stage-demon.enraged { filter: drop-shadow(0 10px 20px #000) sepia(1) saturate(4) hue-rotate(-30deg) brightness(0.9); }
+/* 2026-12-01 (IMG_7293): phase 2 darkens only the background by 15% (painted first, under the demon and the
+   Apprentice); the demon keeps its colours with a red outer glow instead of the old sepia/hue tint. */
+.stage.phase2::before { content: ""; position: absolute; inset: 0; background: #00000026; pointer-events: none; }
+.stage-demon.enraged { filter: drop-shadow(0 0 10px #ff3b2f) drop-shadow(0 0 22px #ff3b2faa) drop-shadow(0 10px 20px #000); }
+/* Wind-up countdown "3, 2, 1, Squat!" in the middle of the screen (kept in low-effects mode). */
+.windup-count {
+  position: absolute; left: 0; right: 0; top: 34vh; z-index: 6; text-align: center; font-size: max(64px, 13vh); font-weight: 900; line-height: 1;
+  color: #fff; -webkit-text-stroke: 3px #000; text-shadow: 0 4px 0 #000, 0 0 18px #000; pointer-events: none;
+}
+.windup-count.go { color: #ffe08a; }
+.windup-cue {
+  position: absolute; left: 0; right: 0; top: calc(34vh + max(70px, 14vh)); z-index: 6; text-align: center; font-size: 3.4vh; font-weight: 800;
+  color: #fff; -webkit-text-stroke: 1.5px #000; text-shadow: 0 2px 0 #000; pointer-events: none;
+}
 .round-banner {
   position: absolute; left: 0; right: 0; top: 42vh; text-align: center; z-index: 4; font-size: 5.2vh; font-weight: 800; color: var(--gold);
   text-shadow: 0 4px 0 var(--red2), 0 0 18px #000; animation: banner-in 1.3s ease-out both;

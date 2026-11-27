@@ -56,6 +56,36 @@ function run(leftStarts, rightStarts, untilMs) {
   }, untilMs);
 }
 const START = 6000; // 1.5 s still + 3 s countdown + smoothing, with margin
+/** Head and shoulders (0–12) above the top of the frame, as with a low phone (boss's video 2026-12-01). */
+const headOut = (lm) => lm.map((p, i) => (i <= 12 ? { ...p, y: -0.1, visibility: 0.9 } : p));
+
+describe('standing up with heads out of frame, and short losses (boss test 2026-12-01)', () => {
+  it('two players with heads above the frame: no card, squats together still count', () => {
+    const left = [START, START + 2500];
+    const right = [START + 200, START + 2700];
+    const { m, out } = feed((t) => {
+      const L = poseAt(left, t);
+      const R = poseAt(right, t);
+      return [headOut(person(0.3, L.r, L.hipY)), headOut(person(0.7, R.r, R.hipY))];
+    }, START + 5000);
+    expect(out.some((e) => e.type === 'roundStart')).toBe(true);
+    expect(m.view(START + 5000).needTwo).toBe(false);
+    expect(m.view(START + 5000).syncs).toBe(2);
+  });
+  it('one player lost: no card within 2 s, the card after 3 s', () => {
+    const m = createDuoMode();
+    let t = 0;
+    for (; t <= START; t += 33) m.onPoses([person(0.3), person(0.7)], t);
+    const lostAt = t;
+    let cardAt1 = null;
+    for (; t <= lostAt + 3000; t += 33) {
+      m.onPoses([person(0.3)], t);
+      if (cardAt1 === null && t >= lostAt + 1000) cardAt1 = m.view(t).needTwo;
+    }
+    expect(cardAt1).toBe(false);
+    expect(m.view(t).needTwo).toBe(true);
+  });
+});
 
 describe('duo-mode with two real squat counters', () => {
   it('both players stand still, 3-2-1, then squats 0.3 s apart are a sync lift; 1.5 s apart are two solo lifts', () => {
@@ -94,10 +124,12 @@ describe('who counts as a person (boss test 2026-11-29)', () => {
   it('position guide: green / step back / not seen per side, and "step apart" when two merge into one', () => {
     const cut = (lm) => lm.map((p, i) => (i === 27 || i === 28 ? { ...p, visibility: 0.1 } : p));
     // Mirrored screen: camera x 0.7 is the screen's left player.
-    expect(positionGuide([person(0.3), person(0.7)])).toEqual({ left: 'ok', right: 'ok', tooClose: false });
-    expect(positionGuide([person(0.3), cut(person(0.7))])).toEqual({ left: 'back', right: 'ok', tooClose: false });
-    expect(positionGuide([cut(person(0.3))])).toEqual({ left: 'none', right: 'back', tooClose: false });
-    expect(positionGuide([])).toEqual({ left: 'none', right: 'none', tooClose: false });
+    expect(positionGuide([person(0.3), person(0.7)])).toMatchObject({ left: 'ok', right: 'ok', tooClose: false, headCut: false });
+    expect(positionGuide([person(0.3), cut(person(0.7))])).toMatchObject({ left: 'back', right: 'ok', tooClose: false });
+    expect(positionGuide([cut(person(0.3))])).toMatchObject({ left: 'none', right: 'back', tooClose: false });
+    expect(positionGuide([])).toMatchObject({ left: 'none', right: 'none', tooClose: false });
+    expect(positionGuide([headOut(person(0.3))]).headCut).toBe(true);
+    expect(duoGuideLine({ guide: { left: 'ok', right: 'none', tooClose: false, headCut: true }, needTwo: true })).toBe(MSG.DUO_HEAD_CUT);
     expect(positionGuide([person(0.5), person(0.56)]).tooClose).toBe(true);
     expect(duoGuideLine({ guide: { left: 'back', right: 'ok', tooClose: false }, needTwo: true })).toBe(MSG.DUO_LEFT_BACK);
     expect(duoGuideLine({ guide: { left: 'ok', right: 'back', tooClose: false }, needTwo: true })).toBe(MSG.DUO_RIGHT_BACK);

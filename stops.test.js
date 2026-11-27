@@ -25,7 +25,7 @@ describe('shipped map', () => {
   });
   it('only Stop 3 has a lion Segment, and it carries the squat replacement', () => {
     const lions = MAP_CONFIG.flatMap((s) => s.segments.filter((g) => g.moveId === 'lion'));
-    expect(lions).toEqual([{ moveId: 'lion', target: 4, replaceWhenLionOff: 'squat', seconds: 23 }]);
+    expect(lions).toEqual([{ moveId: 'lion', target: 4, replaceWhenLionOff: 'squat', seconds: 20 }]);
     expect(MAP_CONFIG[2].segments.at(-1).moveId).toBe('lion');
   });
   it('fallback map is Stop 1 alone and is itself valid', () => {

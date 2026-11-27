@@ -13,6 +13,7 @@ import { createDuoCalib, stepDuoCalib } from './duo-calibration.js';
 
 const SIDES = ['left', 'right'];
 export const COUNTDOWN_MS = 3000; // 3, 2, 1 after both players stood still for 1.5 s
+export const LOST_GRACE_MS = 2000; // after the start, a player missing this long brings the "two players" card back
 
 function createPlayer() {
   const counter = Object.create(RepCounter);
@@ -63,8 +64,11 @@ export function createDuoMode() {
     for (const side of SIDES) {
       const p = players[side];
       const raw = a[side];
-      p.lm = raw ? p.smoother.smooth(raw) : null;
+      // Lost for a moment after the start: keep the last position for up to 2 s (no card, no stop).
+      const started = duet.phase !== 'position';
+      p.lm = raw ? p.smoother.smooth(raw) : started && nowMs - (p.lastSeenMs ?? -Infinity) <= LOST_GRACE_MS ? p.lm : null;
       p.visible = !!raw && isPerson(p.lm) && VisibilityGuard.allVisible(p.lm);
+      if (p.visible) p.lastSeenMs = nowMs;
     }
     if (duet.phase === 'position') {
       const both = counted === 2 && players.left.visible && players.right.visible;
@@ -133,7 +137,8 @@ export function createDuoMode() {
 
   function view(nowMs) {
     const pal = palanquinPose(players.left.blend, players.right.blend);
-    const inView = SIDES.filter((s) => players[s].visible).length;
+    const started = duet.phase !== 'position';
+    const inView = SIDES.filter((s) => players[s].visible || (started && nowMs - (players[s].lastSeenMs ?? -Infinity) <= LOST_GRACE_MS)).length;
     return {
       phase: duet.phase,
       round: duet.round,

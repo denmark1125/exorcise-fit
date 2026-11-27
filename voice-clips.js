@@ -30,6 +30,7 @@ export const CLIP_BY_KEY = Object.freeze({
   MOVE_SUMO: 'move_sumo',
   GO: 'go',
   GO_LOWER: 'go_lower',
+  COUNTER_NOW: 'counter_now', // file pending (owner records it)
   KNEES_OUT: 'knees_out',
   SINK_DOWN: 'sink_down',
   CUE_SUMO: 'sumo_hold',

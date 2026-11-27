@@ -18,15 +18,26 @@ export const PERSON_MIN_HEIGHT = 0.18; // body box height, fraction of the frame
 export const SAME_PERSON_HIP_DX = 0.15; // hip midpoints closer than this = the same person twice
 export const SAME_PERSON_OVERLAP = 0.5; // boxes overlapping more than this = the same person twice
 const LEG_POINTS = [23, 24, 25, 26, 27, 28];
-/** Body box from all landmarks (normalised), or null. */
-export function bodyBox(lm) {
+/**
+ * Body box (normalised) from the landmarks that are seen, clamped to the frame, or null.
+ * 2026-12-01: a head or shoulders above the frame (phone low) no longer stretch the box; only
+ * the seen part inside the frame counts. points = which landmarks (default all).
+ */
+export function bodyBox(lm, points = null) {
   if (!lm || lm.length < 29) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of lm) {
-    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
-    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+  for (const i of points ?? lm.keys()) {
+    const p = lm[i];
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || (p.visibility ?? 1) < PERSON_MIN_VISIBILITY) continue;
+    const x = Math.min(1, Math.max(0, p.x));
+    const y = Math.min(1, Math.max(0, p.y));
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
   }
   return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
+}
+/** Head (nose to shoulders) out of the frame or not seen: the players should step back or tilt the phone. */
+export function headCut(lm) {
+  return [0, 11, 12].some((i) => !lm?.[i] || (lm[i].visibility ?? 0) < PERSON_MIN_VISIBILITY || lm[i].y < 0);
 }
 /** A pose is a person only with clear hips, knees and ankles and a body at least 25% of the frame tall. */
 export function isPerson(lm) {
@@ -46,7 +57,10 @@ export function positionGuide(poses) {
   const status = (lm) => (isPerson(lm) ? 'ok' : legsSeen(lm) ? 'none' : 'back');
   const okCount = bodies.filter(isPerson).length;
   const tooClose = okCount >= 2 && realPeople(bodies).length < okCount;
-  const out = { left: 'none', right: 'none', tooClose };
+  const out = { left: 'none', right: 'none', tooClose, headCut: bodies.some(headCut) };
+  // Debug panel: why each body is or is not a player (ok / legs not seen / too short / same person).
+  out.why = bodies.map((lm) => (!legsSeen(lm) ? 'legs' : !isPerson(lm) ? 'short' : 'ok'));
+  if (tooClose) out.why.push('dup');
   // Mirrored screen: a larger camera x is on the screen's left.
   const sorted = [...bodies].sort((a, b) => hipX(b) - hipX(a)).slice(0, 2);
   if (sorted.length === 2 && !tooClose) {
@@ -69,7 +83,10 @@ export function boxOverlap(a, b) {
 /** Two skeletons this close are one person detected twice. */
 export function samePerson(a, b) {
   const dx = Math.abs(hipX(a) - hipX(b));
-  return dx < SAME_PERSON_HIP_DX || boxOverlap(bodyBox(a), bodyBox(b)) > SAME_PERSON_OVERLAP;
+  // Overlap of the leg boxes (hips, knees, ankles): arms and heads of people side by side do not merge them.
+  const la = bodyBox(a, LEG_POINTS);
+  const lb = bodyBox(b, LEG_POINTS);
+  return dx < SAME_PERSON_HIP_DX || (!!la && !!lb && boxOverlap(la, lb) > SAME_PERSON_OVERLAP);
 }
 /**
  * The real people of one frame: poses that pass isPerson(), with duplicates of the same person

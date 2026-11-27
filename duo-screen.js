@@ -19,6 +19,7 @@ export function duoGuideLine(d) {
   if (g.left === 'back' && g.right === 'back') return MSG.DUO_BOTH_BACK;
   if (g.left === 'back') return MSG.DUO_LEFT_BACK;
   if (g.right === 'back') return MSG.DUO_RIGHT_BACK;
+  if (d.needTwo && g.headCut) return MSG.DUO_HEAD_CUT;
   return d.needTwo ? MSG.DUO_NEED_TWO : null;
 }
 const sideIcon = (ctx, status) => shapeMarkup(ctx.shape('stand'), `duo-side ${status}`);
