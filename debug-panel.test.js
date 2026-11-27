@@ -41,6 +41,10 @@ describe('composeLiveLines', () => {
   it('replaces stale numbers with the paused text', () => {
     expect(composeLiveLines(lms, { depthRatio: 0.5 }, true, 30).metrics).toBe(PAUSED_TEXT);
   });
+  it('the Palanquin Duet shows how many people were detected and counted', () => {
+    expect(composeLiveLines(lms, null, false, 30, { detected: 2, counted: 1 }).people).toBe('people 2 detected, 1 counted');
+    expect(composeLiveLines(lms, null, false, 30).people).toBe('');
+  });
 });
 
 describe('THRESHOLD_SPECS', () => {

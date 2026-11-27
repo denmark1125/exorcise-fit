@@ -10,7 +10,7 @@
  */
 import {
   MSG, getRoundFight, getResultsSentence, getStoppedAck, getConverted, getSegmentResult, getStopLabel,
-  getRestBanner, getUnitLabel, getMapTimeText, getPrimaryLabel, getLockHint,
+  getRestBanner, getUnitLabel, getMapTimeText, getPrimaryLabel, getLockHint, getCountdown,
 } from './messages.js';
 import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
@@ -38,6 +38,7 @@ const KO_MS = 2000;
 const MOVED_HIDE_AFTER_STOP_MS = 30 * 60000;
 const MOVED_PER_DAY = 3;
 import { createPlayerHp, hpOnRep, hpOnProjectile, hpTick, hpResetIdle, hpRestEnd, PLAYER_HP_MAX } from './player-hp.js';
+const POSE_FRESH_MS = 500; // a pose frame older than this means the body is not in view
 /** How long a cue ("Knees out!", "Counter!") holds the banner before it goes back to "Down"/"Up". */
 const CUE_SHOW_MS = 1500;
 import { comboRank } from './fight.js';
@@ -417,7 +418,7 @@ export function createSnackApp(deps) {
         }
       }
       // The Apprentice is hit: an uncountered projectile (−1).
-      if (e.type === 'projectileHit' && app.php) playerHit(hpOnProjectile(app.php), nowMs, ctx);
+      if (e.type === 'projectileHit' && app.php) playerHit(hpOnProjectile(app.php, hpActive(nowMs)), nowMs, ctx);
       if (e.type === 'counter') app.report.counters += 1;
       // The idle timer starts again whenever play (re)starts; a rest ends with full HP.
       if (app.php && (e.type === 'resume' || e.type === 'stopRequestExpired')) app.php = hpResetIdle(app.php, nowMs);
@@ -492,6 +493,10 @@ export function createSnackApp(deps) {
     finish(summary);
   }
 
+  /** The Apprentice can lose HP only while a Segment runs and a fresh pose frame shows the body. */
+  function hpActive(nowMs) {
+    return !!app.runner && app.runner.phase === 'running' && !!app.poseActive && nowMs - (app.poseAtMs ?? -Infinity) <= POSE_FRESH_MS;
+  }
   /** A hit on the Apprentice: red flash and shake, "player_hit"; at 0 HP the K.O. sequence. */
   function playerHit(r, nowMs, ctx) {
     app.php = r.state;
@@ -658,6 +663,10 @@ export function createSnackApp(deps) {
     app.combo = createCombo();
     app.beat = null;
     app.screen = 'duet';
+    // The stage shows only after its art is decoded (palanquin and both Apprentices; boss's test 2026-11-29).
+    app.duoArtReady = !deps.art?.whenDuetReady;
+    deps.art?.preloadDuet?.();
+    deps.art?.whenDuetReady?.().then(() => { app.duoArtReady = true; });
     deps.setNumPoses?.(2); // Requirement 2.1: two poses only in the Duet
     if (!deps.camera.isStreaming) {
       const cam = deps.camera.start();
@@ -696,6 +705,7 @@ export function createSnackApp(deps) {
   function dispatchDuo(events, nowMs) {
     for (const e of events) {
       if (e.type === 'unit') audio.cues({ type: 'unit', clean: true, index: e.index }, {});
+      if (e.type === 'countdown') audio.cues({ type: 'countdown', n: e.n }, {});
       if (e.type === 'roundStart') {
         audio.cues({ type: 'roundFight' }, {});
         app.beat = createBeat(nowMs); // one shared drum for both players
@@ -762,11 +772,13 @@ export function createSnackApp(deps) {
       finisher: app.finisherUntil > 0 && nowMs < app.finisherUntil + 1000,
       beatPhase: app.beat && v.phase === 'play' ? beatPhase(app.beat, nowMs) : null,
       pipHidden: app.pipHidden,
+      artReady: !!app.duoArtReady,
     };
   }
 
   function duetBanner(d, nowMs) {
     if (d.needTwo) return MSG.DUO_NEED_TWO;
+    if (d.countdown) return getCountdown(d.countdown);
     if (d.phase === 'position') return MSG.HOLD_STILL;
     if (d.phase === 'rest') return { text: getRestBanner(d.restLeftS ?? 0), distance: 'far' };
     if (app.duoCue && nowMs - (app.cueAtMs ?? 0) < CUE_SHOW_MS) return app.duoCue;
@@ -874,6 +886,7 @@ export function createSnackApp(deps) {
       const det = v.detectorId ? deps.detectors[v.detectorId] : null;
       const visible = !!det && det.missing(lm) === null;
       app.poseActive = v.phase === 'running' && visible;
+      app.poseAtMs = nowMs;
       const depthRatio = visible && deps.depthRatio ? deps.depthRatio(lm) : null;
       app.blend = smoothBlend(app.blend, playerDepthTarget({ phase: v.phase, visible, depthRatio }));
     }
@@ -961,7 +974,8 @@ export function createSnackApp(deps) {
         }
       }
       // Standing still while a Segment runs: the demon strikes after 8 s, then every 8 s.
-      if (app.php && app.runner.phase === 'running') playerHit(hpTick(app.php, nowMs, true), nowMs, {});
+      // Only while the Segment runs and the body is in view (no HP lost while paused or out of frame).
+      if (app.php) playerHit(hpTick(app.php, nowMs, hpActive(nowMs)), nowMs, {});
       if (app.runner.phase === 'ended' && app.finisherUntil > nowMs) return; // let the finisher play
       if (app.runner.phase === 'ended' && app.koUntil > nowMs) return; // let the K.O. play
       if (app.runner.phase === 'ended') {

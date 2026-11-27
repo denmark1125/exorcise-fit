@@ -11,6 +11,52 @@ export const DUET_REGEN_CAP = 3; // per round, shared rule with the Stops
 export const PALANQUIN_MAX_TILT = 15;
 
 const hipX = (lm) => (lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : null);
+// Who counts as a person (boss's iPhone test 2026-11-29: one still person was "two players in sync").
+export const PERSON_MIN_VISIBILITY = 0.6; // hips, knees and ankles
+export const PERSON_MIN_HEIGHT = 0.25; // body box height, fraction of the frame
+export const SAME_PERSON_HIP_DX = 0.15; // hip midpoints closer than this = the same person twice
+export const SAME_PERSON_OVERLAP = 0.5; // boxes overlapping more than this = the same person twice
+const LEG_POINTS = [23, 24, 25, 26, 27, 28];
+/** Body box from all landmarks (normalised), or null. */
+export function bodyBox(lm) {
+  if (!lm || lm.length < 29) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of lm) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+  }
+  return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
+}
+/** A pose is a person only with clear hips, knees and ankles and a body at least 25% of the frame tall. */
+export function isPerson(lm) {
+  const box = bodyBox(lm);
+  if (!box || box.y1 - box.y0 < PERSON_MIN_HEIGHT) return false;
+  return LEG_POINTS.every((i) => (lm[i].visibility ?? 0) >= PERSON_MIN_VISIBILITY);
+}
+/** Overlap area divided by the smaller box's area (0..1). */
+export function boxOverlap(a, b) {
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  if (w <= 0 || h <= 0) return 0;
+  const area = (q) => (q.x1 - q.x0) * (q.y1 - q.y0);
+  return (w * h) / Math.min(area(a), area(b));
+}
+/** Two skeletons this close are one person detected twice. */
+export function samePerson(a, b) {
+  const dx = Math.abs(hipX(a) - hipX(b));
+  return dx < SAME_PERSON_HIP_DX || boxOverlap(bodyBox(a), bodyBox(b)) > SAME_PERSON_OVERLAP;
+}
+/**
+ * The real people of one frame: poses that pass isPerson(), with duplicates of the same person
+ * removed (the taller box is kept). Returns at most 2 poses.
+ */
+export function realPeople(poses) {
+  const people = (poses ?? []).filter(isPerson)
+    .sort((a, b) => (bodyBox(b).y1 - bodyBox(b).y0) - (bodyBox(a).y1 - bodyBox(a).y0));
+  const kept = [];
+  for (const p of people) if (!kept.some((k) => samePerson(k, p))) kept.push(p);
+  return kept.slice(0, 2);
+}
 
 /**
  * Left and right players from this frame's poses (Requirement 2.2).

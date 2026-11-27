@@ -38,7 +38,8 @@ import { GestureDetector } from './gesture-detector.js';
 import { SmallDemons } from './small-demons.js';
 import { computeFrameMetrics } from './frame-metrics.js';
 import { browserArtLoader } from './art-loader.js';
-import { shape, mapArtKeys, stopArtKeys } from './snack-art.js';
+import { shape, mapArtKeys, stopArtKeys, duetArtKeys } from './snack-art.js';
+import { DUET_NODE } from './stops.js';
 import { renderMapScreen } from './map-screen.js';
 import { SNACK_SCREENS } from './snack-screens.js';
 import { renderDuet, renderDuetResults } from './duo-screen.js';
@@ -108,7 +109,8 @@ function buildState() {
       landmarks: lastLandmarks,
       loadProgress,
       snack: vm,
-      debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps },
+      debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps,
+        people: vm.duet ? { detected: vm.duet.detected, counted: vm.duet.counted } : null },
     };
   }
   return {
@@ -307,6 +309,8 @@ function initSnackMode() {
       },
       preloadStop: (stop) => artLoader.preload(stopArtKeys(stop)),
       whenStopReady: (stop) => artLoader.whenReady(stopArtKeys(stop), ART_START_WAIT_MS),
+      preloadDuet: () => artLoader.preload(duetArtKeys(DUET_NODE)),
+      whenDuetReady: () => artLoader.whenReady(duetArtKeys(DUET_NODE), ART_START_WAIT_MS),
     },
     gesture: GestureDetector,
     smallDemons: SmallDemons,

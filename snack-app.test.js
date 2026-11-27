@@ -80,10 +80,11 @@ function setup({ everyMs = 1000, cameraFails = null, howto = false, extra = {} }
     wall: () => 1_800_000_000_000 + t,
   });
   app.mount();
-  const advance = async (ms) => {
+  // lm: the pose of every frame ([] = nobody in view, null = no camera frames at all).
+  const advance = async (ms, lm = VISIBLE) => {
     const end = t + ms;
     for (; t <= end; t += 33) {
-      app.onPoseFrame(VISIBLE, t);
+      if (lm) app.onPoseFrame(lm, t);
       app.tick(t);
       if (t % 990 === 0) await Promise.resolve();
     }
@@ -236,6 +237,23 @@ describe('snack flow', () => {
     app.intent('primary');
     expect(app.state.screen).toBe('precheck');
     expect(app.state.stop.id).toBe('stop-1');
+  });
+
+  it('no body in view for 60 s (or no camera frames at all): HP stays full, no K.O. (boss test 2026-11-29)', async () => {
+    for (const lm of [[], null]) {
+      const { app, flush, advance, log } = setup({ everyMs: 0 });
+      app.intent('primary');
+      await flush(); await flush();
+      for (let i = 0; i < 600 && app.state.screen !== 'session'; i++) await advance(33); // pre-check and calibration
+      expect(app.state.screen).toBe('session');
+      const hits = log.filter((l) => l === 'cue:playerHit').length;
+      await advance(60000, lm);
+      const vm = app.viewModel();
+      expect(vm.screen).toBe('session');
+      expect(vm.playerHp ?? vm.segment?.playerHp).toBe(5);
+      expect(log.filter((l) => l === 'cue:playerHit').length).toBe(hits);
+      expect(log).not.toContain('cue:ko');
+    }
   });
 
   it('after a Stop the button is hidden for 30 minutes', async () => {

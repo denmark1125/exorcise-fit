@@ -14,8 +14,13 @@ const apprentice = (ctx, side) => `<div class="duo-player ${side}" data-live="du
 
 export function renderDuet(vm, ctx) {
   const d = vm.duet;
+  // The stage waits for its art (palanquin, both Apprentices) so no empty frames show.
+  if (!d.artReady) {
+    return { key: ['duet-loading', MSG.LOADING.text].join('|'),
+      html: `<div class="stage duo"></div><div class="pos-dim"></div><div class="pos-card"><div class="pos-line">${esc(MSG.LOADING.text)}</div></div>` };
+  }
   const card = d.needTwo
-    ? `<div class="pos-dim"></div><div class="pos-card">${shapeMarkup(ctx.shape('position'), 'pos-icon')}
+    ? `<div class="pos-dim"></div><div class="pos-card">${shapeMarkup(ctx.shape('positionDuo'), 'pos-icon')}
         <div class="pos-line">${esc(MSG.DUO_NEED_TWO.text)}</div></div>`
     : '';
   const pip = d.pipHidden

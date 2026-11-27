@@ -1,15 +1,23 @@
-// The Duet adapter with the real RepCounter (palanquin-duet Requirements 3.1, 4.1, 6).
+// The Duet adapter with the real RepCounter (palanquin-duet Requirements 3.1, 4.1, 6, 11).
 import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
 import { createDuoMode } from './duo-mode.js';
+import { isPerson, realPeople, samePerson } from './duo.js';
 
-const D = 0.25;
-/** One person at hip-centre x; depth ratio r (1 = standing). */
-function person(x, r = 1, hipY = 0.4) {
-  const lm = Array.from({ length: 33 }, () => ({ x, y: 0.5, visibility: 1 }));
-  lm[23] = { x: x - 0.04, y: hipY, visibility: 1 };
-  lm[24] = { x: x + 0.04, y: hipY, visibility: 1 };
-  lm[25] = { x: x - 0.04, y: hipY + r * D, visibility: 1 };
-  lm[26] = { x: x + 0.04, y: hipY + r * D, visibility: 1 };
+const D = 0.25; // standing hip-to-knee distance
+const FLOOR = 0.4 + 2 * D; // ankles stay on the floor
+
+/** One person at hip-centre x; depth ratio r (1 = standing); jit(i) adds noise per landmark. */
+function person(x, r = 1, hipY = 0.4, jit = () => 0, vis = 1) {
+  const at = (px, py, i) => ({ x: px + jit(i * 2), y: py + jit(i * 2 + 1), visibility: vis });
+  const lm = Array.from({ length: 33 }, (_, i) => at(x, hipY - 0.15, i));
+  lm[0] = at(x, hipY - 0.3, 0);
+  lm[23] = at(x - 0.04, hipY, 23);
+  lm[24] = at(x + 0.04, hipY, 24);
+  lm[25] = at(x - 0.04, hipY + r * D, 25);
+  lm[26] = at(x + 0.04, hipY + r * D, 26);
+  lm[27] = at(x - 0.04, FLOOR, 27);
+  lm[28] = at(x + 0.04, FLOOR, 28);
   return lm;
 }
 /** Depth and hip height during one squat that starts at t0 (counted when standing again, ~0.9 s). */
@@ -21,36 +29,125 @@ function squatAt(t, t0) {
   if (k < 900) return { r: 0.8, hipY: 0.43 };
   return { r: 1, hipY: 0.4 };
 }
-
-function run(leftStarts, rightStarts, untilMs) {
+const poseAt = (starts, t) => starts.reduce((s, t0) => (t - t0 >= 0 && t - t0 <= 1000 ? squatAt(t, t0) : s), { r: 1, hipY: 0.4 });
+/** Small deterministic noise source: amp × [-1, 1]. */
+function noise(seed, amp) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return ((s / 2 ** 32) * 2 - 1) * amp;
+  };
+}
+/** Feed frames every 33 ms; frame(t) returns that frame's poses. */
+function feed(frame, untilMs) {
   const m = createDuoMode();
   const out = [];
-  for (let t = 0; t <= untilMs; t += 33) {
-    const L = leftStarts.reduce((s, t0) => (t - t0 >= 0 && t - t0 <= 1000 ? squatAt(t, t0) : s), { r: 1, hipY: 0.4 });
-    const R = rightStarts.reduce((s, t0) => (t - t0 >= 0 && t - t0 <= 1000 ? squatAt(t, t0) : s), { r: 1, hipY: 0.4 });
-    // MediaPipe may return the two people in any order.
-    const poses = t % 66 ? [person(0.3, L.r, L.hipY), person(0.7, R.r, R.hipY)] : [person(0.7, R.r, R.hipY), person(0.3, L.r, L.hipY)];
-    out.push(...m.onPoses(poses, t), ...m.tick(t));
-  }
+  for (let t = 0; t <= untilMs; t += 33) out.push(...m.onPoses(frame(t), t), ...m.tick(t));
   return { m, out };
 }
+function run(leftStarts, rightStarts, untilMs) {
+  return feed((t) => {
+    const L = poseAt(leftStarts, t);
+    const R = poseAt(rightStarts, t);
+    // MediaPipe may return the two people in any order.
+    return t % 66 ? [person(0.3, L.r, L.hipY), person(0.7, R.r, R.hipY)] : [person(0.7, R.r, R.hipY), person(0.3, L.r, L.hipY)];
+  }, untilMs);
+}
+const START = 6000; // 1.5 s still + 3 s countdown + smoothing, with margin
 
 describe('duo-mode with two real squat counters', () => {
-  it('both players calibrate, then squats 0.3 s apart are a sync lift; 1.5 s apart are two solo lifts', () => {
-    const start = 3000; // after 1 s still + 1 s sample (+ smoothing)
-    const { m, out } = run([start, start + 4000], [start + 300, start + 5500], start + 9000);
+  it('both players stand still, 3-2-1, then squats 0.3 s apart are a sync lift; 1.5 s apart are two solo lifts', () => {
+    const { m, out } = run([START, START + 4000], [START + 300, START + 5500], START + 9000);
+    expect(out.filter((e) => e.type === 'countdown').map((e) => e.n)).toEqual([3, 2, 1]);
     expect(out.some((e) => e.type === 'roundStart')).toBe(true);
-    const v = m.view(start + 9000);
+    const v = m.view(START + 9000);
     expect(v.syncs).toBe(1);
     expect(out.filter((e) => e.type === 'soloTilt').length).toBe(2);
     expect(out.filter((e) => e.type === 'unit').length).toBe(4);
     expect(v.hp).toBe(20 - 2 + 2);
   });
 
+  it('squats before the 3-2-1 has finished never count', () => {
+    const { out } = run([1000, 2600], [1000, 2600], 5500);
+    expect(out.some((e) => e.type === 'unit' || e.type === 'syncHit')).toBe(false);
+  });
+
   it('with only one person in view the Duet does not start and asks for two players', () => {
     const m = createDuoMode();
-    for (let t = 0; t <= 4000; t += 33) m.onPoses([person(0.3)], t);
+    for (let t = 0; t <= 6000; t += 33) m.onPoses([person(0.3)], t);
     expect(m.phase).toBe('position');
-    expect(m.view(4000).needTwo).toBe(true);
+    expect(m.view(6000).needTwo).toBe(true);
+    expect(m.view(6000).countdown).toBe(null);
+  });
+});
+
+describe('who counts as a person (boss test 2026-11-29)', () => {
+  it('hips, knees and ankles need visibility 0.6 and the body at least 25% of the frame tall', () => {
+    expect(isPerson(person(0.5))).toBe(true);
+    expect(isPerson(person(0.5, 1, 0.4, () => 0, 0.55))).toBe(false);
+    const tiny = person(0.5).map((p) => ({ ...p, y: 0.5 + (p.y - 0.5) * 0.3 }));
+    expect(isPerson(tiny)).toBe(false);
+  });
+  it('two skeletons closer than 15% of the width, or overlapping, are the same person', () => {
+    expect(samePerson(person(0.5), person(0.6))).toBe(true);
+    expect(samePerson(person(0.3), person(0.7))).toBe(false);
+    expect(realPeople([person(0.5), person(0.51)]).length).toBe(1);
+    expect(realPeople([person(0.3), person(0.7)]).length).toBe(2);
+  });
+});
+
+describe('Property: nobody gets a sync lift for nothing (boss test 2026-11-29)', () => {
+  const squatTimes = fc.array(fc.integer({ min: 0, max: 40 }), { minLength: 1, maxLength: 12 })
+    .map((gaps) => gaps.reduce((acc, g) => [...acc, (acc.length ? acc[acc.length - 1] : 2000) + 1500 + g * 50], []))
+    .map((ts) => ts.filter((t) => t < 59000));
+
+  it('one person detected twice (copied skeleton, shared jitter, squatting or not) for 60 s: 0 sync lifts', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.25, max: 0.75, noNaN: true }), fc.double({ min: 0, max: 0.02, noNaN: true }),
+        fc.integer({ min: 1, max: 1e9 }), squatTimes, (x, dx, seed, starts) => {
+          const rnd = noise(seed, 0.01);
+          const { m, out } = feed((t) => {
+            const jit = Array.from({ length: 66 }, rnd);
+            const p = poseAt(starts, t);
+            return [person(x, p.r, p.hipY, (i) => jit[i]), person(x + dx, p.r, p.hipY, (i) => jit[i])];
+          }, 60000);
+          expect(out.some((e) => e.type === 'syncHit')).toBe(false);
+          expect(m.view(60000).syncs).toBe(0);
+        }),
+      { numRuns: 12 },
+    );
+  });
+
+  it('two people standing still with ±3% random jitter for 60 s: 0 sync lifts', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 1e9 }), fc.integer({ min: 1, max: 1e9 }), (seedL, seedR) => {
+        const rl = noise(seedL, 0.03);
+        const rr = noise(seedR, 0.03);
+        const { m, out } = feed(() => [person(0.3, 1, 0.4, () => rl()), person(0.7, 1, 0.4, () => rr())], 60000);
+        expect(out.some((e) => e.type === 'syncHit' || e.type === 'unit')).toBe(false);
+        expect(m.view(60000).syncs).toBe(0);
+      }),
+      { numRuns: 12 },
+    );
+  });
+
+  it('two people who really squat together (within 0.3 s) get every sync lift', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 20 }), { minLength: 1, maxLength: 5 }),
+        fc.array(fc.integer({ min: -300, max: 300 }), { minLength: 5, maxLength: 5 }), fc.integer({ min: 1, max: 1e9 }),
+        (gaps, offsets, seed) => {
+          const left = gaps.reduce((acc, g) => [...acc, (acc.length ? acc[acc.length - 1] + 1600 : START) + g * 50], []);
+          const right = left.map((t, i) => t + offsets[i]);
+          const rnd = noise(seed, 0.005);
+          const end = Math.max(...left, ...right) + 2000;
+          const { m } = feed((t) => {
+            const L = poseAt(left, t);
+            const R = poseAt(right, t);
+            return [person(0.3, L.r, L.hipY, () => rnd()), person(0.7, R.r, R.hipY, () => rnd())];
+          }, end);
+          expect(m.view(end).syncs).toBe(left.length);
+        }),
+      { numRuns: 20 },
+    );
   });
 });

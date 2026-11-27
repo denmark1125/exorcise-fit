@@ -79,8 +79,29 @@ export const positionShape = () => ({
   ],
 });
 
+/** Palanquin Duet position: the phone on the left, two figures side by side in full view 3 m away. */
+export const positionDuoShape = () => {
+  const figure = (cx) => [
+    { tag: 'circle', attrs: s({ cx, cy: 18, r: 8, 'stroke-width': 4 }) },
+    { tag: 'path', attrs: s({ d: `M${cx} 26 V54 M${cx} 33 L${cx - 11} 46 M${cx} 33 L${cx + 11} 46 M${cx} 54 L${cx - 9} 86 M${cx} 54 L${cx + 9} 86`, 'stroke-width': 4 }) },
+  ];
+  return {
+    viewBox: '0 0 180 100',
+    nodes: [
+      { tag: 'rect', attrs: s({ x: 8, y: 34, width: 22, height: 40, rx: 4, 'stroke-width': 4 }) },
+      { tag: 'circle', attrs: { cx: 19, cy: 68, r: 2.5, fill: INK } },
+      { tag: 'path', attrs: s({ d: 'M6 90 H174', 'stroke-width': 3, opacity: 0.6 }) },
+      { tag: 'path', attrs: s({ d: 'M38 82 H110 M38 82 l7 -5 M38 82 l7 5 M110 82 l-7 -5 M110 82 l-7 5', 'stroke-width': 3 }) },
+      { tag: 'text', attrs: { x: 74, y: 76, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: INK }, text: '3 m' },
+      ...figure(130),
+      ...figure(158),
+      { tag: 'rect', attrs: { x: 114, y: 4, width: 60, height: 86, rx: 6, fill: 'none', stroke: '#f2c14e', 'stroke-width': 2.5, 'stroke-dasharray': '6 5' } },
+    ],
+  };
+};
 export const SHAPES = Object.freeze({
   lock: lockShape, gear: gearShape, hands: raiseHandsShape, stand: standShape, squat: squatShape, position: positionShape,
+  positionDuo: positionDuoShape,
 });
 
 export function shape(name) {
@@ -105,9 +126,14 @@ export function stopArtKeys(stop) {
     'fx_hit_spark', 'fx_slash', 'fx_lion_blast', ...(stop.art.projectile ? [stop.art.projectile] : [])];
 }
 
-/** The art the Temple Fair Map paints first, then the rest in idle time. */
+/** The art the Palanquin Duet stage needs (decoded before the stage shows; boss's test 2026-11-29). */
+export function duetArtKeys(node) {
+  return [...new Set([node.art.palanquin, 'player_stand', 'player_squat', node.art.demon, node.art.background,
+    'fx_hit_spark', 'fx_slash'])];
+}
+/** The art the Temple Fair Map paints first (with the Duet node's palanquin icon), then the rest in idle time. */
 export function mapArtKeys(map) {
-  const first = ['bg_fairmap', map[0].art.demon];
+  const first = ['bg_fairmap', map[0].art.demon, 'palanquin'];
   const rest = [...map.map((s0) => s0.art.stamp), ...map.flatMap((s0) => [s0.art.background, s0.art.demon]), 'demon_knee', 'demon_shallow', 'coach'];
   return { first, rest: [...new Set(rest)].filter((k) => !first.includes(k)) };
 }

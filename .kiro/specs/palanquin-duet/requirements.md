@@ -26,9 +26,10 @@ It builds on the Exorcism Snack spec (`.kiro/specs/exorcism-snack/`): the same c
 1. WHILE a Duet runs, THE System SHALL detect up to two poses (`numPoses: 2`) and SHALL go back to one pose when the Duet ends.
 2. THE System SHALL split each frame's poses into left and right players by hip-midpoint x and SHALL match each pose to the nearest previous position, so that two people crossing paths do not swap control within one frame.
 3. IF the pose frame rate in a Duet stays under 20 fps for 3 s, THEN THE System SHALL switch the pose model to `pose_landmarker_lite` for the rest of the visit.
+4. (2026-11-29, boss's test) A pose SHALL count as a person only with hips, knees and ankles at visibility ≥ 0.6 and a body box at least 25% of the frame tall. Two poses whose hip midpoints are less than 15% of the frame width apart, or whose boxes overlap by more than 50%, SHALL count as one person. The debug panel SHALL show poses detected and people counted.
 
 ### Requirement 3: Getting into position
-1. THE Duet SHALL start only when both players have hips and knees in view and have stood still for 1 s; each player SHALL then get their own standing calibration (1 s sample).
+1. THE Duet SHALL start only when both players are in view (2.4) and have stood still for 1.5 s (their standing calibration is the mean of that window), followed by a 3-2-1 countdown; if a player leaves, the countdown restarts. No movement before the start SHALL count. The stage SHALL show only after its art is decoded. (Changed 2026-11-29 from "1 s still + 1 s sample".)
 2. WHILE fewer than two players are in view, THE System SHALL dim the stage and show one card "Two players: stand side by side, 3 m back" (zh-TW 「要兩個人：並排站到 3 公尺外」) and play the `duo_need_two` clip (at most every 8 s).
 
 ### Requirement 4: Counting per player

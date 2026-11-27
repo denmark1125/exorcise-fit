@@ -51,9 +51,11 @@ export function parseThresholdInput(raw, spec) {
 }
 
 /** Live-value lines for the given state (pure; used by render and tests). */
-export function composeLiveLines(landmarks, metrics, paused, fps) {
+export function composeLiveLines(landmarks, metrics, paused, fps, people = null) {
   const lines = {};
   lines.fps = `FPS ${formatNumber(fps, 0)}`;
+  // Palanquin Duet: poses detected and real, different people counted.
+  lines.people = people ? `people ${people.detected} detected, ${people.counted} counted` : '';
   if (paused) {
     lines.metrics = PAUSED_TEXT;
   } else {
@@ -88,7 +90,7 @@ function build(root) {
   root.textContent = '';
 
   const live = document.createElement('div');
-  for (const key of ['fps', 'metrics', 'lm23', 'lm24', 'lm25', 'lm26']) makeLine(live, key);
+  for (const key of ['fps', 'people', 'metrics', 'lm23', 'lm24', 'lm25', 'lm26']) makeLine(live, key);
   root.appendChild(live);
 
   const details = document.createElement('details');
@@ -131,7 +133,7 @@ export function render(state) {
   if (!built) build(root);
 
   const dv = state.debugValues ?? {};
-  const lines = composeLiveLines(state.landmarks, dv.metrics, !!dv.paused, dv.fps);
+  const lines = composeLiveLines(state.landmarks, dv.metrics, !!dv.paused, dv.fps, dv.people ?? null);
   for (const key of Object.keys(lines)) {
     if (liveEls[key] && lastText[key] !== lines[key]) {
       liveEls[key].textContent = lines[key];

@@ -19,3 +19,6 @@
 - [x] 5. Checkpoint: journal, commit, push, deploy
   - _Requirements: competition.md working rules_
   - Verify: tests and build pass; journal entry added
+- [x] 6. Boss's test fixes: art pre-decode, map icon, two-person card, real people only, 1.5 s still + 3-2-1
+  - _Requirements: 1.1, 2.4, 3.1, 3.2, 4.1, 10.1_
+  - Verify: `npx vitest --run duo-mode.test.js snack-art.test.js`; mutation: drop the same-person check in `realPeople()`, the copied-skeleton property goes red; 390 px screenshot shows palanquin and both Apprentices

@@ -8,10 +8,11 @@ import { EMASmoother } from './ema-smoother.js';
 import { VisibilityGuard } from './visibility-guard.js';
 import { computeFrameMetrics } from './frame-metrics.js';
 import { playerDepthTarget, smoothBlend } from './player-pose.js';
-import { assignPlayers, createSync, syncRep, syncTick, palanquinPose, createDuet, duetStep, duetStats } from './duo.js';
+import { realPeople, isPerson, assignPlayers, createSync, syncRep, syncTick, palanquinPose, createDuet, duetStep, duetStats } from './duo.js';
 import { createDuoCalib, stepDuoCalib } from './duo-calibration.js';
 
 const SIDES = ['left', 'right'];
+export const COUNTDOWN_MS = 3000; // 3, 2, 1 after both players stood still for 1.5 s
 
 function createPlayer() {
   const counter = Object.create(RepCounter);
@@ -27,12 +28,17 @@ export function createDuoMode() {
   let sync = createSync();
   let duet = createDuet();
   let lastFrameMs = 0;
+  let detected = 0; // poses MediaPipe returned this frame
+  let counted = 0; // real, different people among them
+  let countdownAt = null;
+  let countdownN = 3;
 
   function reset() {
     players = { left: createPlayer(), right: createPlayer() };
     prev = { leftX: null, rightX: null };
     sync = createSync();
     duet = createDuet();
+    countdownAt = null;
   }
 
   /** Apply one duet event and collect the outputs. */
@@ -46,21 +52,47 @@ export function createDuoMode() {
   function onPoses(poses, nowMs) {
     const out = [];
     lastFrameMs = nowMs;
-    const a = assignPlayers(poses, prev);
+    detected = (poses ?? []).length;
+    // Only real people, and one person detected twice counts once (boss's test 2026-11-29).
+    const people = realPeople(poses);
+    counted = people.length;
+    const a = assignPlayers(people, prev);
     prev = { leftX: a.leftX, rightX: a.rightX };
     for (const side of SIDES) {
       const p = players[side];
       const raw = a[side];
       p.lm = raw ? p.smoother.smooth(raw) : null;
-      p.visible = !!p.lm && VisibilityGuard.allVisible(p.lm);
+      p.visible = !!raw && isPerson(p.lm) && VisibilityGuard.allVisible(p.lm);
     }
     if (duet.phase === 'position') {
+      const both = counted === 2 && players.left.visible && players.right.visible;
       for (const side of SIDES) {
         const p = players[side];
-        p.calib = stepDuoCalib(p.calib, p.lm, p.visible, nowMs);
+        p.calib = both ? stepDuoCalib(p.calib, p.lm, p.visible, nowMs) : createDuoCalib();
         p.baseline = p.calib.baseline;
       }
-      if (players.left.baseline && players.right.baseline) apply({ type: 'start', atMs: nowMs }, out);
+      if (!both) {
+        countdownAt = null; // someone left: stand still again, then a fresh 3-2-1
+        return out;
+      }
+      if (players.left.baseline && players.right.baseline) {
+        if (countdownAt === null) {
+          countdownAt = nowMs;
+          countdownN = 3;
+          out.push({ type: 'countdown', n: 3, atMs: nowMs });
+        }
+        const n = 3 - Math.floor((nowMs - countdownAt) / 1000);
+        if (n < countdownN && n >= 1) {
+          countdownN = n;
+          out.push({ type: 'countdown', n, atMs: nowMs });
+        }
+        if (nowMs - countdownAt >= COUNTDOWN_MS) {
+          countdownAt = null;
+          // Nothing before the start counts: fresh counters for both players.
+          for (const side of SIDES) players[side].counter.reset();
+          apply({ type: 'start', atMs: nowMs }, out);
+        }
+      }
       return out;
     }
     const counting = duet.phase === 'play';
@@ -118,6 +150,9 @@ export function createDuoMode() {
       tiltDeg: pal.tiltDeg,
       needTwo: inView < 2 && duet.phase !== 'done',
       inView,
+      detected,
+      counted,
+      countdown: duet.phase === 'position' && countdownAt !== null ? Math.max(1, 3 - Math.floor((nowMs - countdownAt) / 1000)) : null,
       stats: duetStats(duet),
       landmarks: [players.left.lm, players.right.lm],
       stale: nowMs - lastFrameMs > 1500,

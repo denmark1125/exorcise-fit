@@ -30,6 +30,19 @@ describe('Property: HP always stays between 0 and 5', () => {
   });
 });
 
+describe('no HP lost while not active (boss test 2026-11-29)', () => {
+  it('60 s with no body in view: ticks and projectiles change nothing; the 8 s idle timer starts again on return', () => {
+    let s = createPlayerHp(0);
+    for (let t = 0; t <= 60000; t += 33) {
+      s = hpTick(s, t, false).state;
+      if (t % 5000 === 0) s = hpOnProjectile(s, false).state;
+    }
+    expect(s.hp).toBe(PLAYER_HP_MAX);
+    expect(hpTick(s, 60000 + IDLE_HIT_MS - 100, true).hit).toBe(false);
+    expect(hpTick(s, 60000 + IDLE_HIT_MS + 100, true).hit).toBe(true);
+  });
+});
+
 describe('moving keeps you standing', () => {
   it('a rep at least every 4 s, countering every wind-up, never loses HP', () => {
     fc.assert(fc.property(fc.array(fc.integer({ min: 300, max: 4000 }), { minLength: 5, maxLength: 60 }), (gaps) => {

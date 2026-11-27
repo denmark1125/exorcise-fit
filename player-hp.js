@@ -26,16 +26,24 @@ export function hpOnRep(s, nowMs, perfect) {
   return { state: { ...s, lastMoveMs: nowMs, lastIdleHitMs: nowMs, perfectRun: run }, healed: false };
 }
 
-/** A projectile that was not countered. */
-export function hpOnProjectile(s) {
-  if (s.hp <= 0) return { state: s, hit: false, ko: false };
+/**
+ * A projectile that was not countered. active = a Segment is running AND the body is in view;
+ * otherwise nothing happens (boss's test 2026-11-29: no HP is ever lost while paused or out of frame).
+ */
+export function hpOnProjectile(s, active = true) {
+  if (!active || s.hp <= 0) return { state: s, hit: false, ko: false };
   const hp = clamp(s.hp - 1);
   return { state: { ...s, hp }, hit: true, ko: hp === 0 };
 }
 
-/** Every tick while a Segment is Running: no move for 8 s → the demon strikes (then every 8 s). */
-export function hpTick(s, nowMs, running) {
-  if (!running || s.hp <= 0) return { state: s, hit: false, ko: false };
+/**
+ * Every tick. active = a Segment is running AND the body is in view. While not active the 8 s idle
+ * timer does not run (it starts again from now), so pausing, positioning, resting or stepping out of
+ * frame never costs HP. While active: no move for 8 s → the demon strikes (then every 8 s).
+ */
+export function hpTick(s, nowMs, active) {
+  if (!active) return { state: hpResetIdle(s, nowMs), hit: false, ko: false };
+  if (s.hp <= 0) return { state: s, hit: false, ko: false };
   if (nowMs - s.lastMoveMs >= IDLE_HIT_MS && nowMs - s.lastIdleHitMs >= IDLE_HIT_MS) {
     const hp = clamp(s.hp - 1);
     return { state: { ...s, hp, lastIdleHitMs: nowMs }, hit: true, ko: hp === 0 };
