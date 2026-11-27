@@ -60,6 +60,16 @@ function markerMarkup(s, L, ctx) {
   return button + pill;
 }
 
+/**
+ * "I got up and moved" (2026-11-29): with a one-line explanation; hidden right after a Stop and when the
+ * demon is already smallest; greyed out after 3 a day.
+ */
+function movedMarkup(mv) {
+  if (!mv || mv.hidden) return '';
+  if (mv.limit) return `<div class="moved-btn limit"><div>${esc(MSG.JUST_MOVED_BTN.text)}</div><small>${esc(MSG.JUST_MOVED_LIMIT.text)}</small></div>`;
+  return `<button class="btn btn-ghost moved-btn" data-intent="justMoved"><div>${esc(MSG.JUST_MOVED_BTN.text)}</div><small>${esc(MSG.JUST_MOVED_SUB.text)}</small></button>`;
+}
+
 /** The Palanquin Duet node: always open, a gold medal with the palanquin and a name pill. */
 function duetMarkup(m, ctx) {
   if (!m.duet) return '';
@@ -77,9 +87,12 @@ function settingsMarkup(m) {
   const days = [0, 1, 2, 3, 4, 5, 6].map(
     (i) => `<button class="btn day ${st.daysOff.includes(i) ? 'off' : 'work'}" data-intent="settingsDay" data-arg="${i}">${esc(getDayName(i))}</button>`,
   ).join('');
-  return `<div class="settings-sheet">
+  // One full-width switch with both languages; the current one is filled (2026-11-29).
+  const zh = m.lang === 'zh-TW';
+  return `<div class="settings-backdrop"></div><div class="settings-sheet">
     <div class="settings-title">${esc(MSG.SETTINGS_LANGUAGE.text)}</div>
-    <div class="settings-row"><button class="btn lang-switch" data-intent="lang">${esc(MSG.LANG_SWITCH.text)}</button></div>
+    <button class="lang-toggle" data-intent="lang" aria-label="中文 / English">
+      <span class="${zh ? 'on' : ''}">中文</span><span class="${zh ? '' : 'on'}">English</span></button>
     <div class="settings-title">${esc(MSG.SETTINGS_WORK_HOURS.text)}</div>
     <div class="settings-row"><span>${esc(MSG.SETTINGS_START.text)} ${hhmm(st.workStartMin)}</span>
       <button class="btn" data-intent="settingsTime" data-arg="workStartMin:-30">−</button>
@@ -115,15 +128,16 @@ export function renderMapScreen(vm, ctx) {
     <div class="map-sheet">
       ${toast}
       <div class="sheet-row">
-        <div class="sheet-demon">${ctx.img(m.demonKey, 'map-demon', m.demonName).replace('class="map-demon', `style="transform:scale(${m.demonScale.toFixed(3)})" class="map-demon`)}</div>
+        <div class="sheet-demon${m.moved?.fx ? ' shrinking' : ''}">${ctx.img(m.demonKey, 'map-demon', m.demonName).replace('class="map-demon', `style="transform:scale(${m.demonScale.toFixed(3)})" class="map-demon`)}</div>
         <div style="flex:1"><div class="dname">${esc(m.demonName)}</div><div class="meter">${meter}</div></div>
         <div class="stamps">${slots}</div>
       </div>
       <div class="sheet-time">${esc(m.timeText)}</div>
       ${sheetStatus(m.stops) ? `<div class="sheet-status">${esc(sheetStatus(m.stops))}</div>` : ''}
       <button class="btn btn-primary" data-intent="primary">${esc(m.primary.label)}</button>
-      <button class="btn btn-ghost" data-intent="justMoved">${esc(MSG.JUST_MOVED_BTN.text)}</button>
+      ${movedMarkup(m.moved)}
     </div>
+    ${m.moved?.fx ? `<div class="moved-banner">${esc(MSG.JUST_MOVED_DONE.text)}</div>` : ''}
     ${picker}${m.settingsOpen ? settingsMarkup(m) : ''}`;
   return { key: `${ctx.stage.w}x${ctx.stage.h}|${html}`, html };
 }

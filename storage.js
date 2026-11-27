@@ -20,7 +20,9 @@ export const KEY_SESSIONS = 'exfit.sessions';
 
 // The display language chosen in the settings ('en' or 'zh-TW'; owner, 2026-11-27).
 export const KEY_LANG = 'exfit.lang';
-export const ALLOWED_KEYS = [KEY_VERSION, KEY_SETTINGS, KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_LANG];
+export const KEY_TODAY = 'exfit.today';
+export const KEY_MOVED = 'exfit.moved';
+export const ALLOWED_KEYS = [KEY_VERSION, KEY_SETTINGS, KEY_DEMON, KEY_LAST_MOVED, KEY_PROGRESS, KEY_SESSIONS, KEY_LANG, KEY_TODAY, KEY_MOVED];
 export const RETIRED_KEYS = ['exfit.stamps'];
 
 // Requirement 7 criterion 4: object keys containing any of these (case-insensitive) are rejected.
@@ -131,6 +133,16 @@ export function sanitize(key, raw) {
     }
     case KEY_LANG:
       return raw === 'en' || raw === 'zh-TW' ? raw : null;
+    case KEY_TODAY: {
+      // Today's totals for the workout report, and when the last Stop ended (counts and times only).
+      if (!isObj(raw) || typeof raw.date !== 'string' || !DATE_RE.test(raw.date)) return null;
+      const n = (v) => (Number.isInteger(v) && v >= 0 && v <= 1e9 ? v : 0);
+      return { date: raw.date, squats: n(raw.squats), activeMs: n(raw.activeMs), lastEndMs: isTime(raw.lastEndMs) ? raw.lastEndMs : 0 };
+    }
+    case KEY_MOVED:
+      // "I got up and moved" taps today (at most 3 count).
+      if (!isObj(raw) || typeof raw.date !== 'string' || !DATE_RE.test(raw.date) || !isInt(raw.count, 0, 3)) return null;
+      return { date: raw.date, count: raw.count };
     default:
       return null;
   }
@@ -261,6 +273,8 @@ export function createStorage(backend, options = {}) {
       progress: { cleared: {} },
       sessions: [],
       lang: null, // null = follow navigator.language
+      today: null,
+      moved: null,
     };
     try {
       const v = storedVersion();
@@ -286,6 +300,8 @@ export function createStorage(backend, options = {}) {
         progress: readKey(KEY_PROGRESS) ?? defaults.progress,
         sessions: readKey(KEY_SESSIONS) ?? [],
         lang: readKey(KEY_LANG),
+        today: readKey(KEY_TODAY),
+        moved: readKey(KEY_MOVED),
       };
     } catch {
       return defaults;

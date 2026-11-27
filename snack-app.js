@@ -17,14 +17,14 @@ import { stopClipIds } from './voice-clips.js';
 import { createDuoMode } from './duo-mode.js';
 import { DUET_NODE } from './stops.js';
 import { localStop } from './stop-text.js';
-import { KEY_LANG } from './storage.js';
+import { KEY_LANG, KEY_TODAY, KEY_MOVED } from './storage.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
 import { createSessionRunner } from './session-runner.js';
 import { resolveSegments, chooseMap } from './stop-plan.js';
 import { MAP_CONFIG, FALLBACK_MAP } from './stops.js';
 import { ART } from './art-manifest.js';
 import { finishSession } from './snack-data.js';
-import { entryView, mapTimeText, applyGrowth, shrink, validateSettings } from './demon-time.js';
+import { entryView, mapTimeText, applyGrowth, shrink, validateSettings, localDateKey } from './demon-time.js';
 import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
 import { chooseSecondMove, lionEnabled } from './moves.js';
 import { playerDepthTarget, smoothBlend, createCombo, comboHit, comboValue } from './player-pose.js';
@@ -32,6 +32,12 @@ import { createBeat, beatIndex, beatPhase, beatCue, judgeRep, adaptPace } from '
 
 /** Slow-motion finish after the last hit, before the result screen (game feel v3). */
 const FINISHER_MS = 1600;
+/** K.O.: 0.6 s of slow motion, then "K.O.!" for a moment before the result card. */
+const KO_MS = 2000;
+/** "I got up and moved": hidden for 30 min after a Stop, at most 3 a day. */
+const MOVED_HIDE_AFTER_STOP_MS = 30 * 60000;
+const MOVED_PER_DAY = 3;
+import { createPlayerHp, hpOnRep, hpOnProjectile, hpTick, hpResetIdle, hpRestEnd, PLAYER_HP_MAX } from './player-hp.js';
 /** How long a cue ("Knees out!", "Counter!") holds the banner before it goes back to "Down"/"Up". */
 const CUE_SHOW_MS = 1500;
 import { comboRank } from './fight.js';
@@ -226,7 +232,10 @@ export function createSnackApp(deps) {
     combo: createCombo(),
     pipHidden: false,
     tauntCount: 0,
-    fx: { counter: 0, projectile: 0, special: 0 },
+    fx: { counter: 0, projectile: 0, special: 0, heal: 0, playerHit: 0 },
+    report: { perfect: 0, bestCombo: 0, counters: 0 },
+    php: null,
+    koUntil: 0,
     gestureState: null,
     resultsGesture: false,
     cue: null,
@@ -278,7 +287,10 @@ export function createSnackApp(deps) {
     app.beat = null;
     app.lastHit = null;
     app.finisherUntil = 0;
-    app.fx = { counter: 0, projectile: 0, special: 0 };
+    app.fx = { counter: 0, projectile: 0, special: 0, heal: 0, playerHit: 0 };
+    app.report = { perfect: 0, bestCombo: 0, counters: 0 };
+    app.php = null;
+    app.koUntil = 0;
     app.roundUntil = 0;
     app.roundNumber = 1;
     app.phase2Until = 0;
@@ -395,6 +407,22 @@ export function createSnackApp(deps) {
         const c = comboValue(app.combo, nowMs);
         if (c === 5 || c === 10) audio.cues({ type: 'drumRoll' }, ctx);
         if (c === 5) app.anchorUntil = nowMs + 1500; // the squat move name, small, on combo 5
+        // Workout report numbers and the Apprentice's HP (3 Perfects in a row heal 1).
+        if (kind === 'perfect') app.report.perfect += 1;
+        app.report.bestCombo = Math.max(app.report.bestCombo, c);
+        if (app.php) {
+          const h = hpOnRep(app.php, nowMs, kind === 'perfect');
+          app.php = h.state;
+          if (h.healed) app.fx.heal += 1;
+        }
+      }
+      // The Apprentice is hit: an uncountered projectile (−1).
+      if (e.type === 'projectileHit' && app.php) playerHit(hpOnProjectile(app.php), nowMs, ctx);
+      if (e.type === 'counter') app.report.counters += 1;
+      // The idle timer starts again whenever play (re)starts; a rest ends with full HP.
+      if (app.php && (e.type === 'resume' || e.type === 'stopRequestExpired')) app.php = hpResetIdle(app.php, nowMs);
+      if (e.type === 'segmentStart') {
+        app.php = !app.php ? createPlayerHp(nowMs) : e.index > 0 ? hpRestEnd(app.php, nowMs) : hpResetIdle(app.php, nowMs);
       }
       if (e.type === 'taunt') app.tauntCount += 1;
       // Fight spectacle (game feel v3 section 8): display only.
@@ -464,6 +492,20 @@ export function createSnackApp(deps) {
     finish(summary);
   }
 
+  /** A hit on the Apprentice: red flash and shake, "player_hit"; at 0 HP the K.O. sequence. */
+  function playerHit(r, nowMs, ctx) {
+    app.php = r.state;
+    if (!r.hit) return;
+    app.fx.playerHit += 1;
+    audio.cues({ type: 'playerHit' }, ctx);
+    if (r.ko && !app.koUntil) {
+      app.koUntil = nowMs + KO_MS; // slow motion 0.6 s, then the big "K.O.!"
+      audio.cancel();
+      audio.cues({ type: 'ko' }, ctx);
+      app.intents.push('ko');
+    }
+  }
+
   function finish(summary) {
     const stop = app.stop;
     summary.durationMs = app.sessionStartMono != null ? Math.max(0, mono() - app.sessionStartMono) : 0;
@@ -491,6 +533,38 @@ export function createSnackApp(deps) {
       demonBefore,
       demonAfter: fin.totalUnits >= 1 ? fin.data.demon.size : demonBefore,
     });
+    // Workout report (2026-11-29): this Stop's numbers and today's totals, counts and time only.
+    const dateKey = localDateKey(nowWall);
+    const prevToday = app.data.today && app.data.today.date === dateKey ? app.data.today : { date: dateKey, squats: 0, activeMs: 0 };
+    const today = {
+      date: dateKey,
+      squats: prevToday.squats + (summary.squats ?? 0),
+      activeMs: prevToday.activeMs + Math.round(summary.activeMs ?? 0),
+      lastEndMs: nowWall,
+    };
+    app.data = { ...app.data, today };
+    persist(KEY_TODAY, today);
+    app.results.report = {
+      squats: summary.squats ?? 0,
+      sumoSec: (summary.sumoHolds ?? 0) * 3,
+      hasSumo: (app.plan ?? []).some((p) => p.detectorId === 'sumo-hold'),
+      activeMs: summary.activeMs ?? 0,
+      perfect: app.report.perfect,
+      bestCombo: app.report.bestCombo,
+      counters: app.report.counters,
+      todaySquats: today.squats,
+      todayMs: today.activeMs,
+    };
+    if (summary.endReason === 'ko') {
+      // K.O.: not cleared, no Stamp, no blame. "Try again" restarts this Stop.
+      app.results = {
+        ...app.results, caseKind: 'ko', lines: [MSG.KO_CARD.text], info: [], stampState: 'none', stampText: MSG.KO.text,
+        primary: 'retry', primaryLabel: MSG.BTN_RETRY.text, secondaryLabel: MSG.BTN_BACK_TO_MAP.text,
+        spoken: [MSG.BTN_RETRY.spoken], retryStopId: stop.id,
+      };
+    } else if (app.results.stampState === 'have') {
+      app.results.spoken = [MSG.DEMON_DOWN.spoken, ...app.results.spoken]; // a replay: the coach's short summary
+    }
     app.screen = 'results';
     app.smallDemons = [];
     app.resultsSinceMs = mono();
@@ -517,16 +591,39 @@ export function createSnackApp(deps) {
     deps.resetPipeline();
   }
 
+  /**
+   * "I got up and moved" (2026-11-29): hidden for 30 min after a Stop and when the demon is already at
+   * its smallest; at most 3 a day (then greyed out with "Logged 3 times today").
+   */
+  function justMovedState(now = wall()) {
+    const d = app.data;
+    const size = d.hasRecord ? entryView(d, now).size : 0;
+    const lastEnd = d.today?.lastEndMs ?? 0;
+    const todayCount = d.moved && d.moved.date === localDateKey(now) ? d.moved.count : 0;
+    return {
+      hidden: size <= 0 || (lastEnd > 0 && now - lastEnd < MOVED_HIDE_AFTER_STOP_MS),
+      limit: todayCount >= MOVED_PER_DAY,
+      todayCount,
+    };
+  }
+
   function justMoved() {
     const now = wall();
+    const st = justMovedState(now);
+    if (st.hidden || st.limit) return;
     const d = app.data;
     const grown = d.hasRecord ? applyGrowth(d.demon, now, d.settings) : { size: 0, updatedAtMs: now };
     const demon = shrink(grown, JUST_MOVED_SHRINK_STEPS);
-    app.data = { ...d, hasRecord: true, demon, lastMoved: { atMs: now } };
+    const moved = { date: localDateKey(now), count: st.todayCount + 1 };
+    app.data = { ...d, hasRecord: true, demon, lastMoved: { atMs: now }, moved };
     persist(KEY_DEMON, demon);
     persist(KEY_LAST_MOVED, { atMs: now });
-    setNotice(MSG.JUST_MOVED);
-    audio.say(MSG.JUST_MOVED.spoken, { priority: 'normal' });
+    persist(KEY_MOVED, moved);
+    // Clear feedback: the demon on the card shrinks with a shake, a big line for 2 s, voice and a sound.
+    app.movedFxUntil = mono() + 2000;
+    app.movedFxCount = (app.movedFxCount ?? 0) + 1;
+    audio.unlock(); // inside the tap
+    audio.say(MSG.JUST_MOVED_DONE.spoken, { priority: 'normal' });
     audio.cues({ type: 'justMoved' }, {});
   }
 
@@ -744,6 +841,7 @@ export function createSnackApp(deps) {
     if (s === 'results') {
       if (name === 'primary') {
         if (app.results.primary === 'next-stop') handleStartTap(app.results.nextStopId, { fromGesture: arg === 'gesture' });
+        else if (app.results.primary === 'retry') handleStartTap(app.results.retryStopId, { fromGesture: arg === 'gesture' });
         else backToMap();
       } else if (name === 'secondary') backToMap();
       return;
@@ -862,7 +960,10 @@ export function createSnackApp(deps) {
           audio.cues({ type: 'beat' }, {});
         }
       }
+      // Standing still while a Segment runs: the demon strikes after 8 s, then every 8 s.
+      if (app.php && app.runner.phase === 'running') playerHit(hpTick(app.php, nowMs, true), nowMs, {});
       if (app.runner.phase === 'ended' && app.finisherUntil > nowMs) return; // let the finisher play
+      if (app.runner.phase === 'ended' && app.koUntil > nowMs) return; // let the K.O. play
       if (app.runner.phase === 'ended') {
         const summary = app.runner.summary();
         summary.unitNames = app.plan.map((p) => deps.detectors[p.detectorId].unitName);
@@ -892,6 +993,7 @@ export function createSnackApp(deps) {
       primary: { ...primary, label: getPrimaryLabel(primary.kind, pn, primary.label) },
       lang: getLang(),
       duet: { label: MSG.DUO_TITLE.text, marker: DUET_NODE.marker, palanquinKey: DUET_NODE.art.palanquin },
+      moved: { ...justMovedState(nowWall), fx: mono() < (app.movedFxUntil ?? 0), fxCount: app.movedFxCount ?? 0 },
       picker: app.picker
         ? map.filter((s) => open.has(s.id)).map((s, i) => ({ id: s.id, label: getStopLabel(i + 1, localStop(s).placeName) }))
         : null,
@@ -978,6 +1080,13 @@ export function createSnackApp(deps) {
       demoCoach: app.firstTime && v.phase === 'tutorial' && TUTORIAL_STEPS[v.tutorialStepIndex]?.shape === 'squat',
       lazyImps: v.imps,
       tauntCount: app.tauntCount,
+      // The Apprentice's HP (2026-11-29).
+      playerHp: app.php ? app.php.hp : PLAYER_HP_MAX,
+      playerHpMax: PLAYER_HP_MAX,
+      fxPlayerHit: app.fx.playerHit,
+      fxHeal: app.fx.heal,
+      ko: app.koUntil > 0 && nowMs >= app.koUntil - KO_MS + 600, // after 0.6 s of slow motion
+      koSlow: app.koUntil > 0 && nowMs < app.koUntil - KO_MS + 600,
     };
   }
 

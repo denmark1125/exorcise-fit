@@ -4,7 +4,7 @@
 
 Carrying a palanquin together is the classic image of a Taiwanese temple fair. This feature adds a two-player mode on **one phone**: two people stand side by side in front of the same camera, each controls one Apprentice under one end of the carrying pole, and the palanquin only moves forward when they squat together. Cross-device play is out of scope (listed as a next step in the README).
 
-It builds on the Exorcism Snack spec (`.kiro/specs/exorcism-snack/`): the same counting rules (Squat_Counter_Spec Req 4), the same "figure follows the depth only when the body is visible" rule, drum guide, hit effects, recorded coach voice, privacy rules and the rule that the player never loses.
+It builds on the Exorcism Snack spec (`.kiro/specs/exorcism-snack/`): the same counting rules (Squat_Counter_Spec Req 4), the same "figure follows the depth only when the body is visible" rule, drum guide, hit effects, recorded coach voice, and privacy rules. The Duet has no player HP or K.O. (the solo Stops gained them on 2026-11-29); the players never lose here.
 
 ## Glossary
 

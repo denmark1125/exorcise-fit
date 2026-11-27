@@ -108,7 +108,7 @@ const EN = {
   // ── Temple Fair Map (near, read with the phone in hand) ───────────────────
   MAP_TITLE: near('Temple Fair Map'),
   NO_STAMP: near('No stamp yet.'),
-  JUST_MOVED_BTN: near('I just moved'),
+  JUST_MOVED_BTN: near('I got up and moved'),
   JUST_MOVED: near('Thanks for telling us. The demon shrank.', {
     spoken: 'Thanks for telling us. The demon shrank.',
   }),
@@ -136,6 +136,26 @@ const EN = {
   MAP_CLEARED_TITLE: far('Map cleared! Well done.', {
     spoken: 'You cleared the whole map. Thank you for moving with us.',
   }),
+
+  // ── Player HP and K.O. (boss decision, 2026-11-29). No blame: "K.O." and "Try again" only. ──
+  KO: seg('K.O.!', 'K.O.!'),
+  KO_CARD: near('The demon knocked you out'),
+  BTN_RETRY: near('Try again', { spoken: 'Try again!' }),
+  PLAYER_HIT: say('Ouch!'),
+  PLAYER_LABEL: seg('You'),
+  // ── "I got up and moved" (2026-11-29) ──
+  JUST_MOVED_SUB: near('Even without the game — it shrinks the demon'),
+  JUST_MOVED_DONE: near('The demon shrank!', { spoken: 'The demon shrank!' }),
+  JUST_MOVED_LIMIT: near('Logged 3 times today'),
+  // ── Workout report (2026-11-29). Counts and time only; no calories, no health claims. ──
+  REPORT_TITLE: near('Workout report'),
+  REPORT_SQUATS: near('squats'),
+  REPORT_SUMO: near('sumo hold (s)'),
+  REPORT_TIME: near('active time'),
+  REPORT_PERFECT: near('Perfect'),
+  REPORT_COMBO: near('best combo'),
+  REPORT_COUNTER: near('counters'),
+  REPORT_TODAY: near('Today'),
 
   // ── Palanquin Duet (.kiro/specs/palanquin-duet) ──
   DUO_TITLE: near('Palanquin Duet'),
@@ -273,6 +293,16 @@ export const getConverted = (n) => {
   if (isZh()) return `打掉 ${k} 隻小鬼`;
   return `${k} ${k === 1 ? 'demon' : 'demons'} converted.`;
 };
+
+/** Minutes and seconds, "3:05". */
+export const formatMinSec = (ms) => {
+  const s = Math.max(0, Math.round((Number.isFinite(ms) ? ms : 0) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** The workout report's "today" line: "Today: 24 squats · 3:10" / 「今天累計：深蹲 24 下・3:10」. */
+export const getTodayLine = (squats, activeMs) =>
+  isZh() ? `今天累計：深蹲 ${int(squats)} 下・${formatMinSec(activeMs)}` : `Today: ${int(squats)} squats · ${formatMinSec(activeMs)}`;
 
 /** Stop label first line: "Stop 1: Temple Plaza" / 「第 1 站・廟埕」. */
 export const getStopLabel = (number, placeName) =>

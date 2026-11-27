@@ -59,6 +59,7 @@ Session structure is always warm-up → main sets → cool-down. Each session is
    No real ritual objects used as game mechanics (no divination blocks). No real temple names or logos. Describe it as "inspired by Taiwanese temple festival culture".
 3. **Safety**: only ask for depth the user can control. Jumping moves are opt-in. Wording is "form reminders", never "correction" or medical claims.
 4. **A companion, never a jailer**: the product supports and records the user's healthy habits; it never forces them. No locking the phone or the app until a session is done, no guilt messages, no punishment for stopping early or skipping days, no streak-loss penalties, no pushy notifications. The user can stop at any moment, and whatever they did is saved and acknowledged. Tone of every message: encouraging, like a friend.
+   Inside a Stop the Apprentice has 5 HP and can be knocked out ("K.O.!") by uncountered projectiles or by standing still; the card then offers "Try again" or "Back to map", with no blame words ("weak", "failed"). The Stop is simply not cleared yet; nothing already earned is taken away.
 5. **Plain language**: coach cues describe the outcome ("push the floor apart with your feet"), not anatomy ("activate your glute medius").
 
 ## Target users

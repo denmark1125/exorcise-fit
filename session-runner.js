@@ -82,6 +82,7 @@ export function createSessionRunner(opts) {
     // Fight spectacle (game feel v3 section 8): Qi, the demon's attacks, boss phase 2.
     qi: 0,
     attack: null,
+    activeMs: 0, // unpaused Segment time, for the workout report
     phase2: false,
     imps: createLazyImps(),
     lastThreeSaid: false,
@@ -164,7 +165,10 @@ export function createSessionRunner(opts) {
 
   function end(reason, nowMs, out) {
     if (st.phase === 'ended') return;
-    if (st.clock) st.clock = Clock.pause(st.clock, nowMs);
+    if (st.clock) {
+      st.clock = Clock.pause(st.clock, nowMs);
+      if (!tally[st.segmentIndex]?.completed) st.activeMs += Clock.elapsedMs(st.clock, nowMs);
+    }
     st.endReason = reason;
     setPhase('ended', nowMs);
     out.push({ type: 'sessionEnd', reason, atMs: nowMs });
@@ -182,6 +186,7 @@ export function createSessionRunner(opts) {
   function finishSegment(nowMs, out) {
     const i = st.segmentIndex;
     tally[i].completed = true;
+    if (st.clock) st.activeMs += Clock.elapsedMs(st.clock, nowMs); // exercise time, rests not included
     st.rem[i] = 0; // target hit, or the 60 s cap: either way the Segment is passed
     clearImps();
     out.push({ type: 'segmentEnd', index: i, moveId: plan[i].moveId, count: tally[i].units, unitName: detectorFor(i).unitName, atMs: nowMs });
@@ -225,6 +230,10 @@ export function createSessionRunner(opts) {
     }
     if (intents.includes('hidden')) {
       end('hidden', nowMs, out);
+      return out;
+    }
+    if (intents.includes('ko')) {
+      end('ko', nowMs, out); // the Apprentice was knocked out (player HP 0)
       return out;
     }
 
@@ -479,6 +488,9 @@ export function createSessionRunner(opts) {
           }
         : null,
       totalUnits: tally.reduce((a, t) => a + t.units, 0),
+      activeMs: st.activeMs,
+      squats: tally.filter((t) => t.detectorId === 'squats').reduce((a, t) => a + t.units, 0),
+      sumoHolds: tally.filter((t) => t.detectorId === 'sumo-hold').reduce((a, t) => a + t.units, 0),
       tally: tally.map((t) => ({ ...t, formErrors: { ...t.formErrors } })),
     };
   }

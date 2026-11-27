@@ -233,7 +233,7 @@ Feedback only: the counting rules, thresholds and privacy rules are unchanged, a
 
 ### Fight spectacle (owner's game feel v3 section 8, 2026-11-26)
 
-Original art only (record 16). Counting, clearing and privacy rules are unchanged, and the player never loses: being hit only lets the demon regain 1 HP, sharing the cap of 3 per Segment with taunts.
+Original art only (record 16). Counting, clearing and privacy rules are unchanged, and being hit lets the demon regain 1 HP, sharing the cap of 3 per Segment with taunts. (2026-11-29: the Apprentice now also loses 1 of 5 HP per uncountered hit or 8 s without movement and can be knocked out; a K.O. offers "Try again" with no blame and does not clear the Stop. See `player-hp.js`.)
 - **VS intro**: shown during the existing 3 s intro slot (Apprentice from the left, the Stop demon from the right, gold "VS", name plates); each Segment start shows "Round N — Fight!" with a drum hit.
 - **Qi and "醒獅破 Lion Burst"** (`fight.js`, pure; Qi kept in `SessionRunner`): +1 per counted rep, +2 for a Perfect (the caller passes it in with `bonusQi`) or a Counter, full at 8. When full, the next Sumo hold fires the special, or the next rep on a Stop without Sumo. The special takes 3 HP from the current Segment (never below 0), clears the lazy imps and plays a 1.6 s cinematic with `fx_lion_blast` and `fx_hit_spark`. "千斤墜 Iron Anchor" shows small at combo 5.
 - **Demon attacks**: every 8 s of Running (5 s in boss phase 2) a 1.5 s wind-up (red glow, "!"). A rep during it is a Counter (attack cancelled, +2 Qi, upgraded hit); otherwise the Stop's projectile (`art.projectile` in `stops.js`) flies at the Apprentice, who flinches. The timer restarts after a pause or Stop request.

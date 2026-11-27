@@ -52,6 +52,11 @@ export const CLIP_BY_KEY = Object.freeze({
   STAMP_NEW: 'stamp_new',
   NEXT_UNLOCKED: 'next_unlocked',
   MAP_CLEARED_TITLE: 'map_cleared',
+  // Player HP, K.O., "I got up and moved" (2026-11-29)
+  PLAYER_HIT: 'player_hit',
+  KO: 'ko',
+  BTN_RETRY: 'retry',
+  JUST_MOVED_DONE: 'just_moved',
   // Palanquin Duet
   DUO_INTRO: 'duo_intro',
   DUO_NEED_TWO: 'duo_need_two',

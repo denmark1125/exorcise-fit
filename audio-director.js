@@ -15,7 +15,7 @@ export const SESSION_EVENT_TYPES = Object.freeze([
   'intro', 'tutorialStep', 'tutorialEnd',
   'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
   'unit', 'formError', 'demonSpawn', 'demonConvert',
-  'beat', 'perfect', 'drumRoll', 'finisher',
+  'beat', 'perfect', 'drumRoll', 'finisher', 'playerHit', 'ko',
   'vs', 'roundFight', 'windup', 'counter', 'projectileHit', 'special', 'phase2',
   'secondsLeft', 'taunt', 'lastThree', 'impSpawn', 'rest', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
   'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
@@ -38,7 +38,7 @@ export function cuesFor(e, ctx = {}) {
     case 'calibrationStart':
       return { voice: normal(MSG.HOLD_STILL.spoken) };
     case 'calibrationDone':
-      return { tone: 'good', voice: normal(MSG.CALIBRATION_GOT_IT.spoken) };
+      return { voice: normal(MSG.CALIBRATION_GOT_IT.spoken) }; // getting into position: voice only
     case 'calibrationRetry':
       return { voice: normal(MSG.CALIBRATION_RETRY.spoken, { reminder: true, key: 'retry' }) };
     case 'prompt':
@@ -130,7 +130,7 @@ export function cuesFor(e, ctx = {}) {
     case 'impSpawn':
       return { tone: 'bad', voice: normal('', { clip: 'imp_appear', staleAfterMs: 2000 }) };
     case 'rest':
-      return { tone: 'good', voice: normal(MSG.REST.spoken) };
+      return { voice: normal(MSG.REST.spoken) };
     case 'secondsLeft':
       return { voice: normal(getSecondsLeft(e.n), { staleAfterMs: 2000 }) };
     case 'demonSpawn':
@@ -140,16 +140,22 @@ export function cuesFor(e, ctx = {}) {
     case 'encourage':
       return { voice: normal(e.n === 0 ? MSG.KEEP_GOING.spoken : MSG.YOU_GOT_THIS.spoken) };
 
+    // Paused, getting into position or resting: the coach's voice only, no beeps (2026-11-29).
     case 'pause':
-      return { tone: 'bad', voice: critical(MSG.PAUSED.spoken) };
+      return { voice: critical(MSG.PAUSED.spoken) };
     case 'resumeCountdown':
       return { voice: critical(MSG.RESUME.spoken) };
     case 'resume':
       return { tone: 'good' };
     case 'stopRequest':
-      return { tone: 'count', voice: critical(MSG.STOP_REQUEST.spoken) };
+      return { voice: critical(MSG.STOP_REQUEST.spoken) };
     case 'stopRequestExpired':
       return { tone: 'good' };
+    // The Apprentice is hit, and K.O. (2026-11-29).
+    case 'playerHit':
+      return { tone: 'playerhit', voice: critical(MSG.PLAYER_HIT.spoken, { clip: 'player_hit' }) };
+    case 'ko':
+      return { tone: 'ko', voice: critical(MSG.KO.spoken, { clip: 'ko' }) };
     case 'sessionEnd':
       return { tone: 'good' }; // the result lines are spoken by the result screen
     case 'results':
@@ -185,8 +191,9 @@ export function createAudio({ voice, tone, later = (fn, ms) => setTimeout(fn, ms
     cues(event, ctx) {
       const c = cuesFor(event, ctx);
       if (c.countTone) {
-        tone.play('count'); // the Count sound starts in the same tick (100 ms budget)
-        tone.play('hit'); // every counted Unit is also a hit on the demon (mockup v2)
+        // Each counted Unit is a hit on the demon, in the same tick (100 ms budget). No per-rep beep any
+        // more: the coach counts aloud (boss's test, 2026-11-29).
+        tone.play('hit');
       }
       if (c.tone) tone.play(c.tone);
       if (hasVoice(c.voice)) voice.speak(c.voice);

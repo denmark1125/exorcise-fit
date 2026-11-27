@@ -40,13 +40,19 @@ describe('every event is audible', () => {
     expect(cuesFor({ type: 'formError', kind: 'shallow' }).voice).toMatchObject({ text: 'Go a little lower.', priority: 'critical', reminder: true });
   });
 
-  it('a counted Unit plays the Count sound and the form tone in the same call', () => {
+  it('a counted Unit plays the hit and the form tone in the same call, and no per-rep beep', () => {
     const played = [];
     const a = createAudio({
       voice: { isAvailable: () => true, prime() {}, speak() {}, cancel() {} },
       tone: { unlock() {}, play: (n) => played.push(n) },
     });
     a.cues({ type: 'unit', clean: false, index: 1 });
-    expect(played).toEqual(['count', 'hit', 'bad']);
+    expect(played).toEqual(['hit', 'bad']);
+  });
+
+  it('paused, positioning and resting: voice only, no tones (2026-11-29)', () => {
+    for (const type of ['pause', 'stopRequest', 'rest', 'calibrationStart', 'calibrationDone', 'calibrationRetry', 'prompt']) {
+      expect(cuesFor({ type, entry: { text: 'x', spoken: 'y' } }).tone ?? null).toBeNull();
+    }
   });
 });

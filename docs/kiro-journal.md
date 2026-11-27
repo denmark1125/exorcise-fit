@@ -249,3 +249,17 @@ The goal is an honest record, including the mistakes.
 - Checked in headless Chrome (zh-TW): map node, Duet screen with the two-player card, Stop, results; no script errors. Not checked: two real people on a phone, the frame rate with two poses, the lite fallback.
 - The repository has no LICENSE file yet; the competition needs an OSI licence (owner's choice).
 - Tests: 437 → 459, all passing; build passes.
+### 2026-11-29 — Boss's iPhone test: player HP, "I got up and moved", sounds, report card, licence
+**My decisions**
+- (owner) The boss tested on an iPhone: standing still had no cost, the per-rep beep was harsh and square-wave sounds felt like an arcade, the "I just moved" button showed right after a Stop, the settings sheet was cramped, the ending jumped straight to the stamp with no summary.
+- (owner) The Apprentice gets 5 HP: −1 per uncountered projectile and per 8 s without movement; full at each rest end, +1 after 3 Perfects in a row; 0 HP is a K.O. with "Try again" / "Back to map", no stamp, no blame words. This replaces the old "the player never loses" rule (product.md principle 4, exorcism-snack design, palanquin-duet intro updated; the Duet keeps no HP).
+- (owner) "I got up and moved": hidden for 30 min after a Stop and when the demon is smallest, at most 3 a day. Sounds: no count beep, low drums and filtered noise only, silence (voice only) while paused, positioning or resting. One language toggle, 7 day-off buttons in one row, a dimmed backdrop. A report card before the stamp, no calories. MIT licence.
+**What Kiro did**
+- `player-hp.js` (pure) with a fast-check property (HP stays in 0–5) and a scenario test (one rep every 4 s and countering never reaches 0). The runner ends with intent `'ko'`; results get a retry button that restarts the same Stop.
+- `tone.js` rewritten with sine thuds and lowpass noise (new `playerhit`, `ko`); `audio-director.js` dropped the count beep and the tones on pause, stop request, rest and calibration done. New clips `player_hit`, `ko`, `retry`, `just_moved` mapped in `voice-clips.js`.
+- `storage.js`: `exfit.today` (today's squats and active time) and `exfit.moved` (taps per day), both inside try/catch. Report card: squats, Sumo seconds (only if done), active time m:ss without rests, Perfects, best combo, counters, today's total; the coach line reuses `stamp_new` / `demon_down`.
+- Settings sheet and report checked by screenshots at 390 px in zh and en (headless Chrome). Not screenshotted: the map right after a moved tap.
+- `LICENSE` (MIT) and an English `README.md` that lists only what is built.
+- The hooks `no-data-upload` and `ui-text-principles` are still off (credits); they go back on before submission.
+- Not checked on a phone: HP balance (is 8 s fair?), the new sounds on the iPhone speaker, the moved-button timing.
+- Tests: 459 → 483, all passing; build passes.

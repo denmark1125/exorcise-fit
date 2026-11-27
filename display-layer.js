@@ -362,6 +362,24 @@ function renderStage(root, sg, landmarks, video) {
       );
     }
   }
+  // The Apprentice's HP pips; a hit flashes the figure red and shakes the screen, a heal glows.
+  const pips = root.querySelectorAll('[data-pip]');
+  pips.forEach((p, i) => p.classList.toggle('on', i < (sg.playerHp ?? 5)));
+  if (sg.fxPlayerHit !== stageLast.playerHit) {
+    if (stageLast.playerHit !== undefined) {
+      q('player')?.animate?.([{ filter: 'none' }, { filter: 'sepia(1) saturate(6) hue-rotate(-30deg) brightness(1.2)' }, { filter: 'none' }], { duration: 400 });
+      root.querySelector('.stage')?.animate?.(
+        [{ transform: 'translate(0,0)' }, { transform: 'translate(-9px,4px)' }, { transform: 'translate(8px,-4px)' }, { transform: 'translate(0,0)' }],
+        { duration: 200 },
+      );
+      q('me')?.animate?.([{ background: 'rgba(200,30,20,0.9)' }, { background: 'rgba(20,12,30,0.72)' }], { duration: 500 });
+    }
+    stageLast.playerHit = sg.fxPlayerHit;
+  }
+  if (sg.fxHeal !== stageLast.heal) {
+    if (stageLast.heal !== undefined) q('me')?.animate?.([{ boxShadow: '0 0 0 0 #9fe3a8' }, { boxShadow: '0 0 24px 6px #9fe3a8' }, { boxShadow: '0 0 0 0 #9fe3a8' }], { duration: 700 });
+    stageLast.heal = sg.fxHeal;
+  }
   const qiBar = root.querySelector('[data-live="qi"]');
   if (qiBar) {
     const f = Math.min(1, (sg.qi ?? 0) / (sg.qiMax || 8));

@@ -13,6 +13,8 @@ import {
   KEY_PROGRESS,
   KEY_SESSIONS,
   KEY_LANG,
+  KEY_TODAY,
+  KEY_MOVED,
   KEY_VERSION,
 } from './storage.js';
 
@@ -257,6 +259,8 @@ describe('Property 6: Storage never accepts landmark-like data or unknown keys',
     [KEY_PROGRESS]: () => ({ cleared: { 'stop-1': '2026-11-05' } }),
     [KEY_SESSIONS]: () => [summary(1)],
     [KEY_LANG]: () => 'zh-TW',
+    [KEY_TODAY]: () => ({ date: '2026-11-29', squats: 24, activeMs: 120000, lastEndMs: 10 }),
+    [KEY_MOVED]: () => ({ date: '2026-11-29', count: 2 }),
   };
 
   // A key containing a forbidden word, with random case and random letter padding.

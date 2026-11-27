@@ -2,7 +2,7 @@
 // Validates: Requirements 1.1, 8.1-8.3, 20.8-20.10, 21.7-21.9, 23
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createSnackApp, buildResults, resultSentence } from './snack-app.js';
-import { createStorage } from './storage.js';
+import { createStorage, KEY_DEMON } from './storage.js';
 import { setCoach } from './status-bus.js';
 
 const VISIBLE = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
@@ -201,13 +201,57 @@ describe('snack flow', () => {
     expect(app.viewModel().notice.text).toMatch(/^Camera access was blocked/);
   });
 
-  it('"I just moved" shrinks the demon by 1, saves the time, uses no camera (Requirement 23)', () => {
+  it('"I got up and moved": hidden while the demon is smallest; shrinks it with feedback; 3 a day; no camera', () => {
     const { app, log, storage } = setup();
+    expect(app.viewModel().fairMap.moved.hidden).toBe(true); // first visit: the demon starts at size 0
+    storage.save(KEY_DEMON, { size: 4, updatedAtMs: 1_800_000_000_000 });
+    app.mount();
+    expect(app.viewModel().fairMap.moved).toMatchObject({ hidden: false, limit: false });
     app.intent('justMoved');
-    expect(app.viewModel().notice.text).toBe('Thanks for telling us. The demon shrank.');
+    expect(app.viewModel().fairMap.moved.fx).toBe(true);
+    expect(log).toContain("say:The demon shrank!");
     expect(storage.load().lastMoved).not.toBeNull();
+    app.intent('justMoved');
+    app.intent('justMoved');
+    expect(app.viewModel().fairMap.moved.limit).toBe(true);
+    const size = storage.load().demon.size;
+    app.intent('justMoved'); // the 4th does nothing
+    expect(storage.load().demon.size).toBe(size);
     expect(log).not.toContain('camera.start');
     expect(storage.load().progress.cleared).toEqual({});
+  });
+
+  it('K.O.: standing still loses HP; at 0 the result says K.O. with Try again, no stamp; Try again restarts the Stop', async () => {
+    const { app, flush, advance, storage, log } = setup({ everyMs: 0 });
+    app.intent('primary');
+    await flush(); await flush();
+    await advance(60000);
+    const vm = app.viewModel();
+    expect(vm.screen).toBe('results');
+    expect(vm.results.caseKind).toBe('ko');
+    expect(vm.results.lines).toEqual(['The demon knocked you out']);
+    expect(vm.results.primaryLabel).toBe('Try again');
+    expect(log).toContain('cue:ko');
+    expect(storage.load().progress.cleared).toEqual({});
+    app.intent('primary');
+    expect(app.state.screen).toBe('precheck');
+    expect(app.state.stop.id).toBe('stop-1');
+  });
+
+  it('after a Stop the button is hidden for 30 minutes', async () => {
+    const { app, storage, flush, advance } = setup();
+    storage.save(KEY_DEMON, { size: 4, updatedAtMs: 1_800_000_000_000 });
+    app.mount();
+    app.intent('primary');
+    await flush(); await flush();
+    await advance(58000);
+    expect(app.state.screen).toBe('results');
+    const rep = app.viewModel().results.report; // (the special move ends it a few reps early)
+    expect(rep.squats).toBeGreaterThan(5);
+    expect(rep.todaySquats).toBe(rep.squats);
+    expect(rep.activeMs).toBeGreaterThan(5000);
+    app.intent('secondary');
+    expect(app.viewModel().fairMap.moved.hidden).toBe(true);
   });
 });
 

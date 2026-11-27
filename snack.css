@@ -344,6 +344,62 @@ body.snack button { font-family: inherit; }
 }
 @keyframes vs-word { from { transform: translate(-50%, -50%) scale(3); opacity: 0; } }
 
+/* ── 2026-11-29: player HP, K.O., workout report, "I got up and moved", settings ── */
+.me { display: flex; gap: 1.5vw; align-items: center; padding: 0.6vh 2vw; flex: none; }
+.me-face { width: 4.6vh; height: 5.6vh; object-fit: cover; object-position: top; border-radius: 8px; }
+.me-face.art-fallback { width: 4.6vh; font-size: 1vh; }
+.pips { display: flex; gap: 3px; margin-top: 0.5vh; }
+.pips i { width: 2.2vh; height: 1.3vh; border-radius: 3px; background: #ffffff22; border: 1px solid #000; }
+.pips i.on { background: linear-gradient(#7dff9a, #2fbf58); }
+body.snack .hud .boss { flex: 1; min-width: 0; }
+body.snack .hud .count-box { min-width: 9vh; }
+body.snack .hud .count-box .n { font-size: 5.4vh; }
+.stage.slowmo { animation: slowmo 0.6s ease-out forwards; }
+@keyframes slowmo { to { filter: grayscale(0.6) brightness(0.7); transform: scale(1.04); } }
+.ko-overlay { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #0007; pointer-events: none; }
+.ko-text {
+  font-size: 13vh; font-weight: 800; color: #ff5a3c; text-shadow: 0 6px 0 #5c0f0b, 0 0 30px #000;
+  animation: finisher-text 0.8s cubic-bezier(.2,.8,.3,1.3) both;
+}
+/* Workout report: big numbers first, the stamp after. */
+.report { position: absolute; left: 4vw; right: 4vw; top: max(4vh, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 1.4vh; align-items: stretch; }
+.report-title { text-align: center; font-size: 4.2vh; font-weight: 800; color: var(--gold); text-shadow: 0 3px 0 #5c0f0b; }
+.report-title.ko { color: #ff7a5a; font-size: 6vh; }
+.report-ko { text-align: center; font-size: 3vh; font-weight: 800; }
+.report-main { display: flex; gap: 2.4vw; }
+.report-small { display: flex; gap: 2.4vw; }
+.rep { flex: 1; background: var(--glass); border-radius: 16px; padding: 1vh 1vw; text-align: center; }
+.rep-n { font-size: 3.6vh; font-weight: 800; line-height: 1.05; }
+.rep.main .rep-n { font-size: 7.2vh; color: var(--cream); }
+.rep-l { font-size: 1.8vh; opacity: 0.9; }
+.report-today { text-align: center; font-size: 2.6vh; font-weight: 800; background: #ffffff14; border-radius: 12px; padding: 0.8vh 2vw; }
+.report-line { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 1vh 3vw; font-size: 2vh; font-weight: 700; line-height: 1.25; }
+.report-stamp { display: flex; align-items: center; justify-content: center; gap: 3vw; font-size: 2.8vh; font-weight: 800; color: var(--gold);
+  animation: stamp-in 0.5s 1.2s cubic-bezier(.2,.8,.3,1.3) both; }
+@keyframes stamp-in { from { opacity: 0; transform: scale(2.4) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(-6deg); } }
+.report-stamp-img { width: 12vh; height: 12vh; filter: drop-shadow(0 6px 10px #000); }
+/* "I got up and moved" */
+.moved-btn { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.moved-btn small { font-size: 1.6vh; font-weight: 500; opacity: 0.85; color: var(--cream); }
+.moved-btn.limit { opacity: 0.5; text-align: center; color: #bbb; font-size: 2vh; font-weight: 800; padding: 1vh; }
+.sheet-demon.shrinking .map-demon { animation: moved-shrink 0.5s ease-out both; }
+@keyframes moved-shrink { 0% { scale: 1; rotate: 0deg; } 40% { scale: 0.85; rotate: -8deg; } 60% { rotate: 8deg; } 100% { scale: 0.85; rotate: 0deg; } }
+.moved-banner {
+  position: absolute; left: 4vw; right: 4vw; top: 40vh; z-index: 25; text-align: center; pointer-events: none;
+  font-size: 5vh; font-weight: 800; color: var(--gold); text-shadow: 0 4px 0 #5c0f0b, 0 0 20px #000;
+  animation: banner-in 2s ease-out both;
+}
+/* Settings: a full-screen dimmed layer; one full-width language switch; 7 days in one row. */
+.settings-backdrop { position: absolute; inset: 0; z-index: 19; background: #000000b3; pointer-events: auto; }
+.settings-sheet { z-index: 20; }
+.lang-toggle {
+  display: flex; width: 100%; min-height: 48px; padding: 0; border: 2px solid var(--gold); border-radius: 14px; overflow: hidden; background: transparent;
+}
+.lang-toggle span { flex: 1; display: grid; place-items: center; font-size: 2.4vh; font-weight: 800; color: var(--cream); white-space: nowrap; }
+.lang-toggle span.on { background: var(--gold); color: var(--ink); }
+.settings-days { display: grid !important; grid-template-columns: repeat(7, 1fr); gap: 1.2vw; }
+.settings-days .btn { width: 100% !important; min-width: 0; padding: 0.8vh 0 !important; font-size: 1.8vh !important; white-space: nowrap; }
+
 /* ── Palanquin Duet (.kiro/specs/palanquin-duet) ───────────────────────────── */
 .map-marker.duet .duet-medal { border-color: #ff9a4a; box-shadow: 0 0 0 4px #0006, 0 0 22px #ff9a4a99; animation: medal-pulse 1.6s infinite; overflow: hidden; }
 .duet-icon { width: 86%; height: auto; }

@@ -9,7 +9,7 @@
  * time, so the 中文 / English switch takes effect on the next screen change.
  */
 import { esc, shapeMarkup } from './display-layer.js';
-import { MSG } from './messages.js';
+import { MSG, formatMinSec, getTodayLine } from './messages.js';
 
 const imp = (k) =>
   k === 'knees'
@@ -93,12 +93,19 @@ export function renderSession(vm, ctx) {
   const playing = s.phase !== 'intro' && s.phase !== 'tutorial';
   const boss = `<div class="boss glass">${ctx.img(s.demonKey, '', s.demonName)}
       <div style="flex:1"><div class="boss-name">${esc(s.demonName)}</div><div class="hp"><b data-live="hp"></b></div></div></div>`;
+  // The Apprentice's HP, top left, facing the demon's bar like a fighting game (2026-11-29).
+  const pips = Array.from({ length: s.playerHpMax ?? 5 }, (_, i) => `<i data-pip="${i}"></i>`).join('');
+  const me = playing
+    ? `<div class="me glass" data-live="me">${ctx.img('player_stand', 'me-face', '')}
+        <div><div class="boss-name">${esc(MSG.PLAYER_LABEL.text)}</div><div class="pips" data-live="pips">${pips}</div></div></div>`
+    : '';
   const left = step
     ? `<div class="tut-card glass">${shapeMarkup(ctx.shape(step.shape), 'tut-shape')}</div>`
     : boss;
   const count = playing
     ? `<div class="count-box"><span class="n" data-live="count"></span><div class="l">${esc(s.unitLabel)}</div></div>`
     : '';
+  const ko = s.ko ? `<div class="ko-overlay"><div class="ko-text">${esc(MSG.KO.text)}</div></div>` : '';
   // The Segment bar keeps only numbers ("1/2", time); the instruction is in the banner.
   const seg = playing
     ? `<div class="seg"><span>${s.segmentNumber}/${s.segmentTotal}</span><div class="bar"><b data-live="bar"></b></div><span data-live="time"></span></div>`
@@ -110,8 +117,9 @@ export function renderSession(vm, ctx) {
   const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
     s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.poseActive,
     s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach,
-    s.vs, s.windup, s.special, s.phase2, vm.positionCard, MSG.BTN_STOP.text].join('|');
-  const html = `${stageMarkup(s, ctx)}${card}<div class="hud">${left}${count}</div>${seg}${qi}${s.hint ? hint(ctx) : ''}${stopButton()}`;
+    s.vs, s.windup, s.special, s.phase2, vm.positionCard, MSG.BTN_STOP.text, s.ko, s.koSlow].join('|');
+  const stage = stageMarkup(s, ctx).replace('<div class="stage', `<div class="stage${s.koSlow || s.ko ? ' slowmo' : ''}`);
+  const html = `${stage}${card}${ko}<div class="hud">${me}${count}${left}</div>${seg}${qi}${s.hint ? hint(ctx) : ''}${stopButton()}`;
   return { key, html };
 }
 
@@ -137,32 +145,38 @@ export function renderHowTo(vm, ctx) {
   return { key: html, html };
 }
 
-const fmtTime = (ms) => {
-  const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
-const fmtDelta = (d) => (d < 0 ? `−${Math.abs(d)}` : d > 0 ? `+${d}` : '0');
 
+/**
+ * The Stop result as a workout report first, then the stamp (boss, 2026-11-29): big numbers readable
+ * from 2 m (moves that were done, active time without rests, Perfect, best combo, counters, today's
+ * totals); the stamp slams in afterwards. Counts and time only, no calories or health claims.
+ * After a K.O. the same card says "The demon knocked you out" with "Try again".
+ */
 export function renderResults(vm, ctx) {
   const r = vm.results;
+  const rep = r.report ?? { squats: r.stats.units, activeMs: r.stats.durationMs, perfect: 0, bestCombo: 0, counters: 0 };
   const stamped = r.stampState === 'new' || r.stampState === 'have';
-  const hero = stamped
-    ? `<div class="burst"></div>${ctx.img(r.stampKey, 'bigstamp', 'Stamp')}${ctx.img(r.demonKey, 'hero-demon defeated', '')}`
-    : ctx.img(r.demonKey, `hero-demon ${r.stopDemonState}`, '');
-  const st = r.stats;
-  const sitting = ctx.img(r.sittingKey, 'sit', '').replace('class="sit', `style="transform:scale(${(r.sittingAfter / 2).toFixed(3)})" class="sit`);
-  const info = r.info
-    .map((l) => `<p class="${l === MSG.NEXT_UNLOCKED.text ? 'good' : ''}">${esc(l)}</p>`)
-    .join('');
+  const big = (n, label, cls = '') => `<div class="rep ${cls}"><div class="rep-n">${esc(n)}</div><div class="rep-l">${esc(label)}</div></div>`;
+  const moves = [
+    rep.squats > 0 || !rep.hasSumo ? big(rep.squats, MSG.REPORT_SQUATS.text, 'main') : '',
+    rep.hasSumo ? big(rep.sumoSec, MSG.REPORT_SUMO.text, 'main') : '',
+    big(formatMinSec(rep.activeMs), MSG.REPORT_TIME.text, 'main'),
+  ].join('');
+  const small = [big(rep.perfect, MSG.REPORT_PERFECT.text), big(rep.bestCombo, MSG.REPORT_COMBO.text), big(rep.counters, MSG.REPORT_COUNTER.text)].join('');
+  const info = r.info.map((l) => `<p class="${l === MSG.NEXT_UNLOCKED.text ? 'good' : ''}">${esc(l)}</p>`).join('');
+  const stamp = stamped
+    ? `<div class="report-stamp">${ctx.img(r.stampKey, 'report-stamp-img', 'Stamp')}<span>${esc(r.stampText)}</span></div>`
+    : '';
   const html = `<div class="res-dim"></div>
-    <div class="rtitle">${esc(r.stampText)}</div>
-    ${hero}
-    <div class="stats">
-      <div class="stat"><div class="n">${st.units}</div><div class="l">${esc(st.unitLabel)}</div></div>
-      <div class="stat"><div class="n">${sitting}${fmtDelta(st.demonDelta)}</div><div class="l">${esc(MSG.STAT_DEMON_SIZE.text)}</div></div>
-      <div class="stat"><div class="n">${fmtTime(st.durationMs)}</div><div class="l">${esc(MSG.STAT_TIME.text)}</div></div>
+    <div class="report">
+      <div class="report-title ${r.caseKind === 'ko' ? 'ko' : ''}">${esc(r.caseKind === 'ko' ? MSG.KO.text : MSG.REPORT_TITLE.text)}</div>
+      ${r.caseKind === 'ko' ? `<div class="report-ko">${esc(MSG.KO_CARD.text)}</div>` : ''}
+      <div class="report-main">${moves}</div>
+      <div class="report-small">${small}</div>
+      ${rep.todaySquats !== undefined ? `<div class="report-today">${esc(getTodayLine(rep.todaySquats, rep.todayMs))}</div>` : ''}
+      ${r.caseKind === 'ko' ? '' : `<div class="report-line">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`}
+      ${stamp}
     </div>
-    <div class="coachline">${ctx.img('coach', '', 'Coach')}<div class="txt">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>
     <div class="rbtns">
       <div class="res-info">${info}</div>
       ${r.cameraOn ? hint(ctx) : ''}
