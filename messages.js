@@ -162,6 +162,7 @@ const EN = {
   DUO_NEED_TWO: near('Two players: stand side by side, 3 m back', { spoken: 'Two players please. Stand side by side, three meters back.' }),
   DUO_TOGETHER: seg('Squat together!'),
   COUNTER_NOW: seg('Squat to counter!', 'Squat to counter!'),
+  TAP_TO_SKIP: near('Tap to skip'),
   WINDUP_GO: seg('Squat!'),
   DUO_HEAD_CUT: near('One step back so your heads are in frame, or tilt the phone back a little', { spoken: 'One step back so your heads are in frame.' }),
   DUO_LEFT_BACK: near('Left player: one step back', { spoken: 'Left player, one step back.' }),

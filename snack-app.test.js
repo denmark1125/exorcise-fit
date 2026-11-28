@@ -256,6 +256,14 @@ describe('snack flow', () => {
     }
   });
 
+  it('the first start of a Stop records it as seen in exfit.progress (replays then start at 3-2-1)', async () => {
+    const { app, flush, advance, storage } = setup();
+    app.intent('primary');
+    await flush(); await flush();
+    for (let i = 0; i < 600 && app.state.screen !== 'session'; i++) await advance(33);
+    expect(storage.load().progress.seen).toEqual(['stop-1']);
+  });
+
   it('after a Stop the button is hidden for 30 minutes', async () => {
     const { app, storage, flush, advance } = setup();
     storage.save(KEY_DEMON, { size: 4, updatedAtMs: 1_800_000_000_000 });

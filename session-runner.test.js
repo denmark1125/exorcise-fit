@@ -169,6 +169,24 @@ describe('ending early, pause and silence', () => {
   });
 });
 
+describe('replays and skipping (boss test 2026-12-03)', () => {
+  const stop1 = MAP_CONFIG[0];
+  it('a replay (quick): no tutorial, no spoken intro, the first countable squat within 5 s', () => {
+    const r = makeRunner(stop1, 1000, { quick: true });
+    const { events } = run(r, { maxMs: 8000 });
+    expect(events.some((e) => e.type === 'tutorialStep')).toBe(false);
+    expect(events.find((e) => e.type === 'intro').text).toBe(null);
+    expect(events.find((e) => e.type === 'segmentStart').t).toBeLessThanOrEqual(5000);
+  });
+  it('the first play keeps the full intro and demonstration; a tap skips straight to the 3-2-1', () => {
+    const full = run(makeRunner(stop1, 1000), { maxMs: 6000 }).events;
+    expect(full.some((e) => e.type === 'tutorialStep')).toBe(true);
+    const r = makeRunner(stop1, 1000);
+    const { events } = run(r, { maxMs: 9000, intentsAt: (t) => (t === 2013 ? ['skipIntro'] : []) });
+    expect(events.find((e) => e.type === 'segmentStart').t - 2013).toBeLessThanOrEqual(3100);
+  });
+});
+
 describe('defeat the demon (owner, 2026-11-25)', () => {
   const stop1 = MAP_CONFIG[0];
   const start = INTRO_SLOT_MS + TUTORIAL_PLANNED_MS + 5500;

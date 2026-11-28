@@ -44,6 +44,7 @@ export function cuesFor(e, ctx = {}) {
     case 'prompt':
       return { voice: normal(e.entry?.spoken ?? '', { reminder: true, key: e.entry?.text }) };
     case 'intro':
+      if (e.quick) return {}; // a replayed Stop: no spoken intro (2026-12-03)
       return { voice: normal(e.text ?? '', { clip: ctx.stopNumber ? `intro_${ctx.stopNumber}` : null }) };
     case 'tutorialStep':
       return { voice: normal(MSG[TUTORIAL_STEPS[e.index]?.key]?.spoken ?? '', { staleAfterMs: 3000 }) };
@@ -101,7 +102,7 @@ export function cuesFor(e, ctx = {}) {
     case 'phase2':
       return { tone: 'roar', voice: normal(MSG.PHASE_TWO.spoken) };
     case 'beat':
-      return { tone: 'drum' };
+      return { tone: e.up ? 'drumUp' : 'drum' };
     case 'perfect':
       return { tone: 'perfect' };
     case 'drumRoll':

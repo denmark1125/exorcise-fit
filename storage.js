@@ -119,7 +119,9 @@ export function sanitize(key, raw) {
         if (!STOP_ID_RE.test(id) || typeof date !== 'string' || !DATE_RE.test(date)) return null;
         cleared[id] = date;
       }
-      return { cleared };
+      // Stops whose full intro was already played once (2026-12-03): replays start at 3-2-1.
+      const seen = Array.isArray(raw.seen) ? raw.seen.filter((id) => typeof id === 'string' && STOP_ID_RE.test(id)) : [];
+      return seen.length ? { cleared, seen: [...new Set(seen)] } : { cleared };
     }
     case KEY_SESSIONS: {
       if (!Array.isArray(raw)) return null;

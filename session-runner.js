@@ -44,7 +44,8 @@ const LEAD_IN_MS = S.announceMs + 3 * S.countdownStepMs; // "Go" comes here, and
  *   startedAtMs: wall-clock ms of the Session start (for the Stamp date)
  */
 export function createSessionRunner(opts) {
-  const { stopId, intro, tutorial, plan, baseline, detectors, gesture = null, startedAtMs = 0, boss = false } = opts;
+  const { stopId, intro, tutorial, plan, baseline, detectors, gesture = null, startedAtMs = 0, boss = false, quick = false } = opts;
+  const QUICK_INTRO_MS = 1000;
   // The special move fires on the next Sumo hold once Qi is full; a Stop without Sumo fires it on the next rep.
   const planHasSumo = plan.some((p) => p.detectorId === 'sumo-hold');
   const tally = plan.map((p) => ({
@@ -236,17 +237,26 @@ export function createSessionRunner(opts) {
       end('ko', nowMs, out); // the Apprentice was knocked out (player HP 0)
       return out;
     }
+    // A tap during the intro or the demonstration skips straight to the 3-2-1 (2026-12-03).
+    if (intents.includes('skipIntro') && (st.phase === 'intro' || st.phase === 'tutorial')) {
+      if (st.phase === 'tutorial') out.push({ type: 'tutorialEnd', atMs: nowMs });
+      st.tutorialStepIndex = -1;
+      st.skipped = true;
+      beginSegment(0, nowMs, out);
+      return out;
+    }
 
     const since = nowMs - st.phaseStartMs;
     switch (st.phase) {
       case 'idle':
         setPhase('intro', nowMs);
-        out.push({ type: 'intro', text: intro, atMs: nowMs });
+        out.push({ type: 'intro', text: quick ? null : intro, quick, atMs: nowMs }); // a replay has no spoken intro
         break;
 
       case 'intro':
-        if (since >= INTRO_SLOT_MS) {
-          if (tutorial) {
+        // A replayed Stop (quick): 1 s VS, no demonstration (boss's test 2026-12-03).
+        if (since >= (quick ? QUICK_INTRO_MS : INTRO_SLOT_MS)) {
+          if (tutorial && !quick) {
             setPhase('tutorial', nowMs);
             st.tutorialStepIndex = 0;
             out.push({ type: 'tutorialStep', index: 0, atMs: nowMs });
@@ -280,7 +290,9 @@ export function createSessionRunner(opts) {
         break;
 
       case 'announce': {
-        const marks = [S.announceMs, S.announceMs + S.countdownStepMs, S.announceMs + 2 * S.countdownStepMs, LEAD_IN_MS];
+        // Quick start (replay or skipped intro): straight into 3, 2, 1 for the first Segment.
+        const ann = (quick || st.skipped) && st.segmentIndex === 0 ? 0 : S.announceMs;
+        const marks = [ann, ann + S.countdownStepMs, ann + 2 * S.countdownStepMs, ann + 3 * S.countdownStepMs];
         while (st.countdownSent < marks.length && since >= marks[st.countdownSent]) {
           const n = 3 - st.countdownSent; // 3, 2, 1, then 0 = go
           st.countdownSent += 1;

@@ -294,6 +294,15 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### 2026-12-03 — Drums a phone can play, shorter replays, Sumo bubble
+**My decisions**
+- (owner) On the iPhone the drum guide could not be heard, so nobody could squat on the beat; every start repeated the long intro; in the Stop 3 Sumo Segment the small "Go a little lower" bubble stayed on from 0:39 to the end (Claude's fake-camera test).
+**What Kiro did**
+- Cause: the guide drum was 58/87 Hz sine, below what a phone speaker plays (~200 Hz). `drum` ("Down") is now a falling 200 Hz drum + a 30 ms 1.5 kHz wood knock; new `drumUp` ("Up", at the bottom of each cycle) is quieter and higher; `hit` and `drumroll` bodies moved above 150 Hz, the old low tone stays as a quiet floor. Ducking under the coach's voice 50% → 80%. Tests: tonal energy of these sounds is mostly at 150 Hz or above; Up is higher and quieter than Down.
+- Replays: the first start of a Stop adds its id to `exfit.progress.seen` (no new key); later starts get a 1 s VS, no demonstration, no spoken intro and go straight to 3-2-1 (test: first countable squat at most 5 s after the start). A tap during any intro or demonstration skips to 3-2-1 ("Tap to skip").
+- The shallow imp and its bubble now show for 2 s, at most twice per Segment.
+- Not checked on a phone: how loud the new drum is on an iPhone speaker.
+
 ### 2026-12-02 — Last small batch: Sumo cue, counter_now clip, hooks back on
 **My decisions**
 - (owner) Claude tested the live site with a real squat video as a fake camera: the Duet worked (both players seen standing and squatting, 10 sync lifts, cleared in 33 s), and the Stop 3 countdown and "Squat to counter!" showed. Still wrong: "Sink down" kept repeating in the Stop 3 Sumo Segment. The owner's recorded `counter_now` clips (zh, en) are added.

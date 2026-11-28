@@ -10,10 +10,11 @@ No music, no recordings and no external audio files are used yet. The Coach voic
 | `bad` | form error (Small demon appears), lazy imp | generated in code, no external file (`tone.js`, low sine thud and a short lowpass noise) |
 | `converted` | Small demon converted, "I just moved" | generated in code, no external file (`tone.js`, three rising notes) |
 | `stamp` | new Stamp on the Stop result screen, Map cleared | generated in code, no external file (`tone.js`, low thump plus click) |
-| `hit` | each counted Unit, as a hit on the demon | generated in code, no external file (`tone.js`, low sine drum and a short white-noise burst through a lowpass filter) |
-| `drum` | the drum guide beat, one per squat cycle | generated in code, no external file (`tone.js`, low sine drum only) |
+| `hit` | each counted Unit, as a hit on the demon | generated in code, no external file (`tone.js`, 180 Hz sine drum over a low floor and a short white-noise burst through a lowpass filter) |
+| `drum` | the drum guide "Down" beat, once per squat cycle | generated in code, no external file (`tone.js`, a falling 200 Hz sine drum plus a 30 ms 1.5 kHz triangle wood knock, with a quiet 70 Hz floor) |
+| `drumUp` | the drum guide "Up" beat, at the bottom of each squat cycle | generated in code, no external file (`tone.js`, the same drum quieter and higher: 260 Hz plus a 1.9 kHz knock) |
 | `perfect` | a Perfect rep (on the beat) | generated in code, no external file (`tone.js`, a short low gong: a few sine partials and a little noise) |
-| `drumroll` | combo 5 and combo 10 | generated in code, no external file (`tone.js`, seven quick low sine hits and a final thud) |
+| `drumroll` | combo 5 and combo 10 | generated in code, no external file (`tone.js`, seven quick 170–220 Hz sine hits and a final drum with a wood knock) |
 | `finisher` | the last hit that defeats the demon | generated in code, no external file (`tone.js`, low boom plus three rising notes) |
 | `windup` | the demon winding up an attack (fight spectacle) | generated in code, no external file (`tone.js`, four rising low sine knocks) |
 | `counter` | a Counter: a rep during the wind-up | generated in code, no external file (`tone.js`, high click, triangle note and low knock) |

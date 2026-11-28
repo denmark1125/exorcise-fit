@@ -8,8 +8,11 @@
  */
 import { TONE_MASTER_GAIN } from './snack-constants.js';
 
+export const DUCK_LEVEL = 0.8; // 2026-12-03: the guide drum must stay audible under the coach's voice
 const thud = (f, at, len, gain = 0.9) => ({ f, at, len, wave: 'sine', gain });
 const hiss = (cutoff, at, len, gain = 0.5) => ({ noise: true, cutoff, at, len, gain });
+// A short wooden knock (temple woodblock): a triangle wave, too short to sound electronic.
+const knock = (f, at, len, gain = 0.6) => ({ f, at, len, wave: 'triangle', gain });
 
 export const TONE_RECIPES = Object.freeze({
   count: [thud(320, 0, 0.05, 0.5)], // a soft wood knock (countdown, Stop request); not played per rep any more
@@ -17,14 +20,19 @@ export const TONE_RECIPES = Object.freeze({
   bad: [thud(110, 0, 0.18), hiss(500, 0, 0.08, 0.35)],
   converted: [thud(392, 0, 0.08, 0.5), thud(523, 0.07, 0.08, 0.5), thud(659, 0.14, 0.18, 0.45)],
   stamp: [thud(80, 0, 0.3), hiss(1200, 0, 0.05, 0.5)],
-  // A hit on the demon: a low drum and a short noise burst.
-  hit: [thud(70, 0, 0.16), hiss(900, 0, 0.07, 0.6)],
-  // The drum guide: one low drum, nothing high.
-  drum: [thud(58, 0, 0.26), thud(87, 0, 0.08, 0.4)],
+  // 2026-12-03 (boss's iPhone): phone speakers play almost nothing under ~200 Hz, so the 58/87 Hz drum
+  // was silent. Every drum now has a body above 150 Hz plus a 1–2 kHz wood knock ("dong" + "kok");
+  // the old low tone stays only as a quiet floor.
+  // A hit on the demon: drum body, a low floor and a short noise burst.
+  hit: [thud(180, 0, 0.14, 0.8), thud(70, 0, 0.16, 0.4), hiss(900, 0, 0.07, 0.6)],
+  // The drum guide, "Down": a falling 200 Hz drum body + a 1.5 kHz wood knock (30 ms).
+  drum: [thud(200, 0, 0.2, 0.95), knock(1500, 0, 0.03, 0.7), thud(70, 0, 0.18, 0.3)],
+  // The drum guide, "Up": the same sound, quieter and higher, so Down and Up are easy to tell apart.
+  drumUp: [thud(260, 0, 0.14, 0.55), knock(1900, 0, 0.03, 0.45)],
   // Perfect: a short, low gong (a few partials of a struck metal plate).
   perfect: [thud(196, 0, 0.5, 0.55), thud(294, 0, 0.35, 0.3), thud(415, 0.01, 0.2, 0.2), hiss(2500, 0, 0.03, 0.2)],
-  drumroll: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36].map((at, i) => thud(80 + i * 4, at, 0.07, 0.7))
-    .concat([thud(60, 0.42, 0.32), hiss(700, 0.42, 0.08, 0.4)]),
+  drumroll: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36].map((at, i) => thud(170 + i * 8, at, 0.07, 0.7))
+    .concat([thud(190, 0.42, 0.3), knock(1500, 0.42, 0.03, 0.5), thud(60, 0.42, 0.32, 0.3), hiss(700, 0.42, 0.08, 0.4)]),
   // Fight spectacle.
   windup: [0, 0.12, 0.24, 0.36].map((at, i) => thud(150 + i * 40, at, 0.1, 0.5)),
   counter: [thud(90, 0, 0.15), hiss(1500, 0, 0.05, 0.6), thud(330, 0.04, 0.12, 0.4)],
@@ -55,11 +63,11 @@ export function createTone(getCtor) {
 
   return {
     get unlocked() { return ctx !== null; },
-    /** Ducking: drums and tones at 50% while the coach's voice clip plays, back to full after. */
+    /** Ducking: drums and tones at 80% (was 50%) while the coach's voice clip plays, so the guide drum stays audible. */
     duck(on) {
       if (!ctx || !master) return;
       try {
-        master.gain.setValueAtTime(TONE_MASTER_GAIN * (on ? 0.5 : 1), ctx.currentTime);
+        master.gain.setValueAtTime(TONE_MASTER_GAIN * (on ? DUCK_LEVEL : 1), ctx.currentTime);
       } catch {
         // ignore
       }

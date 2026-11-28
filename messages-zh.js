@@ -96,6 +96,7 @@ export const ZH = Object.freeze({
   DUO_NEED_TWO: ['要兩個人：並排站到 3 公尺外', '要兩個人喔，並排站到三公尺外。'],
   DUO_LEFT_BACK: ['左邊的人再退一步', '左邊的人，再退一步。'],
   COUNTER_NOW: ['蹲下反擊！', '蹲下反擊！'],
+  TAP_TO_SKIP: ['點一下跳過', ''],
   WINDUP_GO: ['蹲！', ''],
   DUO_HEAD_CUT: ['再退一步，頭要入鏡（或手機往後傾一點）', '再退一步，頭要入鏡。'],
   DUO_RIGHT_BACK: ['右邊的人再退一步', '右邊的人，再退一步。'],

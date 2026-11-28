@@ -1,6 +1,29 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createTone, TONE_RECIPES } from './tone.js';
+import { createTone, TONE_RECIPES, DUCK_LEVEL } from './tone.js';
+
+describe('phone speakers can play the drums (boss test 2026-12-03)', () => {
+  const tonal = (r) => r.filter((n) => !n.noise);
+  // Energy ~ gain² × length, per partial.
+  const energy = (notes) => notes.reduce((s, n) => s + n.gain * n.gain * n.len, 0);
+  for (const name of ['drum', 'drumUp', 'hit', 'drumroll']) {
+    it(`${name}: most of its tonal energy is at 150 Hz or above`, () => {
+      const notes = tonal(TONE_RECIPES[name]);
+      expect(energy(notes.filter((n) => n.f >= 150))).toBeGreaterThan(energy(notes.filter((n) => n.f < 150)));
+    });
+  }
+  it('"Down" and "Up" sound different: Up is higher and quieter; both have a 1–2 kHz knock', () => {
+    const body = (r) => tonal(r).filter((n) => n.f >= 150 && n.f < 1000)[0];
+    const knockOf = (r) => tonal(r).find((n) => n.f >= 1000 && n.f <= 2000 && n.len <= 0.03);
+    expect(body(TONE_RECIPES.drumUp).f).toBeGreaterThan(body(TONE_RECIPES.drum).f);
+    expect(body(TONE_RECIPES.drumUp).gain).toBeLessThan(body(TONE_RECIPES.drum).gain);
+    expect(knockOf(TONE_RECIPES.drum)).toBeTruthy();
+    expect(knockOf(TONE_RECIPES.drumUp)).toBeTruthy();
+  });
+  it('the coach voice ducks the drums only to 80%', () => {
+    expect(DUCK_LEVEL).toBe(0.8);
+  });
+});
 import { TONE_MASTER_GAIN, VOICE_VOLUME } from './snack-constants.js';
 
 function fakeCtx() {

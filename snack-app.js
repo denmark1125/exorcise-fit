@@ -29,7 +29,9 @@ import { entryView, mapTimeText, applyGrowth, shrink, validateSettings, localDat
 import { canStart, isCleared, lockedHint, primaryAction, unlockedIds, mapCleared } from './map-progress.js';
 import { chooseSecondMove, lionEnabled } from './moves.js';
 import { playerDepthTarget, smoothBlend, createCombo, comboHit, comboValue } from './player-pose.js';
-import { createBeat, beatIndex, beatPhase, beatCue, judgeRep, adaptPace } from './rhythm.js';
+import { createBeat, beatPhase, beatCue, judgeRep, adaptPace } from './rhythm.js';
+/** Half-cycle index: even = the "Down" drum (cycle start), odd = the "Up" drum (bottom of the cycle). */
+const halfBeatIndex = (beat, nowMs) => Math.floor(((nowMs - beat.startMs) / beat.periodMs) * 2);
 
 /** Slow-motion finish after the last hit, before the result screen (game feel v3). */
 const FINISHER_MS = 1600;
@@ -40,6 +42,7 @@ const MOVED_HIDE_AFTER_STOP_MS = 30 * 60000;
 const MOVED_PER_DAY = 3;
 import { createPlayerHp, hpOnRep, hpOnProjectile, hpTick, hpResetIdle, hpRestEnd, PLAYER_HP_MAX } from './player-hp.js';
 const POSE_FRESH_MS = 500; // a pose frame older than this means the body is not in view
+const SHALLOW_SHOW_MS = 2000; // the shallow imp's bubble hides after 2 s
 /** How long a cue ("Knees out!", "Counter!") holds the banner before it goes back to "Down"/"Up". */
 const CUE_SHOW_MS = 1500;
 import { comboRank, windupCount } from './fight.js';
@@ -370,7 +373,14 @@ export function createSnackApp(deps) {
       startedAtMs: app.startedWallMs,
       // The last Stop of the map is the boss (phase 2 at half HP); read from the map order, not an id.
       boss: map.length > 1 && map.indexOf(stop) === map.length - 1,
+      // Seen this Stop's full intro before: 1 s VS, no demonstration, no spoken intro (2026-12-03).
+      quick: (app.data.progress?.seen ?? []).includes(stop.id),
     });
+    if (!(app.data.progress?.seen ?? []).includes(stop.id)) {
+      const progress = { ...(app.data.progress ?? { cleared: {} }), seen: [...(app.data.progress?.seen ?? []), stop.id] };
+      app.data = { ...app.data, progress };
+      persist(KEY_PROGRESS, progress);
+    }
     app.plan = plan;
     app.screen = 'session';
     app.cue = null;
@@ -432,6 +442,11 @@ export function createSnackApp(deps) {
       if (e.type === 'taunt') app.tauntCount += 1;
       // Fight spectacle (game feel v3 section 8): display only.
       if (e.type === 'intro') audio.cues({ type: 'vs' }, ctx);
+      if (e.type === 'segmentStart') app.shallowShows = 0;
+      if (e.type === 'demonSpawn' && e.kind === 'shallow') {
+        app.shallowShows = (app.shallowShows ?? 0) + 1;
+        app.shallowAt = nowMs;
+      }
       // Wind-up: the coach says "Squat to counter!" once per attack (clip counter_now; text until the clip exists).
       if (e.type === 'windup') {
         app.windupSaid = 3;
@@ -760,8 +775,8 @@ export function createSnackApp(deps) {
       audio.say(line.spoken, { priority: 'normal' });
     }
     if (app.beat && v.phase === 'play') {
-      const idx = beatIndex(app.beat, nowMs);
-      if (idx > app.lastBeatIdx) { app.lastBeatIdx = idx; audio.cues({ type: 'beat' }, {}); }
+      const idx = halfBeatIndex(app.beat, nowMs);
+      if (idx > app.lastBeatIdx) { app.lastBeatIdx = idx; audio.cues({ type: 'beat', up: idx % 2 === 1 }, {}); }
     }
     if (v.phase === 'done' && nowMs >= Math.max(app.finisherUntil, (app.duoDoneAt ?? 0) + 300)) endDuet(true);
   }
@@ -876,6 +891,7 @@ export function createSnackApp(deps) {
       }
       return;
     }
+    if (name === 'skipIntro' && s === 'session') { app.intents.push('skipIntro'); return; } // tap = skip intro
     if (name === 'stop' || name === 'hidden') {
       if (s === 'session') app.intents.push(name);
       else if (['starting', 'precheck', 'calibration'].includes(s)) {
@@ -977,10 +993,11 @@ export function createSnackApp(deps) {
         audio.cues({ type: 'watchMe' }, {});
       }
       if (app.beat && app.runner.phase === 'running') {
-        const idx = beatIndex(app.beat, nowMs);
+        // Two sounds per cycle (2026-12-03): "Down" on the cycle start, a lighter "Up" at the bottom.
+        const idx = halfBeatIndex(app.beat, nowMs);
         if (idx > app.lastBeatIdx) {
           app.lastBeatIdx = idx;
-          audio.cues({ type: 'beat' }, {});
+          audio.cues({ type: 'beat', up: idx % 2 === 1 }, {});
         }
       }
       // Standing still while a Segment runs: the demon strikes after 8 s, then every 8 s.
@@ -1067,7 +1084,9 @@ export function createSnackApp(deps) {
       defaultCue: det ? DEFAULT_CUE[det] ?? null : null,
       tutorialStep: v.phase === 'tutorial' ? TUTORIAL_STEPS[v.tutorialStepIndex] ?? null : null,
       hint: v.phase === 'stopRequest' || (v.phase === 'tutorial' && TUTORIAL_STEPS[v.tutorialStepIndex]?.shape === 'hands'),
-      smallDemons: app.smallDemons.map((d) => d.kind),
+      // The "Go a little lower" imp and its bubble show for 2 s, at most twice per Segment (2026-12-03).
+      smallDemons: app.smallDemons.map((d) => d.kind)
+        .filter((k) => k !== 'shallow' || (nowMs - (app.shallowAt ?? -Infinity) < SHALLOW_SHOW_MS && (app.shallowShows ?? 0) <= 2)),
       popCount: app.popCount,
       demonKey: app.stop.art.demon,
       demonName: localStop(app.stop).demonName,
