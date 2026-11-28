@@ -16,6 +16,7 @@ import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
 import { createDuoMode } from './duo-mode.js';
 import { beatFromMusic, TRACK_FOR_STOP, MAP_TRACK } from './music.js';
+import { stopGrade, betterGrade, AURA_COMBO } from './grade.js';
 import { BEAT_DEFAULT_MS } from './rhythm.js';
 import { duoGuideLine } from './duo-screen.js';
 import { DUET_NODE } from './stops.js';
@@ -606,6 +607,19 @@ export function createSnackApp(deps) {
     } else if (app.results.stampState === 'have') {
       app.results.spoken = [MSG.DEMON_DOWN.spoken, ...app.results.spoken]; // a replay: the coach's short summary
     }
+    // Rating stamp S / A / B / C (batch 14): encouragement only; the best one shows on the map node.
+    if (summary.endReason !== 'ko') {
+      const grade = stopGrade({ perfect: app.report.perfect, reps: summary.squats ?? 0, bestCombo: app.report.bestCombo });
+      app.results.grade = grade;
+      const bestList = app.data.progress?.best ?? [];
+      const old = bestList.find(([id]) => id === stop.id)?.[1] ?? null;
+      const top = betterGrade(old, grade);
+      if (top !== old) {
+        const progress = { ...app.data.progress, best: [...bestList.filter(([id]) => id !== stop.id), [stop.id, top]] };
+        app.data = { ...app.data, progress };
+        persist(KEY_PROGRESS, progress);
+      }
+    }
     // Music: 0.5 s fade, then a jingle (K.O., the first full map clear, or a cleared Stop).
     if (bgmOn()) {
       const jingle = summary.endReason === 'ko' ? 'jingle_ko'
@@ -818,6 +832,7 @@ export function createSnackApp(deps) {
       palanquinKey: DUET_NODE.art.palanquin,
       combo: comboValue(app.combo, nowMs),
       rank: comboRank(comboValue(app.combo, nowMs)),
+      aura: comboValue(app.combo, nowMs) >= AURA_COMBO,
       fxSync: app.duoFx.sync,
       fxTilt: app.duoFx.tilt,
       popCount: app.popCount,
@@ -1066,6 +1081,9 @@ export function createSnackApp(deps) {
         if (idx > app.lastBeatIdx) {
           app.lastBeatIdx = idx;
           audio.cues({ type: 'beat', up: idx % 2 === 1 }, {});
+          // Combo 8+: one extra big drum (40%) on beat 1 of the bar. The beat clock is the music's media
+          // time while it plays, so this lands on the track's kick (batch 14).
+          if (idx % 2 === 0 && comboValue(app.combo, nowMs) >= AURA_COMBO) audio.cues({ type: 'auraBeat' }, {});
         }
       }
       // Standing still while a Segment runs: the demon strikes after 8 s, then every 8 s.
@@ -1130,8 +1148,11 @@ export function createSnackApp(deps) {
           marker: s.marker,
           stampKey: s.art.stamp,
           demonKey: s.art.demon,
+          grade: (progress?.best ?? []).find(([id]) => id === s.id)?.[1] ?? null,
         };
       }),
+      // First full map clear: the "night market lights" map (batch 14).
+      nightMarket: mapCleared(progress, map),
     };
   }
 
@@ -1181,6 +1202,9 @@ export function createSnackApp(deps) {
       finisher: app.finisherUntil > 0 && nowMs < app.finisherUntil + 1000 && nowMs >= app.specialUntil,
       // Fight spectacle.
       vs: v.phase === 'intro',
+      // The boss Stop's entrance: lanterns out for 0.3 s, a silhouette, then the boss (batch 14).
+      bossIntro: v.phase === 'intro' && map.length > 1 && map.indexOf(app.stop) === map.length - 1,
+      aura: comboValue(app.combo, nowMs) >= AURA_COMBO,
       playerName: MSG.PLAYER_NAME.text,
       round: nowMs < app.roundUntil ? getRoundFight(app.roundNumber) : '',
       qi: v.qi ?? 0,

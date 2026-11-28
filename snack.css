@@ -586,4 +586,53 @@ body.snack .qi { top: calc(var(--hud-top) + 14.3vh); }
 .skip-tap span { position: absolute; left: 0; right: 0; bottom: max(11vh, env(safe-area-inset-bottom)); text-align: center;
   font-size: 2vh; font-weight: 700; color: #fffc; text-shadow: 0 1px 3px #000; }
 .btn-stop { z-index: 8; }
+/* ── Batch 14: haunted temple fair (CSS only; no deities, charms or ritual objects) ── */
+.haunt { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.lantern-glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 20%, #ffb04a22, transparent 60%);
+  mix-blend-mode: screen; animation: lantern-flicker 2.7s infinite steps(1); }
+@keyframes lantern-flicker { 0% { opacity: 1; } 13% { opacity: 0.82; } 19% { opacity: 1.1; } 41% { opacity: 0.9; } 57% { opacity: 1; } 73% { opacity: 0.86; } 88% { opacity: 1.08; } }
+.fog { position: absolute; left: -50%; width: 200%; bottom: -4vh; height: 26vh;
+  background: radial-gradient(ellipse at 30% 60%, #c9d6e633, transparent 60%), radial-gradient(ellipse at 75% 70%, #b8c8dd2b, transparent 60%); }
+.fog.f1 { animation: fog-drift 38s linear infinite; }
+.fog.f2 { bottom: -8vh; opacity: 0.7; animation: fog-drift 61s linear infinite reverse; }
+@keyframes fog-drift { from { transform: translateX(0); } to { transform: translateX(25%); } }
+.wisp { position: absolute; width: 1.4vh; height: 1.4vh; border-radius: 50%; background: #7ff5e0;
+  box-shadow: 0 0 1.2vh 0.5vh #5ee8d0aa, 0 0 3vh 1vh #2fc7b355; opacity: 0; }
+.wisp.w1 { left: 7%; bottom: 18%; animation: wisp-rise 11s ease-in-out infinite 2s; }
+.wisp.w2 { right: 9%; bottom: 30%; animation: wisp-rise 14s ease-in-out infinite 7s; }
+@keyframes wisp-rise { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.9; } 60% { opacity: 0.6; transform: translate(2vw, -18vh); } 80%, 100% { opacity: 0; transform: translate(-1vw, -26vh); } }
+body.low-fx .fog, body.low-fx .wisp { display: none; }
+/* Night-market lights after the first full clear: every lantern lit, the wisps turn gold. */
+.night-market .lantern-glow { background: radial-gradient(ellipse at 50% 35%, #ffc65a55, transparent 70%); }
+.night-market .wisp { background: #ffd970; box-shadow: 0 0 1.4vh 0.6vh #ffcb4aaa, 0 0 3.4vh 1.2vh #ffb02f66; }
+.map-haunt { z-index: 0; }
+/* Boss entrance: lanterns out for 0.3 s, then a silhouette, then the boss. */
+.boss-entrance { animation: lights-out 1.4s ease-out both; }
+@keyframes lights-out { 0% { filter: brightness(1); } 8%, 30% { filter: brightness(0.15); } 45%, 100% { filter: brightness(1); } }
+.boss-entrance .vs-right .vs-img { animation: silhouette-in 1.6s ease-out both; }
+@keyframes silhouette-in { 0%, 35% { filter: brightness(0) drop-shadow(0 0 1.5vh #7ff5e0); } 100% { filter: none; } }
+/* Buttons and cards: a faint moving light along the border. */
+.btn-primary:not([style*="position"]) { position: relative; }
+.btn-primary::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 40%, #fff3c066 50%, transparent 60%) 0 0 / 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  padding: 2px; animation: border-flow 5s linear infinite; }
+@keyframes border-flow { to { background-position: 300% 0; } }
+/* Titles in a brush-like system face (no font file). */
+.map-topbar h1, .report-title, .cleared-title, .rtitle, .vs-word, .finisher-text, .ko-text {
+  font-family: "Kaiti TC", "STKaiti", "BiauKai", "DFKai-SB", "KaiTi", "Baloo 2", serif; font-weight: 900; }
+/* Rating stamp S / A / B / C. */
+.grade-stamp { display: flex; align-items: center; gap: 1.6vh; justify-content: center; margin: 1vh 0; }
+.grade-stamp b { width: 8vh; height: 8vh; border-radius: 1.2vh; border: 0.5vh solid currentColor; display: grid; place-items: center;
+  font-size: 5.6vh; transform: rotate(-8deg); font-family: "Kaiti TC", "STKaiti", serif; animation: stamp-in 0.5s ease-out both; }
+.grade-stamp span { font-size: 2.6vh; font-weight: 800; color: var(--cream); }
+@keyframes stamp-in { from { transform: scale(2) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(-8deg); opacity: 1; } }
+.g-S { color: #ffd34a; } .g-A { color: #ff7a4a; } .g-B { color: #7fd6ff; } .g-C { color: #b9e88a; }
+.node-grade { position: absolute; right: -0.6vh; top: -0.6vh; min-width: 3.2vh; height: 3.2vh; border-radius: 50%; display: grid; place-items: center;
+  background: #1b1026; border: 0.3vh solid currentColor; font-size: 2vh; font-weight: 900; }
+/* Golden aura at combo 8+; fades out slowly when the combo ends (no blame). */
+.player::before { content: ""; position: absolute; left: 50%; bottom: 2vh; width: 26vh; height: 34vh; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(ellipse, #ffd34a66, #ffb02f22 55%, transparent 70%); opacity: 0; transition: opacity 1.5s ease-out; pointer-events: none; }
+.player.aura::before { opacity: 1; transition-duration: 0.3s; animation: aura-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes aura-pulse { to { transform: translateX(-50%) scale(1.06); } }
 .pos-hint { font-size: 2.3vh; font-weight: 700; line-height: 1.3; margin-top: 1vh; opacity: 0.9; }

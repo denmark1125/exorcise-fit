@@ -20,6 +20,7 @@ export const SFX_FOR = Object.freeze({
   finisher: [['gong_big', 1], ['firecracker', 1]], // exorcised
   count: [['block', 1]], // 3, 2, 1 countdown
   windupGo: [['drum_big', 1], ['cymbal', 1]], // Stop 3 wind-up "Squat!"
+  auraBeat: [['drum_big', 0.4]], // combo 8+: an extra big drum on beat 1 of the bar (batch 14)
 });
 /** The guide drums drop to 50% while the music plays (its kick and clap already mark the beat). */
 export const GUIDE_WITH_MUSIC = 0.5;

@@ -11,6 +11,7 @@ import { esc, shapeMarkup } from './display-layer.js';
 import { mapLayout, markerToStage, FAIRMAP_IMG } from './map-view.js';
 import { MSG, getDayName } from './messages.js';
 import { DEMON_MAX_STEPS } from './snack-constants.js';
+import { HAUNT_LAYERS } from './snack-screens.js';
 
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const PILL_FONT_VH = 1.7;
@@ -53,7 +54,8 @@ function markerMarkup(s, L, ctx) {
   const open = s.state !== 'locked';
   const button = `<button class="map-marker ${s.state}" style="left:${L.tap.left}px;top:${L.tap.top}px;width:${L.tap.size}px;height:${L.tap.size}px"
       ${open ? `data-intent="startStop" data-arg="${esc(s.id)}"` : 'disabled'} aria-label="${esc(s.label)}">
-      <span class="medal" style="width:${2 * m.r}px;height:${2 * m.r}px">${inner}</span></button>`;
+      <span class="medal" style="width:${2 * m.r}px;height:${2 * m.r}px">${inner}</span>
+      ${s.grade ? `<span class="node-grade g-${esc(s.grade)}">${esc(s.grade)}</span>` : ''}</button>`;
   const lines = pillLines(s);
   const x = pillCentreX(lines, m.x, ctx.stage);
   const pill = `<div class="map-pill ${s.state}" style="left:${x}px;top:${m.y + m.r + 6}px">${esc(lines[0])}</div>`;
@@ -125,7 +127,9 @@ export function renderMapScreen(vm, ctx) {
     ? `<div class="map-picker">${m.picker.map((p) => `<button class="btn btn-primary" data-intent="startStop" data-arg="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
         <button class="btn btn-ghost" data-intent="pickerClose">${esc(MSG.BTN_BACK.text)}</button></div>`
     : '';
-  const html = `${markers}
+  // Haunting layers under the markers; after the first full clear the map lights up ("night market").
+  const haunt = HAUNT_LAYERS.replace('class="haunt"', `class="haunt map-haunt${m.nightMarket ? ' night-market' : ''}"`);
+  const html = `${haunt}${markers}
     <div class="map-topbar"><h1>${esc(MSG.MAP_TITLE.text)}</h1>
       <button class="btn map-gear" data-intent="settings" aria-label="Settings">${shapeMarkup(ctx.shape('gear'), 'gear-icon')}</button></div>
     <div class="map-sheet">

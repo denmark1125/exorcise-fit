@@ -193,6 +193,11 @@ const EN = {
   SETTINGS_DAYS_OFF: near('Days off (tap to change)'),
   SETTINGS_LANGUAGE: near('Language'),
   SETTINGS_BGM: near('Background music'),
+  // Rating stamps (batch 14): encouragement only.
+  GRADE_S: near('Perfect festival!'),
+  GRADE_A: near('Great rhythm!'),
+  GRADE_B: near('Nice moves!'),
+  GRADE_C: near('Moving is winning!'),
   BGM_ON: near('On'),
   BGM_OFF: near('Off'),
   BTN_DONE: near('Done'),

@@ -106,6 +106,8 @@ export function cuesFor(e, ctx = {}) {
       return { tone: e.up ? 'drumUp' : 'drum' };
     case 'windupGo':
       return { tone: 'windupGo' }; // recorded big drum + cymbal; synth fallback: 'counter'
+    case 'auraBeat':
+      return { tone: 'auraBeat' }; // combo 8+: drum_big at 40% on beat 1 (recorded only; no synth stand-in)
     case 'perfect':
       return { tone: 'perfect' };
     case 'drumRoll':

@@ -431,7 +431,11 @@ function renderStage(root, sg, landmarks, video) {
 
 let lowFx = false;
 /** main.js calls this when the screen stays under 40 fps for 3 s: no speed lines, no zoom punch. */
-export function setLowFx(on) { lowFx = !!on; }
+export function setLowFx(on) {
+  lowFx = !!on;
+  // Fog and will-o'-wisps switch off with the other heavy effects (batch 14).
+  if (typeof document !== 'undefined') document.body?.classList.toggle('low-fx', lowFx);
+}
 const SPARK_COLOURS = ['#ffe08a', '#f2c14e', '#fff4dc', '#d43a2c', '#b8281f']; // gold sparks, red firecracker paper
 
 /**

@@ -123,7 +123,13 @@ export function sanitize(key, raw) {
       }
       // Stops whose full intro was already played once (2026-12-03): replays start at 3-2-1.
       const seen = Array.isArray(raw.seen) ? raw.seen.filter((id) => typeof id === 'string' && STOP_ID_RE.test(id)) : [];
-      return seen.length ? { cleared, seen: [...new Set(seen)] } : { cleared };
+      const out = seen.length ? { cleared, seen: [...new Set(seen)] } : { cleared };
+      // Best rating per Stop, S / A / B / C (batch 14), kept as [stopId, grade] pairs.
+      if (Array.isArray(raw.best)) {
+        const best = raw.best.filter((p) => Array.isArray(p) && STOP_ID_RE.test(p[0]) && ['S', 'A', 'B', 'C'].includes(p[1]));
+        if (best.length) out.best = best.map(([id, g]) => [id, g]);
+      }
+      return out;
     }
     case KEY_SESSIONS: {
       if (!Array.isArray(raw)) return null;

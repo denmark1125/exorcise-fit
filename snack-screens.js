@@ -11,6 +11,13 @@
 import { esc, shapeMarkup } from './display-layer.js';
 import { MSG, formatMinSec, getTodayLine } from './messages.js';
 
+/**
+ * Haunting layers (batch 14), CSS only, no image files: two slow fog bands at the bottom, a
+ * flickering lantern glow, two will-o'-wisps. `body.low-fx` hides fog and wisps.
+ */
+export const HAUNT_LAYERS = `<div class="haunt" aria-hidden="true"><div class="lantern-glow"></div>
+  <div class="fog f1"></div><div class="fog f2"></div><i class="wisp w1"></i><i class="wisp w2"></i></div>`;
+
 const imp = (k) =>
   k === 'knees'
     ? { key: 'demon_knee', name: 'Knee Pincher', bubble: MSG.KNEES_OUT.text }
@@ -49,7 +56,8 @@ function stageMarkup(s, ctx) {
     ? `<button class="pip pip-closed" data-intent="pipToggle" aria-label="Show camera window">${shapeMarkup(ctx.shape('stand'), 'pip-icon')}</button>`
     : `<button class="pip" data-intent="pipToggle" aria-label="Hide camera window"><canvas data-live="pip"></canvas></button>`;
   const demonCls = `stage-demon${s.windup ? ' winding' : ''}${s.phase2 ? ' enraged' : ''}`;
-  return `<div class="stage${s.phase2 ? ' phase2' : ''}">
+  return `<div class="stage${s.phase2 ? ' phase2' : ''}${s.bossIntro ? ' boss-entrance' : ''}">
+      ${HAUNT_LAYERS}
       ${ctx.img(s.demonKey, demonCls, s.demonName).replace(`class="${demonCls}`, `data-live="demon" class="${demonCls}`)}
       ${s.windup ? `<div class="windup-count${s.windupCount === 0 ? ' go' : ''}">${s.windupCount ? s.windupCount : esc(MSG.WINDUP_GO.text)}</div>
         <div class="windup-cue">${esc(MSG.COUNTER_NOW.text)}</div>` : ''}
@@ -78,7 +86,7 @@ function stageMarkup(s, ctx) {
       ${s.beatPhase !== null && s.beatPhase !== undefined ? `<div class="beat-guide">
         <svg class="beat-ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" class="ring-bg"/>
           <circle cx="48" cy="48" r="40" class="ring-fg" data-live="beatring" transform="rotate(-90 48 48)"/></svg></div>` : ''}
-      <div class="player ${s.pose}${s.poseActive ? '' : ' breathing'}" data-live="player">
+      <div class="player ${s.pose}${s.poseActive ? '' : ' breathing'}${s.aura ? ' aura' : ''}" data-live="player">
         ${ctx.img('player_stand', 'player-img', '').replace('class="player-img', 'data-live="pstand" class="player-img')}
         ${ctx.img(pose, 'player-img', '').replace('class="player-img', 'data-live="ppose" class="player-img')}
         ${s.smallDemons.includes('knees') ? '<div class="knee-ring"></div>' : ''}
@@ -118,7 +126,7 @@ export function renderSession(vm, ctx) {
   const key = ['session', playing ? 'play' : s.phase, step?.key, s.hint, s.smallDemons.join(','), s.unitLabel, s.segmentNumber,
     s.demonKey, s.pose, s.pipHidden, s.lazyImps, s.poseActive,
     s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach,
-    s.vs, s.windup, s.windupCount, s.special, s.phase2, vm.positionCard, MSG.BTN_STOP.text, s.ko, s.koSlow].join('|');
+    s.vs, s.windup, s.windupCount, s.special, s.phase2, s.aura, s.bossIntro, vm.positionCard, MSG.BTN_STOP.text, s.ko, s.koSlow].join('|');
   const stage = stageMarkup(s, ctx).replace('<div class="stage', `<div class="stage${s.koSlow || s.ko ? ' slowmo' : ''}`);
   // Intro or demonstration: one tap anywhere skips to the 3-2-1 (2026-12-03).
   const skip = !playing ? `<button class="skip-tap" data-intent="skipIntro"><span>${esc(MSG.TAP_TO_SKIP.text)}</span></button>` : '';
@@ -178,6 +186,7 @@ export function renderResults(vm, ctx) {
       <div class="report-small">${small}</div>
       ${rep.todaySquats !== undefined ? `<div class="report-today">${esc(getTodayLine(rep.todaySquats, rep.todayMs))}</div>` : ''}
       ${r.caseKind === 'ko' ? '' : `<div class="report-line">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`}
+      ${r.grade ? `<div class="grade-stamp g-${esc(r.grade)}"><b>${esc(r.grade)}</b><span>${esc(MSG[`GRADE_${r.grade}`].text)}</span></div>` : ''}
       ${stamp}
     </div>
     <div class="rbtns">
