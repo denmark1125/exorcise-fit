@@ -103,7 +103,9 @@ export function sanitize(key, raw) {
       const okTime = (n) => Number.isInteger(n) && n >= 0 && n <= 1440 && n % 30 === 0;
       if (!okTime(a) || !okTime(b) || b <= a) return null;
       if (!Array.isArray(daysOff) || daysOff.length > 7 || !daysOff.every((d) => isInt(d, 0, 6))) return null;
-      return { workStartMin: a, workEndMin: b, daysOff: [...new Set(daysOff)].sort((x, y) => x - y) };
+      const out = { workStartMin: a, workEndMin: b, daysOff: [...new Set(daysOff)].sort((x, y) => x - y) };
+      if (raw.bgm === false) out.bgm = false; // background music off; missing = on (batch 13)
+      return out;
     }
     case KEY_DEMON:
       // Size may be fractional (growth and shrink produce decimals).

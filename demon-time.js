@@ -150,5 +150,6 @@ export function validateSettings(previous, change) {
     workEndMin: next.workEndMin,
     daysOff: [...new Set(next.daysOff)].sort((a, b) => a - b),
   };
+  if (next.bgm === false) settings.bgm = false; // background music off (default on; batch 13)
   return { ok: true, settings, error: null, message: null };
 }

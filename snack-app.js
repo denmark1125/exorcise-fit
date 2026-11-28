@@ -15,6 +15,8 @@ import {
 import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
 import { createDuoMode } from './duo-mode.js';
+import { beatFromMusic, TRACK_FOR_STOP, MAP_TRACK } from './music.js';
+import { BEAT_DEFAULT_MS } from './rhythm.js';
 import { duoGuideLine } from './duo-screen.js';
 import { DUET_NODE } from './stops.js';
 import { localStop } from './stop-text.js';
@@ -277,11 +279,17 @@ export function createSnackApp(deps) {
     if (!['fair-map', 'results', 'map-cleared', 'howto'].includes(app.screen)) return false;
     const stop = map.find((s) => s.id === stopId);
     if (!stop || !canStart(app.data.progress, stopId, map)) return false;
-    if (!fromGesture) audio.unlock();
+    if (!fromGesture) {
+      audio.unlock();
+      deps.music?.unlock(); // iOS: the music elements play/pause once inside this tap
+      app.audioUnlocked = true;
+    }
     audio.cancel();
     audio.say(MSG.SESSION_START.spoken, { priority: 'normal' });
     deps.resetPipeline();
     app.stop = stop;
+    if (deps.music?.track === MAP_TRACK) deps.music.stop();
+    if (bgmOn()) deps.music?.prepare(TRACK_FOR_STOP[map.indexOf(stop) + 1] ?? 'stop1'); // load only this Stop's track
     app.runner = null;
     app.results = null;
     app.picker = false;
@@ -399,6 +407,7 @@ export function createSnackApp(deps) {
     }
     const ctx = { stop: app.stop, plan: app.plan, runner: app.runner, nowMs, stopNumber: map.indexOf(app.stop) + 1 };
     for (const e of all) {
+      musicOnEvent(e);
       audio.cues(e, ctx);
       if (e.type === 'unit') {
         app.popCount += 1;
@@ -413,7 +422,10 @@ export function createSnackApp(deps) {
           kind = judgeRep(app.beat, nowMs);
           if (e.deep === false) kind = 'good'; // a half squat counts; a Perfect needs the full depth (2026-11-30)
         }
-        if (app.beat) app.beat = adaptPace(app.beat, nowMs);
+        if (app.beat) {
+          app.beat = adaptPace(app.beat, nowMs);
+          app.paceMs = app.beat.periodMs; // the player's pace; the music's rate follows it
+        }
         app.lastHit = kind;
         if (kind === 'perfect') {
           audio.cues({ type: 'perfect' }, ctx);
@@ -594,6 +606,12 @@ export function createSnackApp(deps) {
     } else if (app.results.stampState === 'have') {
       app.results.spoken = [MSG.DEMON_DOWN.spoken, ...app.results.spoken]; // a replay: the coach's short summary
     }
+    // Music: 0.5 s fade, then a jingle (K.O., the first full map clear, or a cleared Stop).
+    if (bgmOn()) {
+      const jingle = summary.endReason === 'ko' ? 'jingle_ko'
+        : app.results.mapClearedNext ? 'jingle_allclear' : app.results.caseKind === 'cleared' ? 'jingle_clear' : null;
+      deps.music?.stop(jingle);
+    } else deps.music?.stop();
     app.screen = 'results';
     app.smallDemons = [];
     app.resultsSinceMs = mono();
@@ -673,6 +691,10 @@ export function createSnackApp(deps) {
   function startDuet() {
     if (!['fair-map', 'duet-results'].includes(app.screen)) return;
     audio.unlock();
+    deps.music?.unlock();
+    app.audioUnlocked = true;
+    if (deps.music?.track === MAP_TRACK) deps.music.stop();
+    if (bgmOn()) deps.music?.prepare(TRACK_FOR_STOP.duet);
     audio.cancel();
     audio.say(MSG.DUO_INTRO.spoken, { priority: 'normal' });
     deps.resetPipeline();
@@ -711,6 +733,7 @@ export function createSnackApp(deps) {
 
   function endDuet(showResults) {
     deps.setNumPoses?.(1);
+    deps.music?.stop(showResults && bgmOn() ? 'jingle_clear' : null);
     const v = app.duo ? app.duo.view(mono()) : null;
     if (showResults && v) {
       app.duoResults = { ...v.stats, title: MSG.DUO_DONE.text };
@@ -734,7 +757,12 @@ export function createSnackApp(deps) {
         audio.cues({ type: 'roundFight' }, {});
         app.beat = createBeat(nowMs); // one shared drum for both players
         app.lastBeatIdx = 0;
+        if (bgmOn()) {
+          if (e.round === 1) deps.music?.start(TRACK_FOR_STOP.duet);
+          else deps.music?.setRest(false);
+        }
       }
+      if (e.type === 'rest' && bgmOn()) deps.music?.setRest(true);
       if (e.type === 'syncHit') {
         app.duoFx.sync += 1;
         app.popCount += 1;
@@ -868,6 +896,9 @@ export function createSnackApp(deps) {
       else if (name === 'settingsTime') {
         const [field, delta] = String(arg).split(':');
         changeSettings({ [field]: app.data.settings[field] + Number(delta) });
+      } else if (name === 'bgm') {
+        changeSettings({ bgm: app.data.settings.bgm === false }); // toggle; saved in exfit.settings
+        if (app.data.settings.bgm === false) deps.music?.stop();
       } else if (name === 'settingsDay') {
         const d = Number(arg);
         const off = app.data.settings.daysOff;
@@ -926,7 +957,44 @@ export function createSnackApp(deps) {
     }
   }
 
+  const bgmOn = () => app.data.settings?.bgm !== false;
+  /** The Stop's track: Stop 1 stop1, Stop 2 and the Duet stop2, Stop 3 stop3. */
+  const trackFor = () => (app.screen === 'duet' || app.stop?.id === 'duet' ? TRACK_FOR_STOP.duet : TRACK_FOR_STOP[map.indexOf(app.stop) + 1] ?? 'stop1');
+  /**
+   * Background music (batch 13 v3): the music is the metronome. While a Stop track plays, the drum
+   * guide's clock is the music's media time (one bar = one squat), and the music's rate follows the
+   * player's pace at bar boundaries. Map: the ambience loops. Off in the settings = silent.
+   */
+  function tickMusic(nowMs) {
+    const music = deps.music;
+    if (!music) return;
+    if (!bgmOn()) {
+      if (music.playing) music.stop();
+      return;
+    }
+    if (app.screen === 'fair-map') {
+      if (app.audioUnlocked) music.loopMap();
+      return;
+    }
+    if (music.track === MAP_TRACK && music.playing) music.stop(); // leaving the map
+    const clock = music.clock();
+    if (clock && app.beat) {
+      app.beat = beatFromMusic(app.beat, clock.currentTime, clock.rate, nowMs);
+      music.follow(app.paceMs ?? BEAT_DEFAULT_MS);
+    }
+  }
+  /** Session events → music: start after the first "1", rest 40%, pause and resume. */
+  function musicOnEvent(e) {
+    const music = deps.music;
+    if (!music || !bgmOn()) return;
+    if (e.type === 'segmentStart' && e.index === 0) music.start(trackFor());
+    else if (e.type === 'segmentStart') music.setRest(false);
+    if (e.type === 'rest') music.setRest(true);
+    if (e.type === 'pause' || e.type === 'stopRequest') music.pause();
+    if (e.type === 'resume' || e.type === 'stopRequestExpired') music.resume();
+  }
   function tick(nowMs) {
+    tickMusic(nowMs);
     if (app.screen === 'duet') {
       tickDuo(nowMs);
       return;
@@ -1004,7 +1072,7 @@ export function createSnackApp(deps) {
       // Wind-up countdown 3, 2, 1, "Squat!": one drum on "Squat!".
       if (vNow.windup) {
         const n = windupCount(vNow.windupElapsedMs ?? 0);
-        if (n === 0 && app.windupSaid !== 0) audio.cues({ type: 'beat' }, {});
+        if (n === 0 && app.windupSaid !== 0) audio.cues({ type: 'windupGo' }, {}); // big drum + cymbal
         app.windupSaid = n;
       }
       // Only while the Segment runs and the body is in view (no HP lost while paused or out of frame).

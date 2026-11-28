@@ -93,6 +93,9 @@ function settingsMarkup(m) {
     <div class="settings-title">${esc(MSG.SETTINGS_LANGUAGE.text)}</div>
     <button class="lang-toggle" data-intent="lang" aria-label="中文 / English">
       <span class="${zh ? 'on' : ''}">中文</span><span class="${zh ? '' : 'on'}">English</span></button>
+    <div class="settings-title">${esc(MSG.SETTINGS_BGM.text)}</div>
+    <button class="lang-toggle" data-intent="bgm" aria-label="${esc(MSG.SETTINGS_BGM.text)}">
+      <span class="${st.bgm !== false ? 'on' : ''}">${esc(MSG.BGM_ON.text)}</span><span class="${st.bgm === false ? 'on' : ''}">${esc(MSG.BGM_OFF.text)}</span></button>
     <div class="settings-title">${esc(MSG.SETTINGS_WORK_HOURS.text)}</div>
     <div class="settings-row"><span>${esc(MSG.SETTINGS_START.text)} ${hhmm(st.workStartMin)}</span>
       <button class="btn" data-intent="settingsTime" data-arg="workStartMin:-30">−</button>

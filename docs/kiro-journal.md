@@ -294,6 +294,16 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### Batch 13 v3 — Recorded instruments and the "electro temple fair" music
+**My decisions**
+- (owner) After listening to drafts the owner chose v3: CC0 instrument recordings (`public/sfx/`, 9 files) and original music (`public/music/`: one track per Stop, map ambience, 3 jingles), sources in `docs/sfx-sources.md`. The music is the metronome: one bar = one squat (3.0 s at rate 1, kick = Down, clap = Up). A synthesised-music draft by Kiro was dropped for this.
+**What Kiro did**
+- `sfx.js`: the 9 sounds are fetched from the app's own `/sfx/` and decoded once after the Start tap; every cue maps to recorded parts (Down = drum_down + block 70%, Up = drum_up 80%, both 50% while music plays); anything not loaded falls back to the synth in `tone.js`.
+- Privacy rule change, stated openly: `fetch` was forbidden everywhere. `privacy.test.js` now allows it only in `sfx.js`, only for same-origin `/sfx/` paths, with no body or method; planted violations (another host, a POST, a fetch in another file) are still caught.
+- `music.js`: HTMLAudioElement (streamed) through a MediaElementAudioSourceNode gain; preservesPitch; unlock play/pause inside the Start tap; only the chosen Stop's track is loaded. The drum guide's clock is the media time (`beatFromMusic`), so the Down/Up cues and the Perfect window line up with the kick and clap; the rate follows the player's pace (0.75–1.25, at most 0.05, only at a bar boundary). Start after the first "1"; rest 40%; pause and resume with the Session; 0.5 s fade then `jingle_clear` / `jingle_allclear` / `jingle_ko`; the map ambience loops at 50%; the coach speaking ducks music to 35% (effects 80%). Settings: "Background music On/Off" in `exfit.settings` (`bgm: false` only when off).
+- Tests: media-time clock with a fake currentTime, the rate property and bar-boundary rule, the mix levels, the 9-file preload list, the synth fallback, settings off never starts music. 390 px screenshot of the settings sheet (zh).
+- Not checked on a phone: iOS playback after the Start tap, whether the kick and the guide cue feel aligned at rates other than 1.0. `docs/sfx-sources.md` is written in Chinese; the submission rules ask for English.
+
 ### 2026-12-03 — Drums a phone can play, shorter replays, Sumo bubble
 **My decisions**
 - (owner) On the iPhone the drum guide could not be heard, so nobody could squat on the beat; every start repeated the long intro; in the Stop 3 Sumo Segment the small "Go a little lower" bubble stayed on from 0:39 to the end (Claude's fake-camera test).

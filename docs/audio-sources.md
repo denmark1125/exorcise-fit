@@ -1,7 +1,7 @@
 # Audio sources
 
 Every sound in the app, with where it is used and where it comes from (Requirement 17 criteria 5, 6).
-No music, no recordings and no external audio files are used yet. The Coach voice is the browser's built-in speech synthesis (`speechSynthesis`, en-US), generated on the device.
+**Recorded instrument sounds (`public/sfx/`, CC0) and the original background music (`public/music/`, original composition with CC0 instrument recordings): see [`docs/sfx-sources.md`](sfx-sources.md).** The synthesised tones below are the fallback when a recorded sound cannot be loaded. The Coach voice is the owner's recorded clips (row below); the browser's speech synthesis is used only when no clip loads.
 
 | Sound | Used for | Source |
 |---|---|---|

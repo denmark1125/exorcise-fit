@@ -256,6 +256,27 @@ describe('snack flow', () => {
     }
   });
 
+  it('music: the Stop track starts with the first Segment; rest 40%; music off in settings = never plays (batch 13)', async () => {
+    for (const off of [false, true]) {
+      const calls = [];
+      const music = { playing: false, track: null, unlock: () => calls.push('unlock'), prepare: (id) => calls.push(`prepare:${id}`),
+        start: (id) => calls.push(`start:${id}`), loopMap: () => calls.push('map'), pause() {}, resume() {},
+        setRest: (on) => calls.push(`rest:${on}`), stop: (j) => calls.push(`stop:${j}`), clock: () => null, follow() {} };
+      const { app, flush, advance, storage } = setup({ extra: { music } });
+      if (off) { app.intent('settings'); app.intent('bgm'); app.intent('settings'); }
+      expect(storage.load().settings.bgm ?? true).toBe(!off);
+      app.intent('primary');
+      await flush(); await flush();
+      await advance(40000);
+      if (off) expect(calls.filter((c) => c.startsWith('start') || c.startsWith('prepare') || c === 'map')).toEqual([]);
+      else {
+        expect(calls).toContain('prepare:stop1');
+        expect(calls).toContain('start:stop1');
+        expect(calls).toContain('rest:true');
+      }
+    }
+  });
+
   it('the first start of a Stop records it as seen in exfit.progress (replays then start at 3-2-1)', async () => {
     const { app, flush, advance, storage } = setup();
     app.intent('primary');

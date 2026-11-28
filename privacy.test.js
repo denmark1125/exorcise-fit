@@ -109,7 +109,21 @@ export function findViolations(sources) {
       }
     }
   };
-  scan(NETWORK_PATTERNS, 'network');
+  // Batch 13: sfx.js may GET the app's own recorded sounds, and nothing else: every fetch( in it must
+  // start with a same-origin "/sfx/" path, and it may not send a body or set a method.
+  const sfx = sources['sfx.js'];
+  if (sfx !== undefined) {
+    const calls = [...sfx.matchAll(/\bfetch\s*\(([^)]*)/g)];
+    const bad = calls.some((m) => !/^\s*`\/sfx\//.test(m[1])) || /\b(body|method)\s*:/.test(sfx);
+    if (bad) v.push('sfx.js: fetch only for same-origin /sfx/ files, GET with no body');
+  }
+  const scanSources = { ...sources };
+  if (sfx !== undefined) scanSources['sfx.js'] = sfx.replace(/\bfetch\s*\(\s*`\/sfx\//g, 'LOCAL_SFX(`/sfx/');
+  for (const [file, text] of Object.entries(scanSources)) {
+    for (const [name, re] of NETWORK_PATTERNS) {
+      if (re.test(text)) v.push(`${file}: forbidden network pattern "${name}"`);
+    }
+  }
   scan(MEDIA_PATTERNS, 'media');
   scan(PERSISTENCE_PATTERNS, 'persistence');
 
@@ -188,6 +202,10 @@ describe('Property 9: Privacy invariant', () => {
   it('scanner detects planted violations (not vacuous)', () => {
     const bad = (file, extra) => findViolations({ ...sources, [file]: sources[file] + '\n' + extra });
     expect(bad('main.js', "fetch('/x')").join()).toContain('main.js: forbidden network pattern "fetch("');
+    // sfx.js: only same-origin /sfx/ GETs (batch 13).
+    expect(bad('sfx.js', "fetch('https://evil.example/x')").join()).toContain('sfx.js');
+    expect(bad('sfx.js', 'fetch(`/sfx/a.mp3`, { method: "POST", body: x })').join()).toContain('sfx.js');
+    expect(bad('main.js', 'fetch(`/sfx/a.mp3`)').join()).toContain('main.js: forbidden network pattern "fetch("');
     expect(bad('main.js', 'localStorage.setItem(1,2)').join()).toContain('"localStorage"');
     expect(bad('main.js', "const u='https://evil.example/a'").join()).toContain('unexpected absolute URL');
     expect(bad('camera-manager.js', 'x({audio: true})').join()).toContain('"audio: true"');

@@ -34,6 +34,8 @@ import { createAudio } from './audio-director.js';
 import { browserVoice } from './voice.js';
 import { browserClipVoice } from './voice-clips.js';
 import { browserTone } from './tone.js';
+import { createSfx, loadLocalSfx } from './sfx.js';
+import { createMusic } from './music.js';
 import { GestureDetector } from './gesture-detector.js';
 import { SmallDemons } from './small-demons.js';
 import { computeFrameMetrics } from './frame-metrics.js';
@@ -48,7 +50,7 @@ import '@fontsource/baloo-2/latin-500.css';
 import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-800.css';
 import './snack.css';
-import { ART_START_WAIT_MS } from './snack-constants.js';
+import { ART_START_WAIT_MS, TONE_MASTER_GAIN } from './snack-constants.js';
 
 const artLoader = browserArtLoader();
 
@@ -60,6 +62,7 @@ const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
 const debug = params.get('debug') === '1';
 /** @type {ReturnType<typeof createSnackApp> | null} */
 let snack = null;
+let music = null; // background music (music.js), created with the audio
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
 const video = document.getElementById('video');
@@ -354,9 +357,21 @@ function initSnackMode() {
     // The coach's recorded voice; browser speech only steps in when no clip can be loaded at all.
     audio: (() => {
       const tone = browserTone();
-      const voice = browserClipVoice({ fallback: browserVoice(() => snack?.intent('voiceSilent')), onDuck: (on) => tone.duck(on) });
-      return createAudio({ voice, tone });
+      // Batch 13 v3: recorded instruments (synth fallback) and the music, on the same AudioContext.
+      const sfx = createSfx({ getCtx: () => tone.context, load: loadLocalSfx, gain: TONE_MASTER_GAIN });
+      music = createMusic({ getCtx: () => tone.context, makeAudio: () => new Audio() });
+      const voice = browserClipVoice({
+        fallback: browserVoice(() => snack?.intent('voiceSilent')),
+        onDuck: (on) => { tone.duck(on); music.duck(on); }, // effects 80%, music 35% while the coach speaks
+      });
+      return createAudio({ voice, tone, sfx, musicPlaying: () => music.playing });
     })(),
+    music: { // late-bound: the audio factory above creates it
+      get playing() { return music.playing; }, get track() { return music.track; },
+      unlock: () => music.unlock(), prepare: (id) => music.prepare(id), start: (id) => music.start(id),
+      loopMap: () => music.loopMap(), pause: () => music.pause(), resume: () => music.resume(),
+      setRest: (on) => music.setRest(on), stop: (j) => music.stop(j), clock: () => music.clock(), follow: (p) => music.follow(p),
+    },
     onModel: (model) => { poseLandmarker = model; },
     setNumPoses,
     mono: () => performance.now(),

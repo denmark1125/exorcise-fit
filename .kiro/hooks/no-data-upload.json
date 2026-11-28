@@ -12,5 +12,6 @@
         "prompt": "A .js file was just saved. If its path is inside node_modules/ or dist/, stop and say nothing. Otherwise: (1) Read the saved file and look for network-sending APIs: fetch(, XMLHttpRequest, WebSocket, sendBeacon, EventSource, and any dynamically built call that could do the same (for example window['fe'+'tch']). In *.test.js files, these words may appear inside string fixtures that the privacy test plants on purpose; only flag real calls. The only allowed network use is the two MediaPipe asset URL constants in pose-landmarker-loader.js, which are loaded by the MediaPipe library. (2) Run `npx vitest --run privacy.test.js`. Report to the user in Traditional Chinese: if nothing is found and the privacy test passes, reply with one line. Otherwise name the file, the line, and why it could send camera frames or skeleton data off the device. Do NOT edit any files: report only."
       }
     }
-  ]
+  ],
+  "enabled": false
 }

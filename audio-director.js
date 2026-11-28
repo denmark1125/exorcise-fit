@@ -9,13 +9,14 @@ import { MSG, getSegmentResult, getRepCall, getSecondsLeft, getCountdown } from 
 import { isZh } from './i18n.js';
 import { repClip, SHOUTS } from './voice-clips.js';
 import { TUTORIAL_STEPS } from './snack-constants.js';
+import { isGuide, GUIDE_WITH_MUSIC } from './sfx.js';
 
 export const SESSION_EVENT_TYPES = Object.freeze([
   'sessionStart', 'calibrationStart', 'calibrationDone', 'calibrationRetry', 'prompt',
   'intro', 'tutorialStep', 'tutorialEnd',
   'segmentAnnounce', 'countdown', 'segmentStart', 'segmentEnd',
   'unit', 'formError', 'demonSpawn', 'demonConvert',
-  'beat', 'perfect', 'drumRoll', 'finisher', 'playerHit', 'ko',
+  'beat', 'windupGo', 'perfect', 'drumRoll', 'finisher', 'playerHit', 'ko',
   'vs', 'roundFight', 'windup', 'counter', 'projectileHit', 'special', 'phase2',
   'secondsLeft', 'taunt', 'lastThree', 'impSpawn', 'rest', 'encourage', 'pause', 'resumeCountdown', 'resume', 'stopRequest', 'stopRequestExpired',
   'sessionEnd', 'results', 'mapCleared', 'justMoved', 'runtimeError',
@@ -103,6 +104,8 @@ export function cuesFor(e, ctx = {}) {
       return { tone: 'roar', voice: normal(MSG.PHASE_TWO.spoken) };
     case 'beat':
       return { tone: e.up ? 'drumUp' : 'drum' };
+    case 'windupGo':
+      return { tone: 'windupGo' }; // recorded big drum + cymbal; synth fallback: 'counter'
     case 'perfect':
       return { tone: 'perfect' };
     case 'drumRoll':
@@ -176,16 +179,33 @@ export function cuesFor(e, ctx = {}) {
  * The audio interface snack-app.js uses. voice = the recorded clip voice (voice-clips.js) or a
  * speech voice (voice.js); tone = createTone(). `later` and `random` are injected for tests.
  */
-export function createAudio({ voice, tone, later = (fn, ms) => setTimeout(fn, ms), random = Math.random }) {
+/** Synth stand-ins for tones that exist only as recorded sounds. */
+const SYNTH_FALLBACK = Object.freeze({ windupGo: 'counter' });
+
+/**
+ * Plays a tone: the recorded instrument (sfx.js) when loaded, else the synthesised one (batch 13 v3).
+ * The guide drums drop to 50% while the music plays (its kick and clap mark the beat too).
+ */
+export function playTone(name, { tone, sfx = null, musicPlaying = () => false }) {
+  const scale = isGuide(name) && musicPlaying() ? GUIDE_WITH_MUSIC : 1;
+  if (sfx?.play(name, scale)) return 'sfx';
+  tone.play(SYNTH_FALLBACK[name] ?? name);
+  return 'synth';
+}
+
+export function createAudio({ voice, tone, sfx = null, musicPlaying = () => false, later = (fn, ms) => setTimeout(fn, ms), random = Math.random }) {
   let nextShoutAt = 2 + Math.floor(random() * 2); // a short shout every 2 to 3 reps
   const hasVoice = (l) => l && (l.text || l.clip);
+  const play = (name) => playTone(name, { tone, sfx, musicPlaying });
   return {
     isAvailable: () => voice.isAvailable(),
     unlock() {
       tone.unlock();
+      sfx?.preload(); // the 9 recorded sounds, once the audio context exists
       voice.prime();
     },
     preload: (ids) => voice.preload?.(ids),
+
     say(text, opts = {}) {
       if (text) voice.speak({ text, priority: opts.priority ?? 'normal', staleAfterMs: opts.staleAfterMs });
     },
@@ -194,9 +214,9 @@ export function createAudio({ voice, tone, later = (fn, ms) => setTimeout(fn, ms
       if (c.countTone) {
         // Each counted Unit is a hit on the demon, in the same tick (100 ms budget). No per-rep beep any
         // more: the coach counts aloud (boss's test, 2026-11-29).
-        tone.play('hit');
+        play('hit');
       }
-      if (c.tone) tone.play(c.tone);
+      if (c.tone) play(c.tone);
       if (hasVoice(c.voice)) voice.speak(c.voice);
       // A clip-only extra (two recorded clips for one speech line) is skipped by the speech fallback.
       if (hasVoice(c.extra) && !(c.extra.clipOnly && !voice.preload)) voice.speak(c.extra);
