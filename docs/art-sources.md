@@ -25,6 +25,7 @@ Image generation tool for every file: Codex CLI built-in `image_generation`. Rec
 | `stamp_gong.webp` | `stamps_v2.png` (left stamp) | Gong stamp, red ink | Codex CLI `image_generation` (version not recorded), 2026-11-19, called by Claude Code. Cut apart from `stamps_v2.png` and paper removed by `scripts/prepare-art.mjs` | `13_三顆章_prompt.txt` |
 | `stamp_drum.webp` | `stamps_v2.png` (middle stamp) | Temple-fair war drum stamp, red ink | Same as `stamp_gong` | `13_三顆章_prompt.txt` |
 | `stamp_lion.webp` | `stamps_v2.png` (right stamp) | Lion dance head stamp, red ink | Same as `stamp_gong` | `13_三顆章_prompt.txt` |
+| `favicon.ico` (`public/`) | `public/art/stamp_lion.webp` | The lion stamp as the site icon | Made from `stamp_lion.webp`; lines thickened and placed on a red disc by the owner, 2026-11-29 | — |
 
 Not used in `public/art/`: `demon_knee_v1.png` (rejected, record 02), `demon_knee_v2.png` / `demon_knee_v2_cut.png` (record 03; replaced on 2026-11-21 by v3, record 14, because the v2 imp is attached to a person's trouser legs and shoes, which looked like cut-off feet on the game screen; v2 stays the character reference), `home_bg_v1.png` (record 04, not in the 13 files) and `stamps_v1.png` (rejected, record 13).
 

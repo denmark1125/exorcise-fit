@@ -294,6 +294,20 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### Batch 17: Context7 MCP
+**My decisions**
+- (owner) Use the Context7 MCP server (workspace config `.kiro/settings/mcp.json`, no API key) once to check the MediaPipe setup against the official docs. No code changes in this batch.
+**What Kiro did**
+- Tools called: `resolve-library-id` (query "MediaPipe") → resolved library ID `/websites/developers_google_edge_mediapipe` (developers.google.com/edge/mediapipe, reputation High); then one `query-docs` call on the Pose Landmarker web setup.
+- Checked against `pose-landmarker-loader.js` and `main.js`:
+  - `FilesetResolver.forVisionTasks(<cdn>/wasm)`: matches. Doc: `FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm")`. We pin `@0.10.14` instead of `@latest`, the same version as `package.json`.
+  - `PoseLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath, delegate: 'GPU' }, ... })`: matches. Doc: `baseOptions: { modelAssetPath: "pose_landmarker_lite.task", delegate: "GPU" }`. Doc on `modelAssetPath`: "The URL or relative path of the model asset"; we use the full / lite model URLs.
+  - `delegate: 'GPU'`: matches. Doc: "Enables hardware acceleration through WebGL/WebGPU (`GPU`) or WebAssembly (`CPU`). Default value: `CPU`". Our comment says GPU "falls back to CPU automatically"; the docs fetched do not state that, so that comment is unverified.
+  - `runningMode: 'VIDEO'` with `detectForVideo(video, performance.now())` in a `requestAnimationFrame` loop that skips repeated `video.currentTime`: matches. Doc: "On Web, live camera loops pair runningMode: "VIDEO" with requestAnimationFrame" and the same `video.currentTime !== lastVideoTime` check.
+  - `numPoses: 1`, and `numPoses: 2` for the Palanquin Duet: matches. Doc: "`numPoses` | The maximum number of poses detected by the Pose Landmarker. | Integer > 0 | `1`".
+  - Switching with `setOptions({ numPoses })` and `setOptions({ baseOptions: { modelAssetPath } })`: not in the docs Context7 returned. Checked the installed 0.10.14 type definitions instead: `setOptions(options: PoseLandmarkerOptions): Promise<void>` with "Calling `setOptions()` with a subset of options only affects those options." So it matches the types; the docs did not cover it.
+- Result: no setting differs from the docs. Two notes: the "GPU falls back to CPU" comment is not backed by the fetched docs, and `setOptions` is backed by the type definitions only.
+
 ### Batch 16 — Sound on the first tap (iOS)
 **My decisions**
 - (owner) On the iPhone the map was silent until a Stop had been entered once. iOS allows sound only after a user gesture, and the map ambience was only allowed after a Start tap.

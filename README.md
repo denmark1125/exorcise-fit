@@ -27,6 +27,7 @@ Plain JavaScript (ES modules), Vite, `@mediapipe/tasks-vision` 0.10.14 PoseLandm
 - **5 steering files** in `.kiro/steering/`: product, structure, tech, UX and competition rules.
 - **3 hooks** in `.kiro/hooks/`: run tests when the rep counter is saved, a no-data-upload check, and a UI-text principles check.
 - **Property tests and mutation checks:** key rules (rep counting, sync window, player HP range) have fast-check properties; important guards were removed on purpose to confirm the tests fail.
+- MCP: Context7 (`.kiro/settings/mcp.json`) to check the MediaPipe PoseLandmarker setup against the official docs; results in [`docs/kiro-journal.md`](docs/kiro-journal.md).
 - The full development log is in [`docs/kiro-journal.md`](docs/kiro-journal.md).
 
 ## Art and audio sources
