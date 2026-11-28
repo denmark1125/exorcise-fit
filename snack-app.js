@@ -1300,5 +1300,15 @@ export function createSnackApp(deps) {
     mount, intent, tick, onPoseFrame, onPoseFrames, viewModel, handleStartTap, map,
     get state() { return app; },
     wantsTwoPoses: () => app.screen === 'duet',
+    /**
+     * The page's first tap or key (batch 16): iOS allows sound only after a user gesture, so the map
+     * ambience was blocked until a Stop's Start tap. Unlock here; the next tick starts the map music.
+     */
+    audioGesture() {
+      if (app.audioUnlocked) return;
+      audio.unlock();
+      deps.music?.unlock();
+      app.audioUnlocked = true;
+    },
   };
 }

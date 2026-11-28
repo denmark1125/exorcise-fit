@@ -277,6 +277,20 @@ describe('snack flow', () => {
     }
   });
 
+  it('the first tap anywhere unlocks audio and starts the map ambience (iOS, batch 16)', async () => {
+    const calls = [];
+    const music = { playing: false, track: null, unlock: () => calls.push('unlock'), prepare() {}, start() {}, loopMap: () => calls.push('map'),
+      pause() {}, resume() {}, setRest() {}, stop() {}, clock: () => null, follow() {} };
+    const { app, log, advance } = setup({ extra: { music } });
+    await advance(100);
+    expect(calls).not.toContain('map'); // blocked before any gesture
+    app.audioGesture();
+    await advance(100);
+    expect(log).toContain('audio.unlock');
+    expect(calls).toContain('unlock');
+    expect(calls).toContain('map');
+  });
+
   it('the first start of a Stop records it as seen in exfit.progress (replays then start at 3-2-1)', async () => {
     const { app, flush, advance, storage } = setup();
     app.intent('primary');

@@ -388,6 +388,13 @@ function initSnackMode() {
   DisplayLayer.setSnackRenderers({ ...SNACK_SCREENS, 'fair-map': renderMapScreen, duet: renderDuet, 'duet-results': renderDuetResults });
   snack.mount();
   DisplayLayer.bindControls((name, arg) => snack.intent(name, arg));
+  // iOS: the first tap or key unlocks audio (AudioContext resume, music elements), then the map
+  // ambience starts on the next tick. The listeners remove themselves after that first gesture.
+  const firstGesture = () => {
+    snack.audioGesture();
+    for (const t of ['pointerdown', 'touchend', 'keydown']) document.removeEventListener(t, firstGesture, true);
+  };
+  for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, firstGesture, true);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') snack.intent('hidden');
   });

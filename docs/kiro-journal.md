@@ -294,6 +294,12 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### Batch 16 — Sound on the first tap (iOS)
+**My decisions**
+- (owner) On the iPhone the map was silent until a Stop had been entered once. iOS allows sound only after a user gesture, and the map ambience was only allowed after a Start tap.
+**What Kiro did**
+- `main.js` listens once for the first `pointerdown` / `touchend` / `keydown` and calls `snack.audioGesture()` (AudioContext resume, the music elements' play/pause unlock), then removes the listeners; the next tick starts `map_ambient` if music is on. Test: no map music before a gesture, map music after it. 545/545 tests and the build passed before deploy. Not checked on a phone yet.
+
 ### Batch 15 — Duet stamp, Duet music on iPhone, last polish
 **My decisions**
 - (owner) iPhone test: Stop 1 had music but the Duet had none, its drum ring was not visible, and a cleared Duet was not saved. Claude replaced 4 music files and translated `docs/sfx-sources.md` to English.
