@@ -294,6 +294,16 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### Batch 15 — Duet stamp, Duet music on iPhone, last polish
+**My decisions**
+- (owner) iPhone test: Stop 1 had music but the Duet had none, its drum ring was not visible, and a cleared Duet was not saved. Claude replaced 4 music files and translated `docs/sfx-sources.md` to English.
+**What Kiro did**
+- Duet clear (10 sync lifts) saves `cleared.duet` and `duet: { rate, syncs }` (best of both) in `exfit.progress`; the map node gets a gold frame and "best N%".
+- Music: on the Duet's roundStart and every sync lift, `ensurePlaying()` resumes the stop2 element if iOS left it paused (from its current time, never from 0). The debug panel shows `music <track> playing|paused <time>`.
+- Duet ring at 31 vh, right under the palanquin; the page height is now `100dvh`. Night-market glow about twice as strong, gold wisps larger; map fog moved above the bottom sheet.
+- The test gate stopped the first commit (a new message builder missing from the export list); fixed, then 544/544 and the build passed before deploy. Live file sizes match the new files (map_ambient 403793, stop1 1716707, stop2 1782535, stop3 1790581).
+- Not checked on a phone: whether the resume call is enough for iOS, the ring position under Safari's toolbar.
+
 ### Batch 14 — Haunted temple fair UI and replay value
 **My decisions**
 - (owner) For the Costume Contest ("haunting UI"): fog, flickering lanterns, will-o'-wisps, moon and silhouettes only; no deities, charms or ritual objects; CSS/canvas only, no new image files. For replay value: S/A/B/C rating stamps (C says "Moving is winning!"), the best grade on each map node, a golden aura at combo 8+ with an extra big drum on the bar's first beat, and a "night market lights" map after the first full clear. The two check hooks go back on at the end of this batch.
