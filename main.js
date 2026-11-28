@@ -116,7 +116,8 @@ function buildState() {
       loadProgress,
       snack: vm,
       debugValues: { metrics: RepCounter.lastMetrics, paused: false, fps: renderFps, detectHz: fps,
-        people: vm.duet ? { detected: vm.duet.detected, counted: vm.duet.counted, why: vm.duet.guide?.why } : null },
+        people: vm.duet ? { detected: vm.duet.detected, counted: vm.duet.counted, why: vm.duet.guide?.why } : null,
+        music: debug && music ? music.status() : null },
     };
   }
   return {
@@ -371,6 +372,7 @@ function initSnackMode() {
       unlock: () => music.unlock(), prepare: (id) => music.prepare(id), start: (id) => music.start(id),
       loopMap: () => music.loopMap(), pause: () => music.pause(), resume: () => music.resume(),
       setRest: (on) => music.setRest(on), stop: (j) => music.stop(j), clock: () => music.clock(), follow: (p) => music.follow(p),
+      ensurePlaying: (id) => music.ensurePlaying(id), status: () => music.status(),
     },
     onModel: (model) => { poseLandmarker = model; },
     setNumPoses,

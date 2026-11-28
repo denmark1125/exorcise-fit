@@ -151,6 +151,17 @@ export function createMusic(env) {
         safePlay(jingleEl);
       }
     },
+    /** iPhone sometimes leaves the element paused: play on from where it is (never from 0). */
+    ensurePlaying(id) {
+      if (!el || track !== id || !el.paused) return false;
+      playing = true;
+      safePlay(el);
+      return true;
+    },
+    /** For the debug panel. */
+    status() {
+      return el ? { track, paused: el.paused, currentTime: el.currentTime } : { track: null, paused: true, currentTime: 0 };
+    },
     /** Media time and rate while a Stop track plays, else null (the game keeps its own clock). */
     clock() {
       if (!el || !playing || state.map || el.paused) return null;

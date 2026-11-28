@@ -20,6 +20,7 @@ import { stopGrade, betterGrade, AURA_COMBO } from './grade.js';
 import { BEAT_DEFAULT_MS } from './rhythm.js';
 import { duoGuideLine } from './duo-screen.js';
 import { DUET_NODE } from './stops.js';
+import { DUET_SYNC_GOAL } from './duo.js';
 import { localStop } from './stop-text.js';
 import { KEY_LANG, KEY_TODAY, KEY_MOVED } from './storage.js';
 import { setCoach, getCoach, getCoachDistance } from './status-bus.js';
@@ -749,6 +750,17 @@ export function createSnackApp(deps) {
     deps.setNumPoses?.(1);
     deps.music?.stop(showResults && bgmOn() ? 'jingle_clear' : null);
     const v = app.duo ? app.duo.view(mono()) : null;
+    if (showResults && v && v.phase === 'done' && v.syncs >= DUET_SYNC_GOAL) {
+      // Duet cleared (batch 15): its stamp and best sync rate / sync lifts in exfit.progress.
+      const old = app.data.progress?.duet ?? { rate: 0, syncs: 0 };
+      const progress = {
+        ...app.data.progress,
+        cleared: { ...(app.data.progress?.cleared ?? {}), duet: app.data.progress?.cleared?.duet ?? localDateKey(wall()) },
+        duet: { rate: Math.max(old.rate, v.stats.syncRate), syncs: Math.max(old.syncs, v.stats.syncs) },
+      };
+      app.data = { ...app.data, progress };
+      persist(KEY_PROGRESS, progress);
+    }
     if (showResults && v) {
       app.duoResults = { ...v.stats, title: MSG.DUO_DONE.text };
       app.screen = 'duet-results';
@@ -774,10 +786,12 @@ export function createSnackApp(deps) {
         if (bgmOn()) {
           if (e.round === 1) deps.music?.start(TRACK_FOR_STOP.duet);
           else deps.music?.setRest(false);
+          deps.music?.ensurePlaying?.(TRACK_FOR_STOP.duet); // iPhone: play on if the element stayed paused
         }
       }
       if (e.type === 'rest' && bgmOn()) deps.music?.setRest(true);
       if (e.type === 'syncHit') {
+        if (bgmOn()) deps.music?.ensurePlaying?.(TRACK_FOR_STOP.duet); // batch 15: continue, never from 0
         app.duoFx.sync += 1;
         app.popCount += 1;
         app.combo = comboHit(app.combo, nowMs);
@@ -1125,7 +1139,8 @@ export function createSnackApp(deps) {
       demonName: localStop(map[0]).demonName,
       primary: { ...primary, label: getPrimaryLabel(primary.kind, pn, primary.label) },
       lang: getLang(),
-      duet: { label: MSG.DUO_TITLE.text, marker: DUET_NODE.marker, palanquinKey: DUET_NODE.art.palanquin },
+      duet: { label: MSG.DUO_TITLE.text, marker: DUET_NODE.marker, palanquinKey: DUET_NODE.art.palanquin,
+        cleared: !!progress?.cleared?.duet, bestRate: progress?.duet?.rate ?? null },
       moved: { ...justMovedState(nowWall), fx: mono() < (app.movedFxUntil ?? 0), fxCount: app.movedFxCount ?? 0 },
       picker: app.picker
         ? map.filter((s) => open.has(s.id)).map((s, i) => ({ id: s.id, label: getStopLabel(i + 1, localStop(s).placeName) }))

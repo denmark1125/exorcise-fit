@@ -635,4 +635,16 @@ body.low-fx .fog, body.low-fx .wisp { display: none; }
   border-radius: 50%; background: radial-gradient(ellipse, #ffd34a66, #ffb02f22 55%, transparent 70%); opacity: 0; transition: opacity 1.5s ease-out; pointer-events: none; }
 .player.aura::before { opacity: 1; transition-duration: 0.3s; animation: aura-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes aura-pulse { to { transform: translateX(-50%) scale(1.06); } }
+/* ── Batch 15 ── */
+/* Duet drum ring: the Stop size, right under the palanquin, well above Safari's bottom toolbar. */
+.stage.duo .beat-guide { bottom: auto; top: 31vh; z-index: 5; }
+.stage.duo .beat-ring { width: 6.5vh; height: 6.5vh; }
+/* Duet cleared: a gold frame like the Stop stamps. */
+.map-marker.duet.cleared .duet-medal { border-color: #ffd34a; box-shadow: 0 0 0 4px #0006, 0 0 26px #ffd34acc, 0 0 0 3px #ffd34a inset; animation: none; }
+/* Night-market lights, stronger on the real map art; gold wisps. */
+.night-market .lantern-glow { background: radial-gradient(ellipse at 50% 35%, #ffc65aa0, #ffb02f40 45%, transparent 75%); }
+.night-market .wisp { width: 2vh; height: 2vh; background: #ffe08a; box-shadow: 0 0 2vh 1vh #ffcb4add, 0 0 5vh 2vh #ffb02f99; }
+/* Map fog sits just above the bottom sheet, not behind it. */
+.map-haunt .fog { bottom: 26vh; height: 18vh; }
+.map-haunt .fog.f2 { bottom: 22vh; }
 .pos-hint { font-size: 2.3vh; font-weight: 700; line-height: 1.3; margin-top: 1vh; opacity: 0.9; }

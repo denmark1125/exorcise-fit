@@ -43,6 +43,19 @@ describe('map: best grade on each node and the night-market lights', () => {
   const ctx = { stage: { w: 390, h: 844 }, img: () => '<img>', shape: () => null };
   const stop = (id, grade) => ({ id, number: 1, label: 'Stop', state: 'cleared', marker: { cx: 0.5, cy: 0.5, r: 0.05 }, stampKey: 's', grade });
   const base = { stops: [stop('stop-1', 'S')], demonKey: 'd', demonName: 'D', demonScale: 1, timeText: '', primary: { label: 'Go' }, moved: { hidden: true }, settings: { daysOff: [] } };
+  it('the Duet node after a clear: gold frame and the best sync rate (batch 15)', () => {
+    const duet = { label: 'Palanquin Duet', marker: { cx: 0.3, cy: 0.5, r: 0.05 }, palanquinKey: 'p' };
+    const html = renderMapScreen({ fairMap: { ...base, duet: { ...duet, cleared: true, bestRate: 80 } } }, ctx).html;
+    expect(html).toContain('map-marker duet cleared');
+    expect(html).toContain('best 80%');
+    expect(renderMapScreen({ fairMap: { ...base, duet } }, ctx).html).not.toContain('duet cleared');
+  });
+  it('the Duet best is kept in exfit.progress', () => {
+    const mem = new Map();
+    const st = createStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }, { clock: () => 0 });
+    st.save(KEY_PROGRESS, { cleared: { duet: '2026-12-04' }, duet: { rate: 80, syncs: 10 } });
+    expect(st.load().progress).toMatchObject({ cleared: { duet: '2026-12-04' }, duet: { rate: 80, syncs: 10 } });
+  });
   it('a node with a grade shows its letter', () => {
     expect(renderMapScreen({ fairMap: base }, ctx).html).toContain('node-grade g-S');
   });

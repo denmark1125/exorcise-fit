@@ -124,6 +124,8 @@ export function sanitize(key, raw) {
       // Stops whose full intro was already played once (2026-12-03): replays start at 3-2-1.
       const seen = Array.isArray(raw.seen) ? raw.seen.filter((id) => typeof id === 'string' && STOP_ID_RE.test(id)) : [];
       const out = seen.length ? { cleared, seen: [...new Set(seen)] } : { cleared };
+      // Palanquin Duet best (batch 15): sync rate 0–100 and sync lifts.
+      if (isObj(raw.duet) && isInt(raw.duet.rate, 0, 100) && isInt(raw.duet.syncs, 0, 1000)) out.duet = { rate: raw.duet.rate, syncs: raw.duet.syncs };
       // Best rating per Stop, S / A / B / C (batch 14), kept as [stopId, grade] pairs.
       if (Array.isArray(raw.best)) {
         const best = raw.best.filter((p) => Array.isArray(p) && STOP_ID_RE.test(p[0]) && ['S', 'A', 'B', 'C'].includes(p[1]));

@@ -318,6 +318,8 @@ export const formatMinSec = (ms) => {
 };
 
 /** The workout report's "today" line: "Today: 24 squats · 3:10" / 「今天累計：深蹲 24 下・3:10」. */
+/** Duet node after a clear: "best 80%" / 「最佳 80%」 (batch 15). */
+export const getDuetBest = (rate) => (isZh() ? `最佳 ${int(rate)}%` : `best ${int(rate)}%`);
 export const getTodayLine = (squats, activeMs) =>
   isZh() ? `今天累計：深蹲 ${int(squats)} 下・${formatMinSec(activeMs)}` : `Today: ${int(squats)} squats · ${formatMinSec(activeMs)}`;
 
