@@ -439,3 +439,6 @@ The goal is an honest record, including the mistakes.
 **What Kiro did**
 - `snack-app.js`: `duetResultTitle(v)` (pure): goal reached (`phase 'done'` and `syncs >= DUET_SYNC_GOAL`, the stamp rule) → `DUO_DONE`; otherwise the new `DUO_NOT_DONE` ("Almost! Squat together again." / 「差一點！再一起蹲一次」) with `NOT_CLEARED_YET` under it (`duo-screen.js`). `DUO_NOT_DONE` has no spoken text, so nothing is said. Test: both cases plus the 0-sync Duet flow; mutation (title always `DUO_DONE`) → 2 tests failed; restored with the file tool. 632 tests pass.
 - `.kiro/hooks/ui-text-principles.json`: matcher adds `messages.js`, `messages-zh.js`, `snack-screens.js`. `.kiro/hooks/no-data-upload.json`: the prompt and description name the allowed download-only exceptions (MediaPipe model and WASM; same-origin `/sfx`, `/music`, `/voice`). Not checked: that the edited hooks fire in a new Kiro session.
+
+### Batch 25 — Link preview
+- (owner) A link pasted in LINE showed only "Exorcise Fit / loading" with no image, because `index.html` had no description or Open Graph tags. Kiro added a description, Open Graph and Twitter card tags to `index.html` and copied the cover `thumbnail_v2.jpg` (1280×720, unchanged) to `public/og.jpg`.
