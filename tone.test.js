@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createTone, TONE_RECIPES, DUCK_LEVEL } from './tone.js';
 
-describe('phone speakers can play the drums (boss test 2026-12-03)', () => {
+describe('phone speakers can play the drums (boss test 2026-11-28)', () => {
   const tonal = (r) => r.filter((n) => !n.noise);
   // Energy ~ gain² × length, per partial.
   const energy = (notes) => notes.reduce((s, n) => s + n.gain * n.gain * n.len, 0);

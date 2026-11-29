@@ -241,7 +241,7 @@ export function createSessionRunner(opts) {
       end('ko', nowMs, out); // the Apprentice was knocked out (player HP 0)
       return out;
     }
-    // A tap during the intro or the demonstration skips straight to the 3-2-1 (2026-12-03).
+    // A tap during the intro or the demonstration skips straight to the 3-2-1 (2026-11-28).
     if (intents.includes('skipIntro') && (st.phase === 'intro' || st.phase === 'tutorial')) {
       if (st.phase === 'tutorial') out.push({ type: 'tutorialEnd', atMs: nowMs });
       st.tutorialStepIndex = -1;
@@ -258,7 +258,7 @@ export function createSessionRunner(opts) {
         break;
 
       case 'intro':
-        // A replayed Stop (quick): 1 s VS, no demonstration (boss's test 2026-12-03).
+        // A replayed Stop (quick): 1 s VS, no demonstration (boss's test 2026-11-28).
         if (since >= (quick ? QUICK_INTRO_MS : INTRO_SLOT_MS)) {
           if (tutorial && !quick) {
             setPhase('tutorial', nowMs);

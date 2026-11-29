@@ -56,10 +56,10 @@ function run(leftStarts, rightStarts, untilMs) {
   }, untilMs);
 }
 const START = 6000; // 1.5 s still + 3 s countdown + smoothing, with margin
-/** Head and shoulders (0–12) above the top of the frame, as with a low phone (boss's video 2026-12-01). */
+/** Head and shoulders (0–12) above the top of the frame, as with a low phone (boss's video 2026-11-28). */
 const headOut = (lm) => lm.map((p, i) => (i <= 12 ? { ...p, y: -0.1, visibility: 0.9 } : p));
 
-describe('standing up with heads out of frame, and short losses (boss test 2026-12-01)', () => {
+describe('standing up with heads out of frame, and short losses (boss test 2026-11-28)', () => {
   it('two players with heads above the frame: no card, squats together still count', () => {
     const left = [START, START + 2500];
     const right = [START + 200, START + 2700];
@@ -114,7 +114,7 @@ describe('duo-mode with two real squat counters', () => {
 });
 
 describe('who counts as a person (boss test 2026-11-29)', () => {
-  it('hips, knees and ankles need visibility 0.5 and the body at least 18% of the frame tall (2026-11-30)', () => {
+  it('hips, knees and ankles need visibility 0.5 and the body at least 18% of the frame tall (2026-11-27)', () => {
     expect(isPerson(person(0.5))).toBe(true);
     expect(isPerson(person(0.5, 1, 0.4, () => 0, 0.55))).toBe(true);
     expect(isPerson(person(0.5, 1, 0.4, () => 0, 0.45))).toBe(false);

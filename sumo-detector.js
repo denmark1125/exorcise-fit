@@ -70,7 +70,7 @@ export function createSumoDetector() {
         s.intervalMs = 0; // the 3 s must be uninterrupted
         if (!low) {
           if (s.highSinceMs === null) s.highSinceMs = nowMs;
-          // At most once per Segment, as for squats (2026-11-30 rule; it repeated here until 2026-12-02).
+          // At most once per Segment, as for squats (2026-11-27 rule; it repeated here until 2026-11-28).
           if (nowMs - s.highSinceMs > SUMO_SHALLOW_AFTER_MS && s.lastShallowMs === -Infinity) {
             s.lastShallowMs = nowMs;
             s.dirty = true;

@@ -49,7 +49,7 @@ export const TUTORIAL_PLANNED_MS = TUTORIAL_STEPS.reduce((sum, s) => sum + s.ms,
 // Defeat the demon (Requirement 4 criterion 9, owner 2026-11-25): each Segment has a count target;
 // the demon's HP is the Stop's total. A Segment ends when its target is hit or after 60 s of
 // unpaused time (the 60 s end counts as passing the Segment, with no blame).
-// Boss's iPhone test 2026-11-30: shorter Stops (2 × 40 s + 10 s rest = at most 90 s); a Segment may set its own `seconds`.
+// Boss's iPhone test 2026-11-27: shorter Stops (2 × 40 s + 10 s rest = at most 90 s); a Segment may set its own `seconds`.
 export const SEGMENT_MAX_SECONDS = 40;
 export const REST_MS = 10000; // rest between Segments: "Rest" and a countdown, nothing counted
 export const TAUNT_AFTER_MS = 4000; // no Unit for 4 s: the demon taunts and gains 1 HP

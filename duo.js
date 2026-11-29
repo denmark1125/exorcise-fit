@@ -12,7 +12,7 @@ export const PALANQUIN_MAX_TILT = 15;
 
 const hipX = (lm) => (lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : null);
 // Who counts as a person (boss's iPhone test 2026-11-29: one still person was "two players in sync").
-// Lowered 2026-11-30 (0.6 → 0.5, 25% → 18%): at 3–4 m two people were often not seen at all.
+// Lowered 2026-11-27 (0.6 → 0.5, 25% → 18%): at 3–4 m two people were often not seen at all.
 export const PERSON_MIN_VISIBILITY = 0.5; // hips, knees and ankles
 export const PERSON_MIN_HEIGHT = 0.18; // body box height, fraction of the frame
 export const SAME_PERSON_HIP_DX = 0.15; // hip midpoints closer than this = the same person twice
@@ -20,7 +20,7 @@ export const SAME_PERSON_OVERLAP = 0.5; // boxes overlapping more than this = th
 const LEG_POINTS = [23, 24, 25, 26, 27, 28];
 /**
  * Body box (normalised) from the landmarks that are seen, clamped to the frame, or null.
- * 2026-12-01: a head or shoulders above the frame (phone low) no longer stretch the box; only
+ * 2026-11-28: a head or shoulders above the frame (phone low) no longer stretch the box; only
  * the seen part inside the frame counts. points = which landmarks (default all).
  */
 export function bodyBox(lm, points = null) {
@@ -46,7 +46,7 @@ export function isPerson(lm) {
   return LEG_POINTS.every((i) => (lm[i].visibility ?? 0) >= PERSON_MIN_VISIBILITY);
 }
 /**
- * Position guidance (2026-11-30). Each side as the players see it on the mirrored screen:
+ * Position guidance (2026-11-27). Each side as the players see it on the mirrored screen:
  * 'ok' (seen), 'back' (a body but the legs are cut off: one step back), 'none' (nobody there).
  * tooClose: two real bodies merged into one because they stand too close together.
  * Returns { left, right, tooClose }.

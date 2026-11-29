@@ -45,7 +45,7 @@ export function cuesFor(e, ctx = {}) {
     case 'prompt':
       return { voice: normal(e.entry?.spoken ?? '', { reminder: true, key: e.entry?.text }) };
     case 'intro':
-      if (e.quick) return {}; // a replayed Stop: no spoken intro (2026-12-03)
+      if (e.quick) return {}; // a replayed Stop: no spoken intro (2026-11-28)
       return { voice: normal(e.text ?? '', { clip: ctx.stopNumber ? `intro_${ctx.stopNumber}` : null }) };
     case 'tutorialStep':
       return { voice: normal(MSG[TUTORIAL_STEPS[e.index]?.key]?.spoken ?? '', { staleAfterMs: 3000 }) };

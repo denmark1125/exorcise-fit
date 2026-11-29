@@ -57,7 +57,7 @@ const stop3 = {
   art: { background: 'bg_lionstage', demon: 'demon_nightowl_boss', stamp: 'stamp_lion', projectile: 'proj_feather' },
   marker: { cx: 0.649, cy: 0.151, r: 0.056 },
   segments: [
-    // 20 + 30 + 20 s + 2 rests of 10 s = at most 90 s (boss's tests 2026-11-30 / 12-01). Each Segment ends at its
+    // 20 + 30 + 20 s + 2 rests of 10 s = at most 90 s (boss's tests 2026-11-27 / 11-28). Each Segment ends at its
     // target; the seconds are only a cap. The Sumo hold gets 30 s so 3 full 3 s charges fit with time to settle.
     { moveId: 'squat', target: 4, seconds: 20 },
     { moveId: 'second', target: 3, seconds: 30 },

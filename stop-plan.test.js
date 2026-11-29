@@ -30,7 +30,7 @@ describe('resolveSegments', () => {
 });
 
 describe('count targets and the 60 s cap (owner, 2026-11-25)', () => {
-  it('targets (boss test 2026-11-30): Stop 1 5+5, Stop 2 5+3, Stop 3 4+3+4; the demon HP is their sum', () => {
+  it('targets (boss test 2026-11-27): Stop 1 5+5, Stop 2 5+3, Stop 3 4+3+4; the demon HP is their sum', () => {
     expect(MAP_CONFIG.map((s) => s.segments.map((g) => g.target))).toEqual([[5, 5], [5, 3], [4, 3, 4]]);
     expect(MAP_CONFIG.map(stopHp)).toEqual([10, 8, 11]);
   });

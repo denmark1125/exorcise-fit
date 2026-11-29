@@ -56,7 +56,7 @@ const artLoader = browserArtLoader();
 
 const params = new URLSearchParams(location.search);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-// iPhone starts on the lite model (boss's test 2026-11-30); ?model=full keeps the full one.
+// iPhone starts on the lite model (boss's test 2026-11-27); ?model=full keeps the full one.
 PoseLandmarkerLoader.preferLite = (IS_IOS || params.get('perf') === 'low') && params.get('model') !== 'full';
 const mode = params.get('mode') === 'squat' ? 'squat' : 'snack';
 const debug = params.get('debug') === '1';
@@ -144,7 +144,7 @@ let poseLandmarker = null;
 /** Tracks the last video timestamp to avoid re-running inference on the same frame. */
 let lastVideoTime = -1;
 
-// Phones (boss's iPhone test 2026-11-30): detection at most 20 times a second on a 256 px copy of the
+// Phones (boss's iPhone test 2026-11-27): detection at most 20 times a second on a 256 px copy of the
 // frame, rendering on every animation frame regardless. ?perf=low forces this on a desktop.
 const LOW_PERF = IS_IOS || params.get('perf') === 'low';
 const DETECT_MIN_INTERVAL_MS = 50;

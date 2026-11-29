@@ -12,7 +12,7 @@ const apprentice = (ctx, side) => `<div class="duo-player ${side}" data-live="du
     ${ctx.img('player_squat', 'player-img', '').replace('class="player-img', `data-live="duo-${side}-squat" class="player-img`)}
   </div>`;
 
-/** What the two players should do now (position guide, 2026-11-30). null when both are seen. */
+/** What the two players should do now (position guide, 2026-11-27). null when both are seen. */
 export function duoGuideLine(d) {
   const g = d.guide ?? { left: 'none', right: 'none', tooClose: false };
   if (g.tooClose) return MSG.DUO_SPLIT;

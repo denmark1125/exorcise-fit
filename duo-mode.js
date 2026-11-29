@@ -70,7 +70,7 @@ export function createDuoMode() {
       // Requirement 27: before the start each player needs shoulders to knees in view for the standing calibration.
       p.visible = !!raw && isPerson(p.lm) && VisibilityGuard.allVisible(p.lm)
         // Visibility only, not "inside the frame": the Duet must keep working with the phone low and the
-        // heads above the frame (boss's test 2026-12-01). Open question for the owner (batch 22 fix 2).
+        // heads above the frame (boss's test 2026-11-28). Open question for the owner (batch 22 fix 2).
         && (duet.phase !== 'position' || VisibilityGuard.shoulderToKnee(p.lm, undefined, { inFrame: false }));
       if (p.visible) p.lastSeenMs = nowMs;
     }

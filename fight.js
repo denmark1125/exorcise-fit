@@ -7,7 +7,7 @@ export const QI_GAIN = Object.freeze({ rep: 1, perfect: 2, counter: 2 });
 export const SPECIAL_DAMAGE = 3;
 export const ATTACK_EVERY_MS = 8000;
 export const ATTACK_EVERY_PHASE2_MS = 5000;
-// 2026-12-01 (boss's video IMG_7293): the wind-up shows "3, 2, 1, Squat!" (0.8 s each), then 2 s to squat.
+// 2026-11-28 (boss's video IMG_7293): the wind-up shows "3, 2, 1, Squat!" (0.8 s each), then 2 s to squat.
 export const WINDUP_STEP_MS = 800;
 export const WINDUP_MS = 4400;
 /** The wind-up countdown number: 3, 2, 1, then 0 = "Squat!". */

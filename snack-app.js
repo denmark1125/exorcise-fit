@@ -396,7 +396,7 @@ export function createSnackApp(deps) {
       startedAtMs: app.startedWallMs,
       // The last Stop of the map is the boss (phase 2 at half HP); read from the map order, not an id.
       boss: map.length > 1 && map.indexOf(stop) === map.length - 1,
-      // Seen this Stop's full intro before: 1 s VS, no demonstration, no spoken intro (2026-12-03).
+      // Seen this Stop's full intro before: 1 s VS, no demonstration, no spoken intro (2026-11-28).
       quick: (app.data.progress?.seen ?? []).includes(stop.id),
     });
     if (!(app.data.progress?.seen ?? []).includes(stop.id)) {
@@ -449,7 +449,7 @@ export function createSnackApp(deps) {
           setCoach('');
         } else if (app.beat) {
           kind = judgeRep(app.beat, nowMs);
-          if (e.deep === false) kind = 'good'; // a half squat counts; a Perfect needs the full depth (2026-11-30)
+          if (e.deep === false) kind = 'good'; // a half squat counts; a Perfect needs the full depth (2026-11-27)
         }
         if (app.beat) {
           app.beat = adaptPace(app.beat, nowMs);
@@ -1128,7 +1128,7 @@ export function createSnackApp(deps) {
         audio.cues({ type: 'watchMe' }, {});
       }
       if (app.beat && app.runner.phase === 'running') {
-        // Two sounds per cycle (2026-12-03): "Down" on the cycle start, a lighter "Up" at the bottom.
+        // Two sounds per cycle (2026-11-28): "Down" on the cycle start, a lighter "Up" at the bottom.
         const idx = halfBeatIndex(app.beat, nowMs);
         if (idx > app.lastBeatIdx) {
           app.lastBeatIdx = idx;
@@ -1226,7 +1226,7 @@ export function createSnackApp(deps) {
       defaultCue: det ? DEFAULT_CUE[det] ?? null : null,
       tutorialStep: v.phase === 'tutorial' ? TUTORIAL_STEPS[v.tutorialStepIndex] ?? null : null,
       hint: v.phase === 'stopRequest' || (v.phase === 'tutorial' && TUTORIAL_STEPS[v.tutorialStepIndex]?.shape === 'hands'),
-      // The "Go a little lower" imp and its bubble show for 2 s, at most twice per Segment (2026-12-03).
+      // The "Go a little lower" imp and its bubble show for 2 s, at most twice per Segment (2026-11-28).
       smallDemons: app.smallDemons.map((d) => d.kind)
         .filter((k) => k !== 'shallow' || (nowMs - (app.shallowAt ?? -Infinity) < SHALLOW_SHOW_MS && (app.shallowShows ?? 0) <= 2)),
       popCount: app.popCount,

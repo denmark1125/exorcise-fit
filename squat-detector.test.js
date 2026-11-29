@@ -53,7 +53,7 @@ describe('SquatDetector wraps the unchanged RepCounter', () => {
     expect(ev.filter((e) => e.type === 'formError' && e.kind === 'shallow').length).toBe(1);
   });
 
-  it('a half squat (depth 0.7) counts but is not deep (no Perfect); a full squat is deep (boss test 2026-11-30)', () => {
+  it('a half squat (depth 0.7) counts but is not deep (no Perfect); a full squat is deep (boss test 2026-11-27)', () => {
     const half = squat(1000, { deep: 'half' }).filter((e) => e.type === 'unit');
     expect(half).toHaveLength(1);
     expect(half[0].deep).toBe(false);

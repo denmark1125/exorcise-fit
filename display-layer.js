@@ -457,7 +457,7 @@ function hitJuice(root, q, perfect, counter = false) {
       [{ filter: 'brightness(4) saturate(0)' }, { filter: 'brightness(0)', offset: 0.5 }, { filter: 'brightness(1)' }],
       { duration: 100, easing: 'steps(2, end)' },
     );
-    // Speed lines and the zoom punch switch off after 3 s under 40 fps (setLowFx, boss's test 2026-11-30).
+    // Speed lines and the zoom punch switch off after 3 s under 40 fps (setLowFx, boss's test 2026-11-27).
     if (!lowFx) {
       q('speed')?.animate?.([{ opacity: 0.9, transform: 'scale(0.8)' }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 350, easing: 'ease-out' });
       stage?.animate?.([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: 220, easing: 'ease-out' });
@@ -468,7 +468,7 @@ function hitJuice(root, q, perfect, counter = false) {
       { opacity: 0, transform: 'translateX(-50%) translateY(-4vh) scale(1.2)' }],
     { duration: perfect ? 700 : 450, easing: 'ease-out' },
   );
-  const px = perfect ? 5 : 3; // halved for phones (2026-11-30)
+  const px = perfect ? 5 : 3; // halved for phones (2026-11-27)
   stage?.animate?.(
     [{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px}px,${px / 2}px)` },
       { transform: `translate(${px / 2}px,0)` }, { transform: 'translate(0,0)' }],
@@ -484,7 +484,7 @@ function hitJuice(root, q, perfect, counter = false) {
   );
   const box = q('sparks');
   if (!box) return;
-  const n = perfect ? 9 : 5; // halved for phones (2026-11-30)
+  const n = perfect ? 9 : 5; // halved for phones (2026-11-27)
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');
     const paper = i % 3 === 0;

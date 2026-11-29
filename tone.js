@@ -8,7 +8,7 @@
  */
 import { TONE_MASTER_GAIN } from './snack-constants.js';
 
-export const DUCK_LEVEL = 0.8; // 2026-12-03: the guide drum must stay audible under the coach's voice
+export const DUCK_LEVEL = 0.8; // 2026-11-28: the guide drum must stay audible under the coach's voice
 export const BGM_DUCK_LEVEL = 0.35; // batch 13: the music drops to 35% while the coach speaks
 export const BGM_GAIN = TONE_MASTER_GAIN * 0.5; // the music stays well under the coach's voice
 /** Gains while the coach's clip plays (on) or not: effects and drum guide 80%, music 35%. */
@@ -30,7 +30,7 @@ export const TONE_RECIPES = Object.freeze({
   converted: [thud(392, 0, 0.08, 0.5), thud(523, 0.07, 0.08, 0.5), thud(659, 0.14, 0.18, 0.45)],
   // Stamp (batch 13): a wooden stamp "kok" on paper.
   stamp: [thud(240, 0, 0.12, 0.8), knock(1200, 0, 0.03, 0.6), hiss(1200, 0, 0.04, 0.4)],
-  // 2026-12-03 (boss's iPhone): phone speakers play almost nothing under ~200 Hz, so the 58/87 Hz drum
+  // 2026-11-28 (boss's iPhone): phone speakers play almost nothing under ~200 Hz, so the 58/87 Hz drum
   // was silent. Every drum now has a body above 150 Hz plus a 1–2 kHz wood knock ("dong" + "kok");
   // the old low tone stays only as a quiet floor.
   // A hit on the demon: drum body, a low floor and a short noise burst.

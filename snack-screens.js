@@ -162,7 +162,7 @@ export function renderSession(vm, ctx) {
     s.beatPhase !== null && s.beatPhase !== undefined, s.finisher, s.demoCoach,
     s.vs, s.windup, s.windupCount, s.special, s.phase2, s.aura, s.bossIntro, vm.positionCard, MSG.BTN_STOP.text, s.ko, s.koSlow].join('|');
   const stage = stageMarkup(s, ctx).replace('<div class="stage', `<div class="stage${s.koSlow || s.ko ? ' slowmo' : ''}`);
-  // Intro or demonstration: one tap anywhere skips to the 3-2-1 (2026-12-03).
+  // Intro or demonstration: one tap anywhere skips to the 3-2-1 (2026-11-28).
   const skip = !playing ? `<button class="skip-tap" data-intent="skipIntro"><span>${esc(MSG.TAP_TO_SKIP.text)}</span></button>` : '';
   const html = `${stage}${card}${ko}<div class="hud">${me}${count}${left}</div>${seg}${qi}${s.hint ? hint(ctx) : ''}${skip}${stopButton()}`;
   return { key, html };

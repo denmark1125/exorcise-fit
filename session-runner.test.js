@@ -161,7 +161,7 @@ describe('ending early, pause and silence', () => {
   it('no silence longer than 5 s while Running', () => {
     const r = makeRunner(stop1, 0); // detector never counts
     const { events } = run(r);
-    expect(events.filter((e) => e.type === 'encourage').length).toBeGreaterThan(3); // shorter Segments since 2026-11-30
+    expect(events.filter((e) => e.type === 'encourage').length).toBeGreaterThan(3); // shorter Segments since 2026-11-27
     const s = events.findIndex((e) => e.type === 'segmentStart');
     const e = events.findIndex((x) => x.type === 'segmentEnd');
     const times = events.slice(s, e + 1).map((x) => x.t);
@@ -169,7 +169,7 @@ describe('ending early, pause and silence', () => {
   });
 });
 
-describe('replays and skipping (boss test 2026-12-03)', () => {
+describe('replays and skipping (boss test 2026-11-28)', () => {
   const stop1 = MAP_CONFIG[0];
   it('a replay (quick): no tutorial, no spoken intro, the first countable squat within 5 s', () => {
     const r = makeRunner(stop1, 1000, { quick: true });
@@ -209,7 +209,7 @@ describe('defeat the demon (owner, 2026-11-25)', () => {
     const r = makeRunner(stop1, 0);
     const { events } = run(r, { maxMs: start + 41000 });
     const end0 = events.find((e) => e.type === 'segmentEnd');
-    expect(Math.abs(end0.t - (start + 40000))).toBeLessThan(100); // 40 s cap since 2026-11-30
+    expect(Math.abs(end0.t - (start + 40000))).toBeLessThan(100); // 40 s cap since 2026-11-27
     expect(end0.count).toBe(0);
     expect(r.view(end0.t).segmentLeft).toBe(0);
     expect(r.view(end0.t).hp).toBe(5); // only Segment 2 left

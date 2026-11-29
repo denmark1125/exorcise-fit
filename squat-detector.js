@@ -39,7 +39,7 @@ export const SquatDetector = {
     RepCounter.reset();
     this._count = 0;
     this._lastText = getCoach();
-    this._shallowSaid = false; // "Go a little lower" at most once per Segment (boss's test 2026-11-30)
+    this._shallowSaid = false; // "Go a little lower" at most once per Segment (boss's test 2026-11-27)
   },
 
   /** @param {{ lm:Array, baseline:object, nowMs:number }} frame */
