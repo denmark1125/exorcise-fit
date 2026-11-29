@@ -43,7 +43,19 @@ export function musicLevel({ rest = false, map = false, ducked = false } = {}) {
 }
 
 /**
- * @param env { getCtx(): AudioContext|null, makeAudio(): HTMLAudioElement }
+ * iOS Safari 16.4+: the page's audio session defaults to "auto", which follows the silent switch for
+ * Web Audio. "playback" makes Web Audio (the music goes through it) sound with the switch on, like
+ * the coach's plain <audio> clips (MDN: Audio Session API, AudioSession.type). Browsers without
+ * the API, or that refuse the value, are skipped silently.
+ */
+export function setPlaybackSession(audioSession) {
+  try { if (audioSession && audioSession.type !== 'playback') audioSession.type = 'playback'; } catch { /* unsupported */ }
+}
+
+const RECOVER_EVERY_MS = 1000;
+
+/**
+ * @param env { getCtx(): AudioContext|null, makeAudio(): HTMLAudioElement, audioSession?: AudioSession }
  */
 export function createMusic(env) {
   let el = null; // the track or map ambience
@@ -53,12 +65,31 @@ export function createMusic(env) {
   let track = null;
   let playing = false;
   let lastBar = -1;
+  let gamePaused = false; // the Session paused the music on purpose (stepped out of the frame)
+  let interrupted = false; // the AudioContext left "running" (call, screen recording, other app)
+  let retryPlay = false; // play() was refused: try again on the next tap or segment
+  let lastRecoverMs = -Infinity;
   const state = { rest: false, map: false, ducked: false };
+
+  /** An AudioContext that is suspended or interrupted sends no sound even though el.play() worked. */
+  function ensureRunning() {
+    const ctx = env.getCtx();
+    if (!ctx || ctx.state === 'running') return;
+    try { Promise.resolve(ctx.resume?.()).catch(() => {}); } catch { /* ignore */ }
+  }
 
   function setup() {
     const ctx = env.getCtx();
     if (el || !ctx) return !!el;
     try {
+      ctx.addEventListener?.('statechange', () => {
+        if (ctx.state !== 'running') { interrupted = true; return; }
+        // Running again: iOS may have paused the element during the interruption; play on (never from 0).
+        if (interrupted) {
+          interrupted = false;
+          if (playing && !gamePaused && el && el.paused) safePlay(el);
+        }
+      });
       el = env.makeAudio();
       jingleEl = env.makeAudio();
       for (const a of [el, jingleEl]) {
@@ -93,14 +124,31 @@ export function createMusic(env) {
     el.loop = loop;
     return true;
   }
-  const safePlay = (a) => {
-    try { const p = a.play(); p?.catch?.(() => { playing = false; }); } catch { playing = false; }
-  };
+  function playFailed(a) {
+    const wasPlaying = playing;
+    playing = false;
+    if (a === el && wasPlaying) retryPlay = true; // not after stop(): playing is already false then
+  }
+  function safePlay(a) {
+    try {
+      const p = a.play();
+      p?.then?.(() => { if (a === el) retryPlay = false; }, () => playFailed(a));
+    } catch { playFailed(a); }
+  }
+  /** A refused play() (autoplay rules, an interruption) is tried once more from where it is. */
+  function retry() {
+    if (!retryPlay || !el || playing) return;
+    retryPlay = false;
+    ensureRunning();
+    playing = true;
+    safePlay(el);
+  }
   return {
     get playing() { return playing; },
     get track() { return track; },
     /** Inside the Start tap (iOS): create the elements and play/pause once so later play() is allowed. */
     unlock() {
+      setPlaybackSession(env.audioSession);
       if (!setup()) return;
       for (const a of [el, jingleEl]) {
         try { const p = a.play(); p?.then?.(() => { if (!playing) a.pause(); }, () => {}); a.pause(); } catch { /* ignore */ }
@@ -116,6 +164,9 @@ export function createMusic(env) {
       apply();
       try { el.currentTime = 0; el.playbackRate = 1; } catch { /* ignore */ }
       lastBar = -1;
+      gamePaused = false;
+      retryPlay = false;
+      ensureRunning();
       playing = true;
       safePlay(el);
     },
@@ -126,12 +177,31 @@ export function createMusic(env) {
       state.map = true;
       state.rest = false;
       apply();
+      ensureRunning();
       playing = true;
       safePlay(el);
     },
-    pause() { if (el && playing) { try { el.pause(); } catch { /* ignore */ } } },
-    resume() { if (el && playing) safePlay(el); },
-    setRest(on) { state.rest = !!on; apply(); },
+    pause() { gamePaused = true; if (el && playing) { try { el.pause(); } catch { /* ignore */ } } },
+    resume() { gamePaused = false; if (el && playing) { ensureRunning(); safePlay(el); } },
+    setRest(on) {
+      state.rest = !!on;
+      apply();
+      if (!on) retry(); // the next segment: a second chance if play() was refused
+    },
+    /** Any later tap: wake the AudioContext, retry a refused play(), play on if the element was left paused. */
+    onGesture() {
+      ensureRunning();
+      retry();
+      if (playing && !gamePaused && el && el.paused) safePlay(el);
+    },
+    /** Called every frame: a context that stays interrupted or suspended is resumed, at most once a second. */
+    recover(nowMs) {
+      if (!el || !playing || gamePaused || nowMs - lastRecoverMs < RECOVER_EVERY_MS) return;
+      const ctx = env.getCtx();
+      if (!ctx || ctx.state === 'running') return;
+      lastRecoverMs = nowMs;
+      ensureRunning();
+    },
     duck(on) { state.ducked = !!on; apply(); },
     /** Fade out in 0.5 s and stop; then an optional jingle. */
     stop(jingle = null) {
@@ -145,6 +215,8 @@ export function createMusic(env) {
         setTimeout(() => { try { a.pause(); } catch { /* ignore */ } apply(); }, FADE_S * 1000);
       }
       playing = false;
+      retryPlay = false;
+      gamePaused = false;
       track = track === MAP_TRACK ? null : track;
       if (jingle && jingleEl) {
         jingleEl.src = `/music/${jingle}.mp3`;

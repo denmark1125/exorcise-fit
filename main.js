@@ -35,7 +35,7 @@ import { browserVoice } from './voice.js';
 import { browserClipVoice } from './voice-clips.js';
 import { browserTone } from './tone.js';
 import { createSfx, loadLocalSfx } from './sfx.js';
-import { createMusic } from './music.js';
+import { createMusic, setPlaybackSession } from './music.js';
 import { GestureDetector } from './gesture-detector.js';
 import { SmallDemons } from './small-demons.js';
 import { computeFrameMetrics } from './frame-metrics.js';
@@ -360,7 +360,7 @@ function initSnackMode() {
       const tone = browserTone();
       // Batch 13 v3: recorded instruments (synth fallback) and the music, on the same AudioContext.
       const sfx = createSfx({ getCtx: () => tone.context, load: loadLocalSfx, gain: TONE_MASTER_GAIN });
-      music = createMusic({ getCtx: () => tone.context, makeAudio: () => new Audio() });
+      music = createMusic({ getCtx: () => tone.context, makeAudio: () => new Audio(), audioSession: typeof navigator !== 'undefined' ? navigator.audioSession : undefined });
       const voice = browserClipVoice({
         fallback: browserVoice(() => snack?.intent('voiceSilent')),
         onDuck: (on) => { tone.duck(on); music.duck(on); }, // effects 80%, music 35% while the coach speaks
@@ -369,6 +369,7 @@ function initSnackMode() {
     })(),
     music: { // late-bound: the audio factory above creates it
       get playing() { return music.playing; }, get track() { return music.track; },
+      onGesture: () => music.onGesture(), recover: (t) => music.recover(t),
       unlock: () => music.unlock(), prepare: (id) => music.prepare(id), start: (id) => music.start(id),
       loopMap: () => music.loopMap(), pause: () => music.pause(), resume: () => music.resume(),
       setRest: (on) => music.setRest(on), stop: (j) => music.stop(j), clock: () => music.clock(), follow: (p) => music.follow(p),
@@ -391,10 +392,14 @@ function initSnackMode() {
   // iOS: the first tap or key unlocks audio (AudioContext resume, music elements), then the map
   // ambience starts on the next tick. The listeners remove themselves after that first gesture.
   const firstGesture = () => {
+    // iOS: audio plays with the silent switch on only if the session type is set before the context starts.
+    setPlaybackSession(typeof navigator !== 'undefined' ? navigator.audioSession : undefined);
     snack.audioGesture();
     for (const t of ['pointerdown', 'touchend', 'keydown']) document.removeEventListener(t, firstGesture, true);
   };
   for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, firstGesture, true);
+  // Every later tap: wake an interrupted AudioContext and retry a refused music play() (batch 18 fix 3).
+  for (const t of ['pointerdown', 'touchend']) document.addEventListener(t, () => music?.onGesture(), true);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') snack.intent('hidden');
   });

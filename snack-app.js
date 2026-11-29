@@ -1005,6 +1005,7 @@ export function createSnackApp(deps) {
       if (music.playing) music.stop();
       return;
     }
+    music.recover?.(nowMs); // iOS: an interrupted or suspended AudioContext is woken again (batch 18 fix 3)
     if (app.screen === 'fair-map') {
       if (app.audioUnlocked) music.loopMap();
       return;
