@@ -138,6 +138,7 @@ export const RepCounter = {
           s.phase            = 'descending';
           s.startTimestampMs = timestamp;
           s.minDepthRatio    = depthRatio;
+          s.lowestTimestampMs = timestamp;
           s.maxLegDivergence = legDivergence;
           s.maxHipY          = hipMidY;
           s.kneesCavedIn     = false;
@@ -150,7 +151,8 @@ export const RepCounter = {
       }
 
       case 'descending': {
-        // Track per-frame stats.
+        // Track per-frame stats. The lowest point's time is where the squat turns from down to up (batch 18 fix 2).
+        if (depthRatio < s.minDepthRatio) s.lowestTimestampMs = timestamp;
         s.minDepthRatio    = Math.min(s.minDepthRatio,    depthRatio);
         s.maxLegDivergence = Math.max(s.maxLegDivergence, legDivergence);
         s.maxHipY          = Math.max(s.maxHipY,          hipMidY);
@@ -161,7 +163,6 @@ export const RepCounter = {
         if (depthRatio < Config.downThreshold) {
           // Transition: Descending → AtBottom
           s.phase = 'atBottom';
-          s.atBottomTimestampMs = timestamp; // batch 18: used for downMs / upMs in rep-insights
         } else if (depthRatio > Config.upThreshold) {
           // Transition: Descending → Idle (never reached downThreshold)
           s.phase = 'idle';
@@ -172,6 +173,7 @@ export const RepCounter = {
 
       case 'atBottom': {
         // Keep tracking stats even at bottom.
+        if (depthRatio < s.minDepthRatio) s.lowestTimestampMs = timestamp;
         s.minDepthRatio    = Math.min(s.minDepthRatio,    depthRatio);
         s.maxLegDivergence = Math.max(s.maxLegDivergence, legDivergence);
         s.maxHipY          = Math.max(s.maxHipY,          hipMidY);
@@ -237,8 +239,10 @@ export const RepCounter = {
         // Batch 18 rep-insights fields (Requirements 1.1); no validity logic is changed.
         ...(this.recordInsights ? {
           depth:     s.minDepthRatio,
-          downMs:    s.atBottomTimestampMs != null ? s.atBottomTimestampMs - s.startTimestampMs : 0,
-          upMs:      s.atBottomTimestampMs != null ? endTimestampMs - s.atBottomTimestampMs : 0,
+          // downMs: start of the descent → lowest point; upMs: lowest point → standing again.
+          downMs:    s.lowestTimestampMs != null ? s.lowestTimestampMs - s.startTimestampMs : 0,
+          upMs:      s.lowestTimestampMs != null ? endTimestampMs - s.lowestTimestampMs : 0,
+          lowestTimestampMs: s.lowestTimestampMs ?? null,
           asymmetry: s.maxLegDivergence,
         } : {}),
       });
@@ -267,7 +271,7 @@ export const RepCounter = {
     this._state = {
       phase:               'idle',
       startTimestampMs:    null,
-      atBottomTimestampMs: null, // batch 18: for downMs / upMs
+      lowestTimestampMs:   null, // batch 18 fix 2: time of the lowest depth, for downMs / upMs
       minDepthRatio:       Infinity,
       maxLegDivergence:    0,
       maxHipY:             -Infinity,

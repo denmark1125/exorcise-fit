@@ -12,23 +12,29 @@ import { esc, shapeMarkup } from './display-layer.js';
 import { MSG, formatMinSec, getTodayLine } from './messages.js';
 
 /** Up to 3 insight lines from the rep-insights summary (batch 18). Pure, no DOM. */
-function insightLines(ins) {
+export function insightLines(ins) {
   if (!ins) return '';
   const fmt1 = (n) => Number.isFinite(n) ? n.toFixed(1) : '—';
   const pct = (n) => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${Math.round(n)}%` : '';
   const lines = [];
   if (ins.depthTrend === 'improving') {
     // Show the percentage improvement if the data is there
-    const pctStr = ins._depthPct != null ? ` ${pct(ins._depthPct)}` : '';
+    // _depthPct is the depth-ratio change (negative = deeper). Shown the other way round: deeper = +N%.
+    const pctStr = ins._depthPct != null ? ` ${pct(-ins._depthPct)}` : '';
     lines.push(`${MSG.INSIGHT_IMPROVING.text}${pctStr}`);
   } else if (ins.depthTrend === 'declining') {
-    lines.push(MSG.INSIGHT_DECLINING.text);
+    const pctStr = ins._depthPct != null ? ` ${pct(-ins._depthPct)}` : '';
+    lines.push(`${MSG.INSIGHT_DECLINING.text}${pctStr}`);
   } else if (ins.depthTrend === 'steady') {
     lines.push(MSG.INSIGHT_STEADY.text);
   }
   if (ins.tempoValid) {
     if (ins.tempo?.rushed) lines.push(MSG.INSIGHT_RUSHED.text);
-    else lines.push(`${MSG.INSIGHT_TEMPO_LABEL.text}${fmt1((ins.tempo?.medianDownMs ?? 0) / 1000)}s / ${fmt1((ins.tempo?.medianUpMs ?? 0) / 1000)}s`);
+    else {
+      lines.push(MSG.INSIGHT_TEMPO_FMT.text
+        .replace('{d}', fmt1((ins.tempo?.medianDownMs ?? 0) / 1000))
+        .replace('{u}', fmt1((ins.tempo?.medianUpMs ?? 0) / 1000)));
+    }
   }
   if (ins.balanceValid) {
     if (ins.balance === 'even') lines.push(MSG.INSIGHT_BALANCE_EVEN.text);
@@ -206,6 +212,10 @@ export function renderResults(vm, ctx) {
   const stamp = stamped
     ? `<div class="report-stamp">${ctx.img(r.stampKey, 'report-stamp-img', 'Stamp')}<span>${esc(r.stampText)}</span></div>`
     : '';
+  // The insight lines and the grade stamp share one row so the report stays short.
+  const gradeHtml = r.grade ? `<div class="grade-stamp g-${esc(r.grade)}"><b>${esc(r.grade)}</b><span>${esc(MSG[`GRADE_${r.grade}`].text)}</span></div>` : '';
+  const insightsHtml = insightLines(rep.insights);
+  const mid = insightsHtml || gradeHtml ? `<div class="report-mid">${insightsHtml}${gradeHtml}</div>` : '';
   const html = `<div class="res-dim"></div>
     <div class="report">
       <div class="report-title ${r.caseKind === 'ko' ? 'ko' : ''}">${esc(r.caseKind === 'ko' ? MSG.KO.text : MSG.REPORT_TITLE.text)}</div>
@@ -213,9 +223,8 @@ export function renderResults(vm, ctx) {
       <div class="report-main">${moves}</div>
       <div class="report-small">${small}</div>
       ${rep.todaySquats !== undefined ? `<div class="report-today">${esc(getTodayLine(rep.todaySquats, rep.todayMs))}</div>` : ''}
-      ${insightLines(rep.insights)}
+      ${mid}
       ${r.caseKind === 'ko' ? '' : `<div class="report-line">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`}
-      ${r.grade ? `<div class="grade-stamp g-${esc(r.grade)}"><b>${esc(r.grade)}</b><span>${esc(MSG[`GRADE_${r.grade}`].text)}</span></div>` : ''}
       ${stamp}
     </div>
     <div class="rbtns">

@@ -374,33 +374,37 @@ body.snack .hud .count-box .n { font-size: 5.4vh; }
   animation: finisher-text 0.8s cubic-bezier(.2,.8,.3,1.3) both;
 }
 /* Workout report: big numbers first, the stamp after. */
-/* Batch 18 fix: the report ends above the button block (bottom: 33vh) and scrolls if the insight lines make it taller. */
-.report { position: absolute; left: 4vw; right: 4vw; top: max(3vh, env(safe-area-inset-top)); bottom: 33vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  display: flex; flex-direction: column; gap: 0.9vh; align-items: stretch; }
+/* Batch 18 fix 2: the report never scrolls. All sizes use --vh (dvh where supported, so the iPhone Safari
+   toolbars are subtracted) and the block ends above the button block. Checked at 390x664 and 390x844. */
+:root { --vh: 1vh; }
+@supports (height: 1dvh) { :root { --vh: 1dvh; } }
+.report { position: absolute; left: 4vw; right: 4vw; top: max(calc(var(--vh) * 1.6), env(safe-area-inset-top)); bottom: calc(var(--vh) * 27);
+  display: flex; flex-direction: column; gap: calc(var(--vh) * 0.8); align-items: stretch; overflow: hidden; }
 .report > * { flex: none; }
-.report-insights { background: #ffffff14; border-radius: 12px; padding: 0.6vh 3vw; font-size: 2.1vh; font-weight: 700; line-height: 1.25; text-align: center; }
-.report-insights p, .report-line p { margin: 0; }
-.report-insights p + p, .report-line p + p { margin-top: 0.3vh; }
-.report .grade-stamp { margin: 0; }
-.report .grade-stamp b { width: 6.4vh; height: 6.4vh; font-size: 4.4vh; }
-.report .report-stamp-img { width: 8vh; height: 8vh; }
-.report .rep-n { font-size: 3.2vh; }
-.report .rep.main .rep-n { font-size: 6vh; }
-.report-title { text-align: center; font-size: 4.2vh; font-weight: 800; color: var(--gold); text-shadow: 0 3px 0 #5c0f0b; }
-.report-title.ko { color: #ff7a5a; font-size: 6vh; }
-.report-ko { text-align: center; font-size: 3vh; font-weight: 800; }
+.report-title { text-align: center; font-size: calc(var(--vh) * 3.6); line-height: 1.1; font-weight: 800; color: var(--gold); text-shadow: 0 3px 0 #5c0f0b; }
+.report-title.ko { color: #ff7a5a; font-size: calc(var(--vh) * 5); }
+.report-ko { text-align: center; font-size: calc(var(--vh) * 2.6); font-weight: 800; }
 .report-main { display: flex; gap: 2.4vw; }
 .report-small { display: flex; gap: 2.4vw; }
-.rep { flex: 1; background: var(--glass); border-radius: 16px; padding: 1vh 1vw; text-align: center; }
-.rep-n { font-size: 3.6vh; font-weight: 800; line-height: 1.05; }
-.rep.main .rep-n { font-size: 7.2vh; color: var(--cream); }
-.rep-l { font-size: 1.8vh; opacity: 0.9; }
-.report-today { text-align: center; font-size: 2.6vh; font-weight: 800; background: #ffffff14; border-radius: 12px; padding: 0.8vh 2vw; }
-.report-line { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 1vh 3vw; font-size: 2vh; font-weight: 700; line-height: 1.25; }
-.report-stamp { display: flex; align-items: center; justify-content: center; gap: 3vw; font-size: 2.8vh; font-weight: 800; color: var(--gold);
+.rep { flex: 1; background: var(--glass); border-radius: 14px; padding: calc(var(--vh) * 0.5) 1vw; text-align: center; }
+.rep-n { font-size: calc(var(--vh) * 3.4); font-weight: 800; line-height: 1.05; }
+.rep.main .rep-n { font-size: calc(var(--vh) * 6.4); color: var(--cream); }
+.rep-l { font-size: calc(var(--vh) * 2); line-height: 1.15; opacity: 0.9; }
+.report-today { text-align: center; font-size: calc(var(--vh) * 2.5); line-height: 1.2; font-weight: 800; background: #ffffff14; border-radius: 12px; padding: calc(var(--vh) * 0.5) 2vw; }
+/* The three insight lines on the left, the grade stamp beside them. */
+.report-mid { display: flex; gap: 2.4vw; align-items: stretch; }
+.report-insights { flex: 1; min-width: 0; background: #ffffff14; border-radius: 12px; padding: calc(var(--vh) * 0.6) 2.4vw; display: flex; flex-direction: column; justify-content: center;
+  font-size: calc(var(--vh) * 2.2); font-weight: 700; line-height: 1.25; text-align: left; }
+.report-insights p, .report-line p { margin: 0; }
+.report-insights p + p, .report-line p + p { margin-top: calc(var(--vh) * 0.3); }
+.report .grade-stamp { flex: none; flex-direction: column; gap: calc(var(--vh) * 0.3); margin: 0; min-width: 24vw; }
+.report .grade-stamp b { width: calc(var(--vh) * 7.4); height: calc(var(--vh) * 7.4); font-size: calc(var(--vh) * 5); border-width: calc(var(--vh) * 0.45); }
+.report .grade-stamp span { font-size: calc(var(--vh) * 2); line-height: 1.1; text-align: center; }
+.report-line { background: var(--cream); color: var(--ink); border-radius: 14px; padding: calc(var(--vh) * 0.8) 3vw; font-size: calc(var(--vh) * 2.4); font-weight: 700; line-height: 1.2; }
+.report-stamp { display: flex; align-items: center; justify-content: center; gap: 3vw; font-size: calc(var(--vh) * 2.6); font-weight: 800; color: var(--gold);
   animation: stamp-in 0.5s 1.2s cubic-bezier(.2,.8,.3,1.3) both; }
 @keyframes stamp-in { from { opacity: 0; transform: scale(2.4) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(-6deg); } }
-.report-stamp-img { width: 12vh; height: 12vh; filter: drop-shadow(0 6px 10px #000); }
+.report-stamp-img { width: calc(var(--vh) * 8.5); height: calc(var(--vh) * 8.5); filter: drop-shadow(0 6px 10px #000); }
 /* "I got up and moved" */
 .moved-btn { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .moved-btn small { font-size: 1.6vh; font-weight: 500; opacity: 0.85; color: var(--cream); }
@@ -572,8 +576,10 @@ body.snack .qi { top: calc(var(--hud-top) + 14.3vh); }
 .res-info { text-align: center; font-size: 1.9vh; font-weight: 700; line-height: 1.25; margin-bottom: 1.2vh; }
 .res-info:empty { display: none; }
 .res-info .good { color: var(--green); }
-.rbtns .raise-hint { position: static; justify-content: center; max-width: none; width: max-content; margin: 0 auto 1.2vh; }
-.rbtns { position: absolute; left: 4.6vw; right: 4.6vw; bottom: max(3.5vh, env(safe-area-inset-bottom)); }
+.rbtns .raise-hint { position: static; justify-content: center; max-width: none; width: max-content; margin: 0 auto calc(var(--vh) * 1); font-size: calc(var(--vh) * 2); padding: calc(var(--vh) * 0.4) 2.5vw; }
+.rbtns .raise-hint.active .hint-icon { width: calc(var(--vh) * 4); height: calc(var(--vh) * 4); }
+.rbtns .res-info { font-size: calc(var(--vh) * 1.8); margin-bottom: calc(var(--vh) * 0.8); }
+.rbtns { position: absolute; left: 4.6vw; right: 4.6vw; bottom: max(calc(var(--vh) * 2), env(safe-area-inset-bottom)); }
 
 /* ── Map cleared ─────────────────────────────────────────────────────────── */
 .cleared-title {

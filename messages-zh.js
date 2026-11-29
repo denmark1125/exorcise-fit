@@ -130,7 +130,7 @@ export const ZH = Object.freeze({
   INSIGHT_DECLINING: ['後段稍微淺了一些', ''],
   INSIGHT_STEADY:    ['深度從頭穩到尾', ''],
   INSIGHT_RUSHED:    ['可以再放慢一點', ''],
-  INSIGHT_TEMPO_LABEL: ['節奏 ', ''],
+  INSIGHT_TEMPO_FMT: ['下蹲 {d} 秒・起身 {u} 秒', ''],
   INSIGHT_BALANCE_EVEN:   ['左右很平均', ''],
   INSIGHT_BALANCE_SLIGHT: ['左右略有差異', ''],
   INSIGHT_BALANCE_UNEVEN: ['試著讓左右更均衡', ''],
