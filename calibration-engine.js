@@ -44,6 +44,21 @@ export const CalibrationEngine = {
   onFrame(smoothedLandmarks) {
     const now = performance.now();
 
+    // Batch 22 (Requirement 27): the shoulders, hips and knees must be in view for the whole
+    // countdown and sample. A frame without them throws the attempt away: no baseline, wait until
+    // the body is back in view, then a fresh 5-second countdown.
+    const bodyInView = VisibilityGuard.shoulderToKnee(smoothedLandmarks);
+    if (!bodyInView) {
+      if (this._phase !== 'done') {
+        this._phase = 'idle';
+        this._startMs = null;
+        this._frames = [];
+        this._lastDisplayedSecond = null;
+        setCoach(MSG.STEP_BACK_SHOULDERS);
+      }
+      return;
+    }
+
     // ── idle → countdown ──────────────────────────────────────────────────
     if (this._phase === 'idle') {
       this._phase = 'countdown';

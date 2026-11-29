@@ -414,6 +414,20 @@ export function createSnackApp(deps) {
     const ctx = { stop: app.stop, plan: app.plan, runner: app.runner, nowMs, stopNumber: map.indexOf(app.stop) + 1 };
     for (const e of all) {
       musicOnEvent(e);
+      // Requirement 27: the baseline no longer matched the player's distance. A short, friendly prompt
+      // while a new baseline is measured; it costs no HP and does not count as idle time.
+      if (e.type === 'rebaseline') {
+        if (e.phase === 'start') {
+          setCoach(MSG.REALIGN);
+          app.cueAtMs = nowMs + 600; // shown for the 2 s of measuring
+          audio.say(MSG.REALIGN.spoken, { priority: 'normal' });
+        } else if (e.phase === 'done') {
+          deps.phase.setBaseline?.(e.baseline);
+          setCoach('');
+        }
+        if (app.php) app.php = hpResetIdle(app.php, nowMs);
+        continue;
+      }
       audio.cues(e, ctx);
       if (e.type === 'unit') {
         app.popCount += 1;
@@ -1303,7 +1317,8 @@ export function createSnackApp(deps) {
       // Paused or no body in view: dim the stage and show one big "stand 2 m away" card (owner, 2026-11-27).
       positionCard:
         (app.screen === 'session' && !!seg && seg.phase === 'outOfFrame') ||
-        (app.screen === 'precheck' && getCoach() === MSG.CANT_SEE_KNEES.text),
+        ((app.screen === 'precheck' || app.screen === 'calibration') &&
+          (getCoach() === MSG.CANT_SEE_KNEES.text || getCoach() === MSG.STEP_BACK_SHOULDERS.text)),
       howto: app.screen === 'howto' ? { stopKey: map[0].art.demon } : null,
       showVideo: app.screen === 'precheck' || app.screen === 'calibration' || app.screen === 'starting',
       debug: !!deps.debug,

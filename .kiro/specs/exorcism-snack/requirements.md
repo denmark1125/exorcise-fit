@@ -569,6 +569,28 @@ This requirement records a defect of Step 1: Squat_Counter_Spec Req 3.5 is not m
 6. IF an unexpected runtime error occurs during a Session, THEN THE System SHALL end the Session as a stopped Session (Requirement 20), keep the progress saved so far, and show and speak "Something went wrong. We saved what you did."
 7. IF the Map config fails validation at load time, THEN THE System SHALL show the Temple Fair Map with Stop 1 only, built from the shipped default config, and SHALL NOT show an error to the user.
 
+### Requirement 27: A First-Time Player Is Counted Without Anyone Explaining
+
+**User Story:** As a first-time player, I want my squats counted even if I walked closer to the phone during Calibration and stepped back afterwards, so that nobody has to explain where to stand.
+
+Origin: a friend's first play (2026-12-04): whole body in frame at Pre-Check, then he walked up to the phone during the Calibration countdown (only waist to knees in frame) and stepped back when the Stop began; the whole Stop counted 0.
+
+#### Acceptance Criteria
+
+1. WHILE Pre-Check runs, THE System SHALL accept the body only when the shoulders (landmarks 11, 12), hips (23, 24) and knees (25, 26) all have a visibility of at least the visibility threshold (Config.visibilityMin). The ankles (27, 28) SHALL NOT be required.
+2. IF the shoulders and knees are in view but the ankles are not, THEN THE System SHALL show a hint once per page load that the feet in the frame make the count more accurate, and SHALL NOT delay or block Pre-Check or Calibration.
+3. WHILE the Calibration countdown or the 2-second standing sample runs, IF any frame has a shoulder, hip or knee below the visibility threshold (or no pose at all), THEN THE System SHALL discard the frames so far, wait until the shoulders-to-knees are in view again, restart the 5-second countdown, and SHALL NOT produce a baseline from that attempt. The Coach Message is "Step back a little so your shoulders and knees fit in the frame." (zh-TW: 「請退後一點，讓肩膀和膝蓋都進到畫面裡」), spoken with the existing "Take one step back." clip; the tone never blames the player.
+4. The Palanquin Duet SHALL apply criteria 1 and 3 to each of its two players during its standing calibration, with the same coach tone: a player whose shoulders or knees are not in view is guided one step back and the calibration does not start.
+5. WHILE a squat Segment runs, IF the hip midpoint stays still (within 6% of the standing hip-to-knee distance) for more than 4 seconds AND the depth ratio stays below Config.upThreshold for the whole time (or stays above 1.3 for the whole time), THEN THE System SHALL treat the baseline as not matching the player's current distance, pause counting, show "Stand still, lining up again." (zh-TW: 「站好別動，重新對準」), measure a new standing baseline during the next 2 seconds of stillness, void any rep in progress and resume counting with the new baseline.
+6. The re-baseline of criterion 5 SHALL NOT cost Apprentice HP, SHALL NOT count as idle time toward a K.O., SHALL NOT end or fail the Segment, and SHALL NOT trigger during normal squats (including a 3-second stay at the bottom) or during a Sumo hold Segment.
+7. This requirement SHALL NOT change Config.upThreshold, Config.downThreshold or any rule that decides whether one rep is valid.
+
+#### Properties
+
+- **P-scale:** WHEN a recorded "stand, squat N times, stand" sequence is scaled around the image centre by a factor between 0.6 and 0.9 (the player stepped back) while the baseline was measured at full size, THEN THE System SHALL count at least N − 1 reps. Without criterion 5 this property fails.
+- **P-no-false-trigger:** FOR any squat sequence at the calibrated distance, including a 3-second stay at the bottom, THE System SHALL NOT start a re-baseline.
+- **P-calibration-gate:** FOR any Calibration run in which at least one frame during the countdown or the sample has a shoulder, hip or knee below the visibility threshold, THE System SHALL NOT set a baseline from that run.
+
 ---
 
 ## Decisions
@@ -600,3 +622,4 @@ Owner decisions. All entries are dated; a later entry replaces an earlier one on
 23. **Shrink only for Segments with a Unit (2026-11-19):** The owner approved that only a Segment that counted at least one Unit shrinks the Sitting Demon, 1 step each; a Stop clear is still 3 in total; never below 0 (Requirement 21 criterion 4). This replaces "each Completed segment −1" in entry 2.
 24. **Cut-out provenance (2026-11-19):** All six `_cut` files were made locally with rembg using the `isnet-general-use` model: `coach_cut.png` and `demon_knee_v2_cut.png` on 2026-11-04; `demon_sitting_cut.png`, `demon_phone_cut.png`, `demon_nightowl_boss_cut.png` and `demon_shallow_cut.png` on 2026-11-19. `docs/art-sources.md` records this tool and these dates (Requirement 24 criterion 16). Owner's edge notes: the Night-Owl Boss image is not cropped, what touches its edge is faint steam residue; the Shallow Imp touching the top and sides is intended (Requirement 24 criterion 18).
 25. **Seven design decisions approved (2026-11-19):** (1) the Sitting Demon sits in the map's bottom area with a capped scale; (2) the next Stop's demon is a small portrait beside its marker, stamps sit in cleared markers and locks on locked ones; (3) a not-cleared result speaks the acknowledging line first, then the form sentence; (4) shrink only for Segments with at least one Unit (entry 23); (5) `sharp` is the image library; (6) cut-out provenance as in entry 24; (7) map controls: settings gear, two-line primary button, and a notice banner that may cover the Stop 3 marker for up to 6 seconds.
+26. **Shoulder-to-knee calibration (2026-12-04): REPLACES Requirement 2 criterion 2 and Requirement 1 criterion 4 for Calibration.** A first-time player walked closer during the Calibration countdown, so the baseline was measured at the wrong distance. Pre-Check and Calibration now need the shoulders, hips and knees in view; any frame without them restarts the 5-second countdown (inside Calibration, with no baseline made) instead of restarting Pre-Check at the end of the sample. The ankles stay optional. A re-baseline during a squat Segment covers a player who changes distance later (Requirement 27).

@@ -53,6 +53,10 @@ const EN = {
     spoken: "I can't see your knees. Step back a little.",
   }),
   STEP_BACK: far('Step back until your whole body is in the frame.', { spoken: 'Take one step back.' }),
+  // Batch 22: shoulders to knees must be in view (Requirement 27). The voice reuses the recorded "Take one step back." clip.
+  STEP_BACK_SHOULDERS: far('Step back a little so your shoulders and knees fit in the frame.', { spoken: 'Take one step back.' }),
+  ANKLES_HINT: far('Feet in the frame too, and the count is more accurate.'),
+  REALIGN: far('Stand still, lining up again.', { spoken: 'Stand tall. Get ready.' }),
   HOLD_STILL: far('Hold still…', { spoken: 'Stand tall. Get ready.' }),
   CALIBRATION_RETRY: far("Step back a little — let's try again.", {
     spoken: "Step back a little. Let's try again.",

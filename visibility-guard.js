@@ -22,4 +22,19 @@ export const VisibilityGuard = {
     const INDICES = [23, 24, 25, 26];
     return INDICES.every(i => (landmarks[i].visibility ?? 0) >= threshold);
   },
+
+  /**
+   * Shoulders (11, 12), hips (23, 24) and knees (25, 26) all visible: the body Pre-Check and
+   * Calibration need (batch 22). Ankles are not required.
+   */
+  shoulderToKnee(landmarks, threshold = Config.visibilityMin) {
+    if (!landmarks || landmarks.length < 27) return false;
+    return [11, 12, 23, 24, 25, 26].every((i) => (landmarks[i]?.visibility ?? 0) >= threshold);
+  },
+
+  /** Both ankles (27, 28) visible; only used for a one-time hint. */
+  anklesVisible(landmarks, threshold = Config.visibilityMin) {
+    if (!landmarks || landmarks.length < 29) return false;
+    return [27, 28].every((i) => (landmarks[i]?.visibility ?? 0) >= threshold);
+  },
 };

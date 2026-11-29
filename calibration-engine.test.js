@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as fc from 'fast-check';
 
 vi.mock('./status-bus.js', () => {
   let _msg = '';
@@ -91,34 +92,25 @@ afterEach(() => {
 });
 
 describe('CalibrationEngine empty-landmark frames', () => {
-  it('whole sampling window empty: no throw, back to precheck with retry message', () => {
+  // Batch 22 (Requirement 27, Decision 26): a frame without the shoulders-to-knees throws the attempt
+  // away inside Calibration (a fresh countdown); it no longer restarts Pre-Check at the end.
+  it('whole sampling window empty: no throw, no baseline, asks to step back, still in Calibration', () => {
     expect(() => run(() => [])).not.toThrow();
-    expect(PhaseController.currentPhase).toBe('precheck');
+    expect(PhaseController.currentPhase).toBe('calibration');
     expect(PhaseController.baseline).toBeNull();
-    expect(vi.mocked(setCoach)).toHaveBeenCalledWith(MSG.CALIBRATION_RETRY);
+    expect(vi.mocked(setCoach)).toHaveBeenCalledWith(MSG.STEP_BACK_SHOULDERS);
   });
 
-  it('more than half of the window empty: restarts Pre-Check', () => {
+  it('more than half of the window empty: still no baseline', () => {
     run((i) => (i < 12 ? [] : pose(i)));
-    expect(PhaseController.currentPhase).toBe('precheck');
+    expect(PhaseController.currentPhase).toBe('calibration');
     expect(PhaseController.baseline).toBeNull();
-    expect(vi.mocked(setCoach)).toHaveBeenCalledWith(MSG.CALIBRATION_RETRY);
   });
 
-  it('less than half empty: succeeds, baseline is the mean of valid frames only', () => {
-    const valid = indicesAll.filter((i) => i % 4 !== 0); // 5 of 20 empty
-    run((i) => (i % 4 === 0 ? [] : pose(i)));
-    expect(PhaseController.currentPhase).toBe('counting');
-    const exp = expectedMeans(valid);
-    const b = PhaseController.baseline;
-    expect(b.standingHipKneeDistance).toBeCloseTo(exp.dist, 10);
-    expect(b.hipToKneeLength).toBeCloseTo(exp.dist, 10);
-    expect(b.standingKneeWidthRatio).toBeCloseTo(exp.ratio, 10);
-    expect(b.standingHipY).toBeCloseTo(exp.hipY, 10);
-    // Guard against averaging in zeroed frames.
-    const diluted = expectedMeans(indicesAll);
-    expect(Math.abs(b.standingHipY - diluted.hipY)).toBeGreaterThan(0);
-    expect(b.standingHipY).toBeGreaterThan(0.4);
+  it('even a few empty frames in the sample: the attempt is thrown away, no baseline', () => {
+    run((i) => (i % 4 === 0 ? [] : pose(i))); // 5 of 20 empty
+    expect(PhaseController.currentPhase).toBe('calibration');
+    expect(PhaseController.baseline).toBeNull();
   });
 
   it('positive control: full valid window gives the plain mean baseline', () => {
@@ -162,31 +154,68 @@ describe('CalibrationEngine torso and hip width baseline (task 3.3, Req 1.1, 1.2
     expect(b.standingHipWidth).toBeCloseTo(0.2, 10);
   });
 
-  it('shoulders not visible: torso is null and calibration still succeeds', () => {
+  it('shoulders not visible (Requirement 27): no baseline, the coach asks to step back', () => {
     run((i) => poseWithShoulders(i, 0.1));
-    expect(PhaseController.currentPhase).toBe('counting');
-    expect(PhaseController.baseline.standingTorsoLength).toBeNull();
-    expect(PhaseController.baseline.standingHipWidth).toBeCloseTo(0.2, 10);
-    expect(vi.mocked(setCoach)).not.toHaveBeenCalledWith(MSG.CALIBRATION_RETRY);
+    expect(PhaseController.currentPhase).toBe('calibration');
+    expect(PhaseController.baseline).toBeNull();
+    expect(vi.mocked(setCoach)).toHaveBeenCalledWith(MSG.STEP_BACK_SHOULDERS);
   });
 
-  it('torso is the mean over only the frames whose shoulders are visible (more than half)', () => {
-    const valid = indicesAll.filter((i) => i % 4 !== 0); // 15 of 20
-    run((i) => poseWithShoulders(i, i % 4 === 0 ? 0.1 : 1));
+  it('the ankles are optional: shoulders to knees in view is enough', () => {
+    run((i) => poseWithShoulders(i).slice(0, 27)); // no ankle landmarks at all
     expect(PhaseController.currentPhase).toBe('counting');
-    expect(PhaseController.baseline.standingTorsoLength).toBeCloseTo(expectedTorso(valid), 10);
+    expect(PhaseController.baseline).not.toBeNull();
+  });
+});
+
+describe('P-calibration-gate (Requirement 27): an out-of-view frame never yields a baseline', () => {
+  /** A full pose with one landmark's visibility set low. */
+  const withHidden = (i, idx) => { const p = pose(i); p[idx] = { ...p[idx], visibility: 0.1 }; return p; };
+
+  it('Property: any shoulder, hip or knee below the threshold in any countdown or sample frame: no baseline', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(11, 12, 23, 24, 25, 26),
+        fc.integer({ min: 1, max: 30 }), // which frame after the first one is hidden: 9 countdown, the switch frame, 20 sample
+        (idx, badFrame) => {
+          CalibrationEngine.reset();
+          PhaseController.currentPhase = 'calibration';
+          PhaseController.baseline = null;
+          now = 0;
+          CalibrationEngine.onFrame(pose(0));
+          let k = 1;
+          for (let t = 500; t <= 4900; t += 500) { now = t; CalibrationEngine.onFrame(k++ === badFrame ? withHidden(0, idx) : pose(0)); }
+          now = 5000;
+          CalibrationEngine.onFrame(k++ === badFrame ? withHidden(0, idx) : pose(0));
+          for (let i = 0; i < SAMPLE_COUNT; i++) {
+            now = 5100 + i * 100;
+            CalibrationEngine.onFrame(k++ === badFrame ? withHidden(i, idx) : pose(i));
+          }
+          now = 7100;
+          CalibrationEngine.onFrame(pose(0));
+          expect(PhaseController.baseline).toBeNull();
+          expect(PhaseController.currentPhase).not.toBe('counting');
+        },
+      ),
+      { numRuns: 60 },
+    );
   });
 
-  it('existing fields are identical with and without shoulders', () => {
-    run((i) => poseWithShoulders(i));
-    const withSh = { ...PhaseController.baseline };
-    CalibrationEngine.reset();
-    PhaseController.currentPhase = 'calibration';
-    PhaseController.baseline = null;
-    run((i) => poseWithShoulders(i, 0));
-    const without = PhaseController.baseline;
-    for (const k of ['standingHipKneeDistance', 'standingKneeWidthRatio', 'standingHipY', 'hipToKneeLength']) {
-      expect(without[k]).toBe(withSh[k]);
-    }
+  it('after the body is back in view, a fresh 5-second countdown runs and then a baseline is made', () => {
+    now = 0;
+    CalibrationEngine.onFrame(pose(0)); // countdown starts
+    now = 2000;
+    CalibrationEngine.onFrame(withHidden(0, 11)); // a shoulder leaves: attempt thrown away
+    expect(PhaseController.baseline).toBeNull();
+    now = 2100;
+    CalibrationEngine.onFrame(pose(0)); // back: new countdown from 2100
+    now = 6900;
+    CalibrationEngine.onFrame(pose(0));
+    expect(CalibrationEngine._phase).toBe('countdown'); // 5 s have not passed since the restart
+    now = 7100;
+    CalibrationEngine.onFrame(pose(0)); // countdown over: sampling
+    for (let i = 0; i < SAMPLE_COUNT + 1; i++) { now = 7200 + i * 100; CalibrationEngine.onFrame(pose(i)); }
+    expect(PhaseController.currentPhase).toBe('counting');
+    expect(PhaseController.baseline).not.toBeNull();
   });
 });

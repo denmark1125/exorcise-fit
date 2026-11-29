@@ -54,7 +54,9 @@ export function isPerson(lm) {
 export function positionGuide(poses) {
   const bodies = (poses ?? []).filter((lm) => hipX(lm) !== null && (lm[23].visibility ?? 0) >= PERSON_MIN_VISIBILITY);
   const legsSeen = (lm) => LEG_POINTS.every((i) => (lm[i]?.visibility ?? 0) >= PERSON_MIN_VISIBILITY);
-  const status = (lm) => (isPerson(lm) ? 'ok' : legsSeen(lm) ? 'none' : 'back');
+  // Batch 22 (Requirement 27): a player whose shoulders are cut off is guided one step back, like a cut-off leg.
+  const shouldersSeen = (lm) => [11, 12].every((i) => (lm[i]?.visibility ?? 0) >= PERSON_MIN_VISIBILITY);
+  const status = (lm) => (isPerson(lm) ? (shouldersSeen(lm) ? 'ok' : 'back') : legsSeen(lm) ? 'none' : 'back');
   const okCount = bodies.filter(isPerson).length;
   const tooClose = okCount >= 2 && realPeople(bodies).length < okCount;
   const out = { left: 'none', right: 'none', tooClose, headCut: bodies.some(headCut) };

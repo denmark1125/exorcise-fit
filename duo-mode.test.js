@@ -199,3 +199,37 @@ describe('Property: nobody gets a sync lift for nothing (boss test 2026-11-29)',
     );
   });
 });
+
+describe('shoulders to knees for each player (Requirement 27, batch 22)', () => {
+  /** Shoulders (11, 12) not seen: a player too close to the phone, only waist to knees in the frame. */
+  const noShoulders = (lm) => lm.map((p, i) => (i === 11 || i === 12 ? { ...p, visibility: 0.1 } : p));
+
+  it('both players with shoulders in view: the countdown starts', () => {
+    const { out } = feed(() => [person(0.3), person(0.7)], 6000);
+    expect(out.some((e) => e.type === 'countdown')).toBe(true);
+  });
+
+  it('one player without shoulders: no countdown, no start, and the guide sends that side one step back', () => {
+    const { m, out } = feed(() => [noShoulders(person(0.3)), person(0.7)], 6000);
+    expect(out.some((e) => e.type === 'countdown' || e.type === 'start')).toBe(false);
+    const v = m.view(6000);
+    expect(v.needTwo).toBe(true);
+    // The screen is mirrored: the person at the smaller camera x stands on the screen's right.
+    expect(positionGuide([noShoulders(person(0.3)), person(0.7)])).toMatchObject({ right: 'back', left: 'ok' });
+    expect(duoGuideLine(v)).toBe(MSG.DUO_RIGHT_BACK);
+  });
+
+  it('the other player without shoulders: the same, for the left side', () => {
+    const { out } = feed(() => [person(0.3), noShoulders(person(0.7))], 6000);
+    expect(out.some((e) => e.type === 'countdown' || e.type === 'start')).toBe(false);
+    expect(positionGuide([person(0.3), noShoulders(person(0.7))])).toMatchObject({ left: 'back', right: 'ok' });
+  });
+
+  it('Property: whichever shoulder, whichever player, the calibration never starts', () => {
+    fc.assert(fc.property(fc.constantFrom(11, 12), fc.constantFrom(0.3, 0.7), (idx, x) => {
+      const hide = (lm) => lm.map((p, i) => (i === idx ? { ...p, visibility: 0.1 } : p));
+      const { out } = feed(() => [x === 0.3 ? hide(person(0.3)) : person(0.3), x === 0.7 ? hide(person(0.7)) : person(0.7)], 5000);
+      expect(out.some((e) => e.type === 'countdown' || e.type === 'start')).toBe(false);
+    }), { numRuns: 12 });
+  });
+});

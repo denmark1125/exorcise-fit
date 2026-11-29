@@ -6,6 +6,7 @@ import { createStorage, KEY_DEMON } from './storage.js';
 import { setCoach } from './status-bus.js';
 import { SquatDetector } from './squat-detector.js';
 import { RepCounter } from './rep-counter.js';
+import { MSG } from './messages.js';
 
 const VISIBLE = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
 
@@ -131,6 +132,57 @@ describe('batch 18: rep insights are wired to the report', () => {
     expect(ins.depthTrend).not.toBe('too-few');
     expect(ins.tempoValid).toBe(true);
     expect(ins.balanceValid).toBe(true);
+  });
+});
+
+describe('batch 22: the player steps back after Calibration (Requirement 27)', () => {
+  beforeEach(() => setCoach(''));
+  it('the app says "stand still, lining up again", takes the new baseline, keeps the HP, and the squats count', async () => {
+    const calls = { setBaseline: [] };
+    const phase = {
+      currentPhase: 'loading',
+      baseline: null,
+      advance(p) { this.currentPhase = p; },
+      reset() { this.currentPhase = 'loading'; },
+      setBaseline(b) { calls.setBaseline.push(b); this.baseline = b; },
+      onFrame() {
+        if (this.currentPhase === 'precheck') this.currentPhase = 'calibration';
+        else if (this.currentPhase === 'calibration') { this.baseline = { standingHipKneeDistance: 0.2, hipToKneeLength: 0.2, standingHipY: 0.5, standingKneeWidthRatio: 1.5, standingHipWidth: 0.16 }; this.currentPhase = 'counting'; }
+      },
+    };
+    // The player now stands at 0.7 of the Calibration size, still, then squats.
+    const k = 0.7;
+    const pose = (drop) => {
+      const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
+      const put = (i, x, y) => { lm[i] = { x: 0.5 + k * (x - 0.5), y: 0.5 + k * (y - 0.5), visibility: 1 }; };
+      for (const [l, r, dx, y] of [[11, 12, 0.1, 0.25 + drop], [23, 24, 0.08, 0.5 + drop], [25, 26, 0.12, 0.7], [27, 28, 0.1, 0.9]]) { put(l, 0.5 - dx, y); put(r, 0.5 + dx, y); }
+      return lm;
+    };
+    const { app, log, flush } = setup({ extra: { detectors: { squats: SquatDetector }, phase } });
+    app.intent('primary');
+    await flush(); await flush();
+    let t = 0;
+    let runStart = null;
+    for (; t < 60000; t += 33) {
+      const sess = app.state.screen === 'session' && app.viewModel().segment?.phase === 'running';
+      if (sess && runStart === null) runStart = t;
+      const u = runStart === null ? -1 : t - runStart;
+      const c = u - 8500;
+      const cyc = c >= 0 ? c % 3500 : -1;
+      const drop = cyc < 0 || cyc >= 2000 ? 0 : cyc < 1000 ? 0.12 * (cyc / 1000) : 0.12 * (1 - (cyc - 1000) / 1000);
+      app.onPoseFrame(pose(drop), t);
+      app.tick(t);
+      if (t % 990 === 0) await Promise.resolve();
+      if (runStart !== null && u > 8500 + 6 * 3500) break;
+    }
+    expect(calls.setBaseline).toHaveLength(1); // one re-baseline
+    expect(calls.setBaseline[0].standingHipKneeDistance).toBeCloseTo(0.2 * k, 2);
+    expect(log.some((l) => l === `say:${MSG.REALIGN.spoken}`)).toBe(true);
+    expect(app.viewModel().screen === 'session' || app.viewModel().screen === 'results').toBe(true);
+    // squats counted after the new baseline (a K.O. would have ended the Stop with 0)
+    const summary = app.state.runner?.summary?.();
+    expect((summary?.segments ?? []).reduce((a, s) => a + s.units, 0) + (app.state.results?.stats?.units ?? 0)).toBeGreaterThanOrEqual(4);
+    expect(app.state.results?.caseKind).not.toBe('ko');
   });
 });
 

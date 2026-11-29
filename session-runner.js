@@ -12,6 +12,7 @@
 import { Config } from './config.js';
 import { computeFrameMetrics } from './frame-metrics.js';
 import * as Clock from './segment-clock.js';
+import { createRebaseline, stepRebaseline, frameFeatures } from './rebaseline.js';
 import {
   INTRO_SLOT_MS,
   SEGMENT_SCHEDULE,
@@ -44,7 +45,9 @@ const LEAD_IN_MS = S.announceMs + 3 * S.countdownStepMs; // "Go" comes here, and
  *   startedAtMs: wall-clock ms of the Session start (for the Stamp date)
  */
 export function createSessionRunner(opts) {
-  const { stopId, intro, tutorial, plan, baseline, detectors, gesture = null, startedAtMs = 0, boss = false, quick = false } = opts;
+  const { stopId, intro, tutorial, plan, detectors, gesture = null, startedAtMs = 0, boss = false, quick = false } = opts;
+  // The standing baseline can be re-measured during a squat Segment when the player changes distance (Requirement 27).
+  let baseline = opts.baseline;
   const QUICK_INTRO_MS = 1000;
   // The special move fires on the next Sumo hold once Qi is full; a Stop without Sumo fires it on the next rep.
   const planHasSumo = plan.some((p) => p.detectorId === 'sumo-hold');
@@ -87,6 +90,7 @@ export function createSessionRunner(opts) {
     phase2: false,
     imps: createLazyImps(),
     lastThreeSaid: false,
+    rb: createRebaseline(), // watches whether the baseline still matches the player's distance (Requirement 27)
   };
   const hpMax = st.rem.reduce((a, b) => a + b, 0);
   const hp = () => st.rem.reduce((a, b) => a + b, 0);
@@ -310,6 +314,7 @@ export function createSessionRunner(opts) {
           st.attack = hasTarget(st.segmentIndex) ? createAttack(nowMs, attackEvery()) : null;
           clearImps();
           if (st.gesture && gesture) st.gesture = gesture.create();
+          st.rb = createRebaseline();
           setPhase('running', nowMs);
           out.push({ type: 'segmentStart', index: st.segmentIndex, moveId: seg.moveId, atMs: nowMs });
         }
@@ -322,7 +327,25 @@ export function createSessionRunner(opts) {
           const missing = det.missing(lm);
           if (missing === null) {
             st.missingSinceMs = null;
-            const events = det.onFrame({ lm, baseline, nowMs, aspect: 1 });
+            // Requirement 27: a still player whose depth ratio never gets back near 1.0 has moved since
+            // Calibration. Squat Segments only (a Sumo hold stands still on purpose). Counting waits
+            // while the new baseline is measured; a rep in progress is voided.
+            let sampling = false;
+            if (plan[st.segmentIndex].detectorId === 'squats') {
+              const r = stepRebaseline(st.rb, frameFeatures(lm), baseline, nowMs);
+              st.rb = r.state;
+              sampling = r.sampling;
+              if (r.event?.type === 'start') {
+                det.abort();
+                out.push({ type: 'rebaseline', phase: 'start', atMs: nowMs });
+              } else if (r.event?.type === 'done') {
+                baseline = r.event.baseline;
+                out.push({ type: 'rebaseline', phase: 'done', baseline, atMs: nowMs });
+              } else if (r.event?.type === 'abort') {
+                out.push({ type: 'rebaseline', phase: 'abort', atMs: nowMs });
+              }
+            }
+            const events = sampling ? [] : det.onFrame({ lm, baseline, nowMs, aspect: 1 });
             recordMoveEvents(events);
             out.push(...events);
             applyHits(events, nowMs, out);

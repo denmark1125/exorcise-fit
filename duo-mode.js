@@ -67,7 +67,9 @@ export function createDuoMode() {
       // Lost for a moment after the start: keep the last position for up to 2 s (no card, no stop).
       const started = duet.phase !== 'position';
       p.lm = raw ? p.smoother.smooth(raw) : started && nowMs - (p.lastSeenMs ?? -Infinity) <= LOST_GRACE_MS ? p.lm : null;
-      p.visible = !!raw && isPerson(p.lm) && VisibilityGuard.allVisible(p.lm);
+      // Requirement 27: before the start each player needs shoulders to knees in view for the standing calibration.
+      p.visible = !!raw && isPerson(p.lm) && VisibilityGuard.allVisible(p.lm)
+        && (duet.phase !== 'position' || VisibilityGuard.shoulderToKnee(p.lm));
       if (p.visible) p.lastSeenMs = nowMs;
     }
     if (duet.phase === 'position') {
