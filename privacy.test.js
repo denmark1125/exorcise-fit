@@ -99,6 +99,9 @@ const ALLOWED_URLS = new Set([
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
 ]);
 
+/** The site's own address in the link-preview tags (batch 25): metadata only, the page never fetches them. */
+const OWN_PREVIEW_URLS = new Set(['url:https://exorcise-fit.vercel.app/', 'image:https://exorcise-fit.vercel.app/og.jpg']);
+
 /** Returns a list of human-readable violation strings for the given sources. */
 export function findViolations(sources) {
   const v = [];
@@ -155,8 +158,17 @@ export function findViolations(sources) {
 
   // Absolute URLs anywhere in code must be exactly the allowed constants,
   // and only in pose-landmarker-loader.js.
+  // Batch 25: link previews need absolute URLs in og:url and og:image. They are read by chat apps'
+  // crawlers and never requested by the page. Only these two, only in those two meta tags of index.html.
+  const urlSources = { ...sources };
+  if (urlSources['index.html'] !== undefined) {
+    urlSources['index.html'] = urlSources['index.html'].replace(
+      /<meta\s+property="og:(url|image)"\s+content="(https:\/\/exorcise-fit\.vercel\.app\/(og\.jpg)?)"\s*\/?>/g,
+      (tag, kind, url) => (OWN_PREVIEW_URLS.has(`${kind}:${url}`) ? '' : tag),
+    );
+  }
   const found = new Map();
-  for (const [file, text] of Object.entries(sources)) {
+  for (const [file, text] of Object.entries(urlSources)) {
     for (const m of text.matchAll(/https?:\/\/[^\s'"`<>)]+/g)) {
       if (!ALLOWED_URLS.has(m[0]) || file !== 'pose-landmarker-loader.js') {
         v.push(`${file}: unexpected absolute URL "${m[0]}"`);
@@ -210,6 +222,9 @@ describe('Property 9: Privacy invariant', () => {
     expect(bad('main.js', "const u='https://evil.example/a'").join()).toContain('unexpected absolute URL');
     expect(bad('camera-manager.js', 'x({audio: true})').join()).toContain('"audio: true"');
     expect(bad('index.html', '<script src="https://x/y.js"></script>').join()).toContain('index.html');
+    // Batch 25: only the site's own preview URLs are allowed, and only in og:url / og:image.
+    expect(bad('index.html', '<meta property="og:image" content="https://evil.example/og.jpg" />').join()).toContain('unexpected absolute URL');
+    expect(bad('index.html', '<img src="https://exorcise-fit.vercel.app/og.jpg">').join()).toContain('index.html');
     expect(
       findViolations({ ...sources, 'camera-manager.js': sources['camera-manager.js'].replace("'pagehide'", "'x'") }).join(),
     ).toContain('"pagehide"');
