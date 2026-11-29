@@ -72,7 +72,7 @@ export function renderDuet(vm, ctx) {
 export function renderDuetResults(vm, ctx) {
   const r = vm.duetResults;
   const html = `<div class="res-dim"></div>
-    <div class="rtitle">${esc(r.title)}</div>
+    <div class="rtitle">${esc(r.title)}${r.subtitle ? `<div class="res-info">${esc(r.subtitle)}</div>` : ''}</div>
     <div class="burst"></div>${ctx.img('palanquin', 'duo-result-img', '')}
     <div class="stats">
       <div class="stat"><div class="n">${r.syncs}</div><div class="l">${esc(MSG.DUO_STAT_SYNCS.text)}</div></div>

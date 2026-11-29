@@ -110,6 +110,7 @@ export const ZH = Object.freeze({
   DUO_SYNC: ['同心！', '同心！'],
   DUO_TILT: ['轎子歪了！', '轎子歪了！'],
   DUO_DONE: ['扛得好！', '扛得好！'],
+  DUO_NOT_DONE: ['差一點！再一起蹲一次', ''],
   DUO_SYNC_LABEL: ['同心', ''],
   DUO_STAT_SYNCS: ['同步次數', ''], // (Kiro)
   DUO_STAT_STREAK: ['最長連續', ''], // (Kiro)

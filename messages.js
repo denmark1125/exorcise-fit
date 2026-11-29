@@ -177,6 +177,7 @@ const EN = {
   DUO_SYNC: seg('In sync!', 'In sync!'),
   DUO_TILT: seg('Tilting!', 'Tilting!'),
   DUO_DONE: near('Great carrying!', { spoken: 'Great carrying!' }),
+  DUO_NOT_DONE: near('Almost! Squat together again.'), // no recorded clip: shown only (batch 23)
   DUO_SYNC_LABEL: seg('Sync'),
   DUO_STAT_SYNCS: near('sync lifts'),
   DUO_STAT_STREAK: near('best streak'),

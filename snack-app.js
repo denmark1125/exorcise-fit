@@ -111,6 +111,15 @@ export const SILENT_AUDIO = Object.freeze({
  * Plays a Stop's plan with the detectors we have. A move without a detector yet runs as squats, so
  * every Stop stays playable while the other moves are being built (tasks 13 and 14).
  */
+/**
+ * The Duet result title follows the same rule as its stamp (batch 23): "Great carrying!" only when the
+ * goal was reached; otherwise "Almost! Squat together again." with the not-cleared line under it.
+ */
+export function duetResultTitle(v) {
+  const done = v?.phase === 'done' && (v?.syncs ?? 0) >= DUET_SYNC_GOAL;
+  return done ? { title: MSG.DUO_DONE, subtitle: null } : { title: MSG.DUO_NOT_DONE, subtitle: MSG.NOT_CLEARED_YET };
+}
+
 export function playablePlan(stop, detectors, opts) {
   return resolveSegments(stop, opts).map((p) => (detectors[p.detectorId] ? p : { ...p, detectorId: 'squats' }));
 }
@@ -789,10 +798,11 @@ export function createSnackApp(deps) {
       persist(KEY_PROGRESS, progress);
     }
     if (showResults && v) {
-      app.duoResults = { ...v.stats, title: MSG.DUO_DONE.text };
+      const t = duetResultTitle(v);
+      app.duoResults = { ...v.stats, title: t.title.text, subtitle: t.subtitle?.text ?? null };
       app.screen = 'duet-results';
       audio.cancel();
-      audio.say(MSG.DUO_DONE.spoken, { priority: 'normal' });
+      if (t.title.spoken) audio.say(t.title.spoken, { priority: 'normal' }); // no recording for "Almost!": silent
     } else {
       deps.camera.stop();
       app.screen = 'fair-map';

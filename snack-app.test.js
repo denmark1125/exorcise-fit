@@ -1,7 +1,8 @@
 // snack-app.test.js: the screen flow with fake camera, storage, model and pipeline.
 // Validates: Requirements 1.1, 8.1-8.3, 20.8-20.10, 21.7-21.9, 23
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createSnackApp, buildResults, resultSentence } from './snack-app.js';
+import { createSnackApp, buildResults, resultSentence, duetResultTitle } from './snack-app.js';
+import { DUET_SYNC_GOAL } from './duo.js';
 import { createStorage, KEY_DEMON } from './storage.js';
 import { setCoach } from './status-bus.js';
 import { SquatDetector } from './squat-detector.js';
@@ -423,6 +424,16 @@ describe('snack flow', () => {
   });
 });
 
+describe('Duet result title follows the stamp rule (batch 23)', () => {
+  it('goal reached: "Great carrying!" and no not-cleared line; not reached: "Almost!" plus the not-cleared line', () => {
+    expect(duetResultTitle({ phase: 'done', syncs: DUET_SYNC_GOAL })).toEqual({ title: MSG.DUO_DONE, subtitle: null });
+    for (const v of [{ phase: 'done', syncs: DUET_SYNC_GOAL - 1 }, { phase: 'play', syncs: 0 }, { phase: 'play', syncs: DUET_SYNC_GOAL + 3 }]) {
+      expect(duetResultTitle(v)).toEqual({ title: MSG.DUO_NOT_DONE, subtitle: MSG.NOT_CLEARED_YET });
+    }
+    expect(MSG.DUO_NOT_DONE.spoken).toBeUndefined(); // no recording: nothing is spoken
+  });
+});
+
 describe('Palanquin Duet entry (palanquin-duet Requirements 1, 2.1, 8)', () => {
   it('the map node opens the Duet without Stop 1, asks for two poses, and ends without touching progress', async () => {
     const calls = [];
@@ -435,6 +446,9 @@ describe('Palanquin Duet entry (palanquin-duet Requirements 1, 2.1, 8)', () => {
     app.intent('stop');
     expect(app.state.screen).toBe('duet-results');
     expect(app.viewModel().duetResults).toMatchObject({ syncs: 0, bestStreak: 0, syncRate: 0 });
+    // Batch 23: 0 syncs is not "Great carrying!"
+    expect(app.viewModel().duetResults.title).toBe(MSG.DUO_NOT_DONE.text);
+    expect(app.viewModel().duetResults.subtitle).toBe(MSG.NOT_CLEARED_YET.text);
     expect(calls.at(-1)).toBe(1);
     app.intent('primary');
     expect(app.state.screen).toBe('fair-map');
