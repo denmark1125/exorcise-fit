@@ -442,3 +442,10 @@ The goal is an honest record, including the mistakes.
 
 ### Batch 25 — Link preview
 - (owner) A link pasted in LINE showed only "Exorcise Fit / loading" with no image, because `index.html` had no description or Open Graph tags. Kiro added a description, Open Graph and Twitter card tags to `index.html` and copied the cover `thumbnail_v2.jpg` (1280×720, unchanged) to `public/og.jpg`. Mistake: the first commit (`d8371af`) was made although `privacy.test.js` failed (2 tests: the absolute URLs in `og:url` and `og:image`); the commit command was chained with `;` instead of `&&`. Fix in the next commit: `privacy.test.js` allows exactly the site's own two preview URLs, only in those two meta tags (crawlers read them; the page never requests them); a planted `og:image` on another host and an `<img>` with the own URL are still caught. 632 tests pass.
+### Batch 26 — Hook check in a new session
+**My decisions**
+- (owner) Confirm that the two hooks edited in Batch 23 fire in a fresh Kiro session.
+**What Kiro did**
+- On 2026-11-29 (system date) Kiro saved `messages-zh.js` once with the file tool, replacing one line with an identical line; `git diff -- messages-zh.js` was empty afterwards.
+- `no-data-upload`: fired. It read `messages-zh.js` (no network-sending call found) and ran `privacy.test.js`: 7/7 passed.
+- `ui-text-principles`: fired. It read `messages-zh.js`; no Mazu, medical or blame wording. The one hit, 「載入失敗」 (`MODEL_FAILED`), describes a failed download, not the player.
