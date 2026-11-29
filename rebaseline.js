@@ -30,8 +30,57 @@ export function frameFeatures(lm) {
   return { hipY, kneeY, hipW: Math.abs(lm[23].x - lm[24].x), kneeW: Math.abs(lm[25].x - lm[26].x) };
 }
 
+// A player who keeps moving but never gets back up to the standing ratio (batch 22 fix 2): the baseline is too
+// large for the current distance, so the counter stays "descending" for ever. Not the hip-still rule: this
+// one needs no stillness.
+export const STUCK = Object.freeze({ MS: 6000, MIN_SWING: 0.15, TOP_FRACTION: 0.15, MAX_SAMPLES: 400 });
+
+function createStuck() {
+  return { since: null, lastMs: null, minRatio: Infinity, maxRatio: -Infinity, samples: [] };
+}
+
 export function createRebaseline() {
-  return { mode: 'watch', since: null, lastMs: null, minHip: 0, maxHip: 0, lowAll: true, highAll: true, frames: [], sampleSince: null };
+  return { mode: 'watch', since: null, lastMs: null, minHip: 0, maxHip: 0, lowAll: true, highAll: true, frames: [], sampleSince: null, stuck: createStuck() };
+}
+
+/** Watches for "moving, but never standing": ratio under upThreshold for STUCK.MS with a swing of at least MIN_SWING. */
+function stepStuck(k, f, baseline, nowMs, cfg) {
+  const dist = baseline.standingHipKneeDistance;
+  const d = f.kneeY - f.hipY;
+  const ratio = d / dist;
+  if (ratio >= Config.upThreshold || (k.lastMs !== null && nowMs - k.lastMs > cfg.GAP_MS)) {
+    return { stuck: ratio >= Config.upThreshold ? createStuck() : { ...createStuck(), since: nowMs, lastMs: nowMs, minRatio: ratio, maxRatio: ratio, samples: [{ d, hipY: f.hipY, hipW: f.hipW, kneeW: f.kneeW }] }, event: null };
+  }
+  const samples = [...k.samples, { d, hipY: f.hipY, hipW: f.hipW, kneeW: f.kneeW }].slice(-STUCK.MAX_SAMPLES);
+  const next = { since: k.since ?? nowMs, lastMs: nowMs, minRatio: Math.min(k.minRatio, ratio), maxRatio: Math.max(k.maxRatio, ratio), samples };
+  if (nowMs - next.since > STUCK.MS && next.maxRatio - next.minRatio >= STUCK.MIN_SWING) {
+    // Standing is the top of the swing: the mean of the largest hip-to-knee distances seen.
+    const top = [...samples].sort((a, b) => b.d - a.d).slice(0, Math.max(3, Math.ceil(samples.length * STUCK.TOP_FRACTION)));
+    const nd = mean(top.map((x) => x.d));
+    if (nd > cfg.MIN_DIST && nd < dist * Config.upThreshold) {
+      const wide = top.filter((x) => x.hipW > 0);
+      return {
+        stuck: createStuck(),
+        event: {
+          type: 'done', stuck: true,
+          baseline: {
+            ...baseline, standingHipKneeDistance: nd, hipToKneeLength: nd, standingHipY: mean(top.map((x) => x.hipY)),
+            standingHipWidth: wide.length ? mean(wide.map((x) => x.hipW)) : baseline.standingHipWidth,
+          },
+        },
+      };
+    }
+  }
+  return { stuck: next, event: null };
+}
+
+/** Both rules. The still rule needs a still player; the stuck rule works for one who keeps moving. */
+export function stepRebaseline(s, f, baseline, nowMs, cfg = REBASE) {
+  if (!f || !(baseline?.standingHipKneeDistance > 0) || !(f.kneeY - f.hipY > cfg.MIN_DIST)) return stepStill(s, f, baseline, nowMs, cfg);
+  const sk = s.mode === 'watch' ? stepStuck(s.stuck ?? createStuck(), f, baseline, nowMs, cfg) : { stuck: createStuck(), event: null };
+  if (sk.event) return { state: createRebaseline(), sampling: false, event: sk.event };
+  const r = stepStill(s, f, baseline, nowMs, cfg);
+  return { ...r, state: { ...r.state, stuck: r.state.mode === 'watch' ? sk.stuck : createStuck() } };
 }
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -47,7 +96,7 @@ function freshWatch(f, ratio, nowMs, cfg) {
  * @param baseline the baseline now in use (needs standingHipKneeDistance)
  * @returns { state, sampling: boolean, event: null | {type:'start'} | {type:'done', baseline} | {type:'abort'} }
  */
-export function stepRebaseline(s, f, baseline, nowMs, cfg = REBASE) {
+function stepStill(s, f, baseline, nowMs, cfg = REBASE) {
   const dist = baseline?.standingHipKneeDistance;
   if (!f || !(dist > 0)) return { state: createRebaseline(), sampling: false, event: null };
   // Knees not clearly below the hips: not a standing or squatting body, so nothing to judge.

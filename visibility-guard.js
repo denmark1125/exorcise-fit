@@ -6,6 +6,9 @@ import { Config } from './config.js';
  *
  * No state is held here; every call is side-effect-free.
  */
+/** How far inside the image edge a landmark must be to count as in the frame (normalised). */
+export const FRAME_MARGIN = 0.01;
+
 export const VisibilityGuard = {
   /**
    * Returns true iff landmarks at indices 23, 24, 25, and 26 all have
@@ -27,9 +30,17 @@ export const VisibilityGuard = {
    * Shoulders (11, 12), hips (23, 24) and knees (25, 26) all visible: the body Pre-Check and
    * Calibration need (batch 22). Ankles are not required.
    */
-  shoulderToKnee(landmarks, threshold = Config.visibilityMin) {
+  shoulderToKnee(landmarks, threshold = Config.visibilityMin, { inFrame = true } = {}) {
     if (!landmarks || landmarks.length < 27) return false;
-    return [11, 12, 23, 24, 25, 26].every((i) => (landmarks[i]?.visibility ?? 0) >= threshold);
+    if (!inFrame) return [11, 12, 23, 24, 25, 26].every((i) => (landmarks[i]?.visibility ?? 0) >= threshold);
+    // Batch 22 fix 2: MediaPipe still returns points for body parts outside the image, often with
+    // visibility above 0.5 (the owner's video: shoulders above the frame passed). Each point must
+    // also lie inside the frame, with a small margin.
+    const M = FRAME_MARGIN;
+    return [11, 12, 23, 24, 25, 26].every((i) => {
+      const p = landmarks[i];
+      return !!p && (p.visibility ?? 0) >= threshold && p.x >= M && p.x <= 1 - M && p.y >= M && p.y <= 1 - M;
+    });
   },
 
   /** Both ankles (27, 28) visible; only used for a one-time hint. */

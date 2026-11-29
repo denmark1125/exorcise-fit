@@ -295,9 +295,11 @@ body.snack button { font-family: inherit; }
 /* Wind-up countdown "3, 2, 1, Squat!" in the middle of the screen (kept in low-effects mode). */
 .windup-count {
   position: absolute; left: 0; right: 0; top: 34vh; z-index: 6; text-align: center; font-size: max(64px, 13vh); font-weight: 900; line-height: 1;
-  color: #fff; -webkit-text-stroke: 3px #000; text-shadow: 0 4px 0 #000, 0 0 18px #000; pointer-events: none;
+  /* Batch 22 fix 2: no black outline (the owner found it cheap); cream like the titles, a soft dark glow
+     only, doubled so the digits still stand out on the bright stage from 2 m. Size unchanged. */
+  color: var(--cream); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6), 0 0 28px rgba(0, 0, 0, 0.45); pointer-events: none;
 }
-.windup-count.go { color: #ffe08a; }
+.windup-count.go { color: var(--gold); }
 .windup-cue {
   position: absolute; left: 0; right: 0; top: calc(34vh + max(70px, 14vh)); z-index: 6; text-align: center; font-size: 3.4vh; font-weight: 800;
   color: #fff; -webkit-text-stroke: 1.5px #000; text-shadow: 0 2px 0 #000; pointer-events: none;
