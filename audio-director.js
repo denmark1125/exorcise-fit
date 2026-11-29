@@ -207,6 +207,7 @@ export function createAudio({ voice, tone, sfx = null, musicPlaying = () => fals
       voice.prime();
     },
     preload: (ids) => voice.preload?.(ids),
+    preloadIdle: (ids) => (voice.preloadIdle ?? voice.preload)?.call(voice, ids), // one clip at a time in idle time (batch 20)
 
     say(text, opts = {}) {
       if (text) voice.speak({ text, priority: opts.priority ?? 'normal', staleAfterMs: opts.staleAfterMs });

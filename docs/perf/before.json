@@ -1,0 +1,19 @@
+{
+  "what": "Report screen -> tap 'Next stop' -> first screen of Stop 2 (Pre-Check). Summary of 3 runs (median).",
+  "build": "vite build --minify false (HEAD before batch 20, 4dc62f3), served by vite preview over HTTPS",
+  "browser": "Google Chrome 158 headless, driven over the Chrome DevTools Protocol with puppeteer-core",
+  "device": "390x844, DPR 2, touch; CPU 4x slowdown, Fast 4G, both switched on when the report screen appears; 8 s wait on the report, then the tap",
+  "camera": "Chrome fake camera; the pose is synthetic (a script feeds standing and squatting landmarks), so the whole of Stop 1 was played through",
+  "tapToFirstScreenMs": 114,
+  "clickEventToNextPaintMs": 104,
+  "longTasksAfterTap": 0,
+  "longestTaskMs": 0,
+  "longAnimationFrames": 0,
+  "maxFrameGapMs": 17,
+  "framesOver50ms": 0,
+  "downloadAfterTapKB": 1865,
+  "requestsAfterTap": 5,
+  "biggestAfterTap": ["1742KB music/stop2.mp3", "50KB voice intro_2.mp3", "35KB voice session_start.mp3", "25KB voice hold_still.mp3", "14KB art/proj_bubble.webp"],
+  "downloadWhileReportShowsKB": 21,
+  "runs": 3
+}

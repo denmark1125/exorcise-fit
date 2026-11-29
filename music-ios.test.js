@@ -177,3 +177,27 @@ describe('C: a failed play() is tried again', () => {
     expect(m.playing).toBe(false);
   });
 });
+
+describe('warm(): idle prefetch of the next Stop track (batch 20)', () => {
+  it('creates a spare element that only downloads: no play, no AudioContext routing', () => {
+    const a = makeEnv();
+    let routed = 0;
+    a.ctx.createMediaElementSource = () => { routed += 1; return { connect() {} }; };
+    const m = createMusic(a.env);
+    m.warm('stop2');
+    expect(a.els).toHaveLength(1);
+    expect(a.els[0].src).toBe('/music/stop2.mp3');
+    expect(a.els[0].preload).toBe('auto');
+    expect(a.els[0].playCalls).toBe(0);
+    expect(routed).toBe(0);
+    expect(m.playing).toBe(false);
+  });
+
+  it('the same track is not warmed twice', () => {
+    const a = makeEnv();
+    const m = createMusic(a.env);
+    m.warm('stop2');
+    m.warm('stop2');
+    expect(a.els).toHaveLength(1);
+  });
+});

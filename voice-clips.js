@@ -104,6 +104,8 @@ export function stopClipIds(stopNumber) {
  *   fallback: a voice.js voice used only when no clip loads at all,
  *   now(), onDuck(on: boolean), setTimeout? }
  */
+const SETTLE_MS = 4000;
+
 export function createClipVoice(env) {
   const { makeAudio, fallback, now, onDuck = () => {} } = env;
   const status = new Map(); // url → 'loading' | 'ready' | 'failed'
@@ -116,26 +118,47 @@ export function createClipVoice(env) {
 
   const clipsDown = () => !anyReady && failures >= 3;
 
-  function load(url) {
-    if (status.has(url)) return;
+  /** @param onSettled optional: called once when the clip is ready, failed, or after SETTLE_MS */
+  function load(url, onSettled) {
+    if (status.has(url)) { onSettled?.(); return; }
     status.set(url, 'loading');
+    let settled = false;
+    const settle = () => { if (!settled) { settled = true; onSettled?.(); } };
     try {
       const a = makeAudio(url);
       a.preload = 'auto';
       a.addEventListener('canplaythrough', () => {
         status.set(url, 'ready');
         anyReady = true;
+        settle();
       }, { once: true });
       a.addEventListener('error', () => {
         status.set(url, 'failed');
         failures += 1;
+        settle();
       }, { once: true });
       a.load?.();
       warm.set(url, a);
+      if (onSettled && !settled) (env.setTimeout ?? setTimeout)(settle, SETTLE_MS); // never stall the queue
     } catch {
       status.set(url, 'failed');
       failures += 1;
+      settle();
     }
+  }
+
+  // Idle preload (batch 20): the clips of the next Stop are fetched one at a time while the result
+  // screen shows, so pressing "Next stop" does not start ~80 media elements at once.
+  const idleQueue = [];
+  let idleBusy = false;
+  const whenIdle = env.idle ?? ((fn) => fn());
+  function pumpIdle() {
+    if (idleBusy) return;
+    const url = idleQueue.shift();
+    if (!url) return;
+    if (status.has(url)) { pumpIdle(); return; }
+    idleBusy = true;
+    load(url, () => { idleBusy = false; whenIdle(pumpIdle); });
   }
 
   function finish() {
@@ -190,6 +213,14 @@ export function createClipVoice(env) {
     preload(ids) {
       for (const id of ids) load(clipUrl(id));
     },
+    /** In idle time, one clip at a time, in the given order. A clip needed sooner is loaded by speak(). */
+    preloadIdle(ids) {
+      for (const id of ids) {
+        const url = clipUrl(id);
+        if (!status.has(url) && !idleQueue.includes(url)) idleQueue.push(url);
+      }
+      pumpIdle();
+    },
     clipStatus: (id) => status.get(clipUrl(id)) ?? 'idle',
     /** @returns the action taken: 'speak' | 'cancel-then-speak' | 'queue' | 'drop' | 'text-only' | 'fallback' */
     speak(line) {
@@ -226,5 +257,6 @@ export function browserClipVoice({ fallback, onDuck }) {
     fallback,
     now: () => performance.now(),
     onDuck,
+    idle: (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 200 }) : setTimeout(fn, 50)),
   });
 }

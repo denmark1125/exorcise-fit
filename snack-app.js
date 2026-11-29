@@ -14,6 +14,7 @@ import {
 } from './messages.js';
 import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
+import { nextStopPlan } from './preload-plan.js';
 import { createDuoMode } from './duo-mode.js';
 import { beatFromMusic, TRACK_FOR_STOP, MAP_TRACK } from './music.js';
 import { summarize } from './rep-insights.js';
@@ -321,7 +322,8 @@ export function createSnackApp(deps) {
     app.lastPrompt = '';
     app.startedWallMs = wall();
     deps.art?.preloadStop?.(stop);
-    audio.preload?.(stopClipIds(map.indexOf(stop) + 1)); // the coach's clips for this Stop
+    // The coach's clips for this Stop: one at a time in idle time (batch 20), a clip needed sooner loads on demand.
+    (audio.preloadIdle ?? audio.preload)?.call(audio, nextStopPlan(stop, map.indexOf(stop) + 1, { lang: getLang(), bgm: false }).clips);
     if (deps.camera.isStreaming) {
       app.screen = 'precheck';
       deps.phase.advance('precheck');
@@ -632,6 +634,13 @@ export function createSnackApp(deps) {
       deps.music?.stop(jingle);
     } else deps.music?.stop();
     app.screen = 'results';
+    // Batch 20: while the report shows, fetch the next Stop's music, art and clips in idle time.
+    const nextStop = app.results.nextStopId ? map.find((s) => s.id === app.results.nextStopId) : null;
+    if (nextStop) {
+      const plan = nextStopPlan(nextStop, map.indexOf(nextStop) + 1, { lang: getLang(), bgm: bgmOn() });
+      (audio.preloadIdle ?? audio.preload)?.call(audio, plan.clips); // the Stop's intro clip first, one at a time
+      deps.prefetch?.(plan); // art and music (main.js)
+    }
     app.smallDemons = [];
     app.resultsSinceMs = mono();
     app.gestureState = deps.gesture ? deps.gesture.create() : null;

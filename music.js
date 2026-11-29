@@ -69,6 +69,8 @@ export function createMusic(env) {
   let interrupted = false; // the AudioContext left "running" (call, screen recording, other app)
   let retryPlay = false; // play() was refused: try again on the next tap or segment
   let lastRecoverMs = -Infinity;
+  let warmEl = null; // the prefetch element (kept so the browser keeps the download)
+  let warmId = null;
   const state = { rest: false, map: false, ducked: false };
 
   /** An AudioContext that is suspended or interrupted sends no sound even though el.play() worked. */
@@ -156,6 +158,20 @@ export function createMusic(env) {
     },
     /** Pick a Stop's track (loads only that one). */
     prepare(id) { load(id); },
+    /**
+     * Idle prefetch of a track the next Stop will use (batch 20): a spare element that only downloads
+     * (no AudioContext, no play), so the browser has the file when prepare() sets the real element.
+     */
+    warm(id) {
+      if (!id || id === warmId) return;
+      try {
+        warmEl = env.makeAudio();
+        warmEl.preload = 'auto';
+        warmEl.src = `/music/${id}.mp3`;
+        warmEl.load?.();
+        warmId = id;
+      } catch { warmEl = null; warmId = null; }
+    },
     /** A Stop's track from 0 s at rate 1 (after the "1" of the first countdown). */
     start(id) {
       if (!load(id)) return;

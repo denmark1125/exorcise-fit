@@ -199,6 +199,19 @@ describe('snack flow', () => {
     expect(app.state.stop.id).toBe('stop-2');
   });
 
+  it('batch 20: the result screen of a cleared Stop prefetches the NEXT Stop (art, music, clips); a retry does not', async () => {
+    const plans = [];
+    const { app, flush, advance } = setup({ extra: { prefetch: (p) => plans.push(p) } });
+    app.intent('primary');
+    await flush(); await flush();
+    await advance(58000);
+    expect(app.viewModel().screen).toBe('results');
+    expect(plans).toHaveLength(1);
+    expect(plans[0].music).toBe('stop2');
+    expect(plans[0].clips[0]).toBe('intro_2');
+    expect(plans[0].files.every((f) => /^\/(art|voice|music)\//.test(f))).toBe(true);
+  });
+
   it('Back to the map releases the camera; the map then shows Continue: Stop 2', async () => {
     const { app, camera, flush, advance } = setup();
     app.intent('primary');

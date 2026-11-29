@@ -352,6 +352,13 @@ function initSnackMode() {
       preloadDuet: () => artLoader.preload(duetArtKeys(DUET_NODE)),
       whenDuetReady: () => artLoader.whenReady(duetArtKeys(DUET_NODE), ART_START_WAIT_MS),
     },
+    // Batch 20: while the result screen shows, the next Stop's art is decoded in idle time and its music
+    // track is downloaded a moment later (the coach's clips are queued by snack-app.js).
+    prefetch: (plan) => {
+      const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 500));
+      idle(() => artLoader.preload(plan.art));
+      if (plan.music) setTimeout(() => music?.warm(plan.music), 1500);
+    },
     gesture: GestureDetector,
     smallDemons: SmallDemons,
     depthRatio: (lm) => computeFrameMetrics(lm, PhaseController.baseline, PhaseController.aspect).depthRatio ?? 0,

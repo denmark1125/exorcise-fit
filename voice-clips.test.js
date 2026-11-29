@@ -88,3 +88,50 @@ describe('Chinese banner size', () => {
     expect(bannerFontPx(60, 390, 844)).toBe(22);
   });
 });
+
+describe('idle preload (batch 20): one clip at a time', () => {
+  /** Fake audio that settles only when the test says so. */
+  function slowEnv() {
+    const els = [];
+    const makeAudio = (url) => {
+      const listeners = {};
+      const a = { src: url, addEventListener: (t, fn) => { listeners[t] = fn; }, load() { els.push(a); }, play: () => Promise.resolve(), pause() {},
+        settle() { listeners.canplaythrough?.(); } };
+      return a;
+    };
+    const queued = [];
+    const v = createClipVoice({ makeAudio, fallback: { speak() {}, cancel() {}, prime() {} }, now: () => 0, idle: (fn) => queued.push(fn), setTimeout: () => 0 });
+    return { v, els, queued };
+  }
+
+  it('preloadIdle starts one element; the next starts only after the first settled and an idle slot', () => {
+    const { v, els, queued } = slowEnv();
+    v.preloadIdle(['intro_2', 'n1', 'n2']);
+    expect(els.map((e) => e.src)).toEqual(['/voice/en/intro_2.mp3']);
+    els[0].settle();
+    expect(els).toHaveLength(1); // waits for an idle slot
+    queued.shift()();
+    expect(els).toHaveLength(2);
+    expect(els[1].src).toBe('/voice/en/n1.mp3');
+  });
+
+  it('preload() still starts everything at once (the first Start needs the key clips now)', () => {
+    const { v, els } = slowEnv();
+    v.preload(['intro_2', 'n1', 'n2']);
+    expect(els).toHaveLength(3);
+  });
+
+  it('a clip needed before its turn is loaded on demand by speak()', () => {
+    const { v, els } = slowEnv();
+    v.preloadIdle(['intro_2', 'n1', 'n2']);
+    v.speak({ text: MSG.KNEES_OUT.spoken, priority: 'critical' });
+    expect(els.some((e) => e.src.endsWith('/knees_out.mp3'))).toBe(true);
+  });
+
+  it('clips already loaded are not queued again', () => {
+    const { v, els } = slowEnv();
+    v.preload(['n1']);
+    v.preloadIdle(['n1']);
+    expect(els).toHaveLength(1);
+  });
+});
