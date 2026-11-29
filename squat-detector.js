@@ -20,7 +20,22 @@ export const SquatDetector = {
   _count: 0,
   _lastText: '',
 
+  /** Valid-rep records of earlier Segments of this Stop (RepCounter.reset() wipes them per Segment). */
+  _kept: [],
+
+  /** A new Stop starts: forget the previous Stop's records. */
+  beginStop() {
+    this._kept = [];
+    RepCounter.reset();
+  },
+
+  /** All valid-rep records of this Stop so far: earlier Segments plus the current one. */
+  stopReps() {
+    return [...this._kept, ...RepCounter.repList];
+  },
+
   reset() {
+    this._kept = [...this._kept, ...RepCounter.repList];
     RepCounter.reset();
     this._count = 0;
     this._lastText = getCoach();

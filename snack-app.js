@@ -368,6 +368,7 @@ export function createSnackApp(deps) {
 
   function startSession(nowMs) {
     app.sessionStartMono = nowMs;
+    deps.detectors?.squats?.beginStop?.();
     const stop = app.stop;
     const plan = playablePlan(stop, deps.detectors, {
       secondMove: deps.secondMove ?? chooseSecondMove(SECOND_MOVE, deps.phase.baseline),
@@ -599,7 +600,7 @@ export function createSnackApp(deps) {
       todaySquats: today.squats,
       todayMs: today.activeMs,
       // Batch 18: rep-insights analysis; uses repList from memory, not persisted further.
-      insights: summarize(deps.detectors?.squats?.repList ?? []),
+      insights: summarize(deps.detectors?.squats?.stopReps?.() ?? []),
     };
     if (summary.endReason === 'ko') {
       // K.O.: not cleared, no Stamp, no blame. "Try again" restarts this Stop.

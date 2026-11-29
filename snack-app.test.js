@@ -4,6 +4,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createSnackApp, buildResults, resultSentence } from './snack-app.js';
 import { createStorage, KEY_DEMON } from './storage.js';
 import { setCoach } from './status-bus.js';
+import { SquatDetector } from './squat-detector.js';
+import { RepCounter } from './rep-counter.js';
 
 const VISIBLE = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
 
@@ -74,7 +76,7 @@ function setup({ everyMs = 1000, cameraFails = null, howto = false, extra = {} }
     howto,
     navLanguage: 'en-US',
     ...extra,
-    detectors: { squats: fakeSquats(everyMs) },
+    detectors: extra.detectors ?? { squats: fakeSquats(everyMs) },
     audio,
     mono: () => t,
     wall: () => 1_800_000_000_000 + t,
@@ -91,6 +93,46 @@ function setup({ everyMs = 1000, cameraFails = null, howto = false, extra = {} }
   };
   return { app, camera, log, storage, advance, flush: () => new Promise((r) => setTimeout(r, 0)) };
 }
+
+describe('batch 18: rep insights are wired to the report', () => {
+  beforeEach(() => setCoach(''));
+
+  it('a Stop of two or more Segments reports insights over all valid squats, not just the last Segment', async () => {
+    // The real SquatDetector (reset/beginStop/stopReps), with frames replaced by one fake record per second.
+    let resets = 0;
+    let n = 0;
+    let next = 0;
+    const squats = Object.create(SquatDetector);
+    squats.reset = function reset(now, ...rest) { resets += 1; next = now + 1000; SquatDetector.reset.call(this, now, ...rest); };
+    squats.onFrame = function onFrame({ nowMs }) {
+      if (nowMs < next) return [];
+      next = nowMs + 1000;
+      n += 1;
+      RepCounter.repList.push({ repNumber: n, depth: 0.5, downMs: 900, upMs: 800, asymmetry: 0.02, formTag: 'Good' });
+      this._count += 1;
+      return [{ type: 'unit', move: 'squat', clean: true, index: this._count }];
+    };
+    squats.missing = () => null;
+    const { app, flush, advance } = setup({ extra: { detectors: { squats } } });
+    app.intent('primary');
+    await flush(); await flush();
+    await advance(58000); // Stop 1 cleared
+    app.intent('primary'); // Next stop: Stop 2 has two Segments (both run as squats here)
+    await flush(); await flush();
+    n = 0;
+    resets = 0;
+    await advance(120000);
+    const vm = app.viewModel();
+    expect(vm.screen).toBe('results');
+    expect(resets).toBeGreaterThanOrEqual(2);
+    const ins = vm.results.report.insights;
+    expect(n).toBeGreaterThanOrEqual(6);
+    expect(ins.reps).toBe(n); // every Segment's reps, not only the last one's
+    expect(ins.depthTrend).not.toBe('too-few');
+    expect(ins.tempoValid).toBe(true);
+    expect(ins.balanceValid).toBe(true);
+  });
+});
 
 describe('snack flow', () => {
   beforeEach(() => setCoach(''));

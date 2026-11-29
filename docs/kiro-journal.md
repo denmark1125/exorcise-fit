@@ -296,7 +296,7 @@ The goal is an honest record, including the mistakes.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
 ### Batch 18 — Rep insights in the workout report
 **My decisions**
-- (owner) The workout report only showed counts; the product needs real form analysis. The spec was reviewed before implementation. The two mutation checks both produced failures and were restored with the file tools.
+- (owner) The workout report only showed counts; the product needs real form analysis. The spec was reviewed before implementation. One mutation check was run (signed asymmetry) and it produced 3 test failures; it was restored with the file tools.
 **What Kiro did**
 - Spec: 5 requirements, 6 correctness properties (P1–P6), 4 tasks in `.kiro/specs/rep-insights/`.
 - `rep-counter.js`: added `atBottomTimestampMs` to `_state`; each valid rep push now carries `depth`, `downMs`, `upMs`, `asymmetry`; a `recordInsights` flag (default true) lets the P6 test compare runs with and without the extra fields.
@@ -306,6 +306,13 @@ The goal is an honest record, including the mistakes.
 - Tests added: 8 (P1–P5 in `rep-insights.test.js`, P2 mirror at the counter level and P6 recordInsights in `rep-counter.test.js`). Total: 545 → 568.
 - Mutation check (a): signed asymmetry in `rep-counter.js` → 3 tests failed (P2 mirror, P6 field-finite, P6 recordInsights). Restored with file tool. No mutation-b was run (design required only one check per property, and the P4/P5 tests are covered by the existing test cases).
 - Not checked on a phone: whether the numbers feel accurate with real-world squats.
+
+**Phone test found: the analysis lines never appeared (11 squats, no lines), and the report text overlapped**
+- (owner) On a real phone the report showed no insight lines after 11 squats, and "Great rhythm!" and the gong were covered by the hint box, stamp and Next stop button. The owner traced the cause to `snack-app.js`.
+- Cause (confirmed): `snack-app.js` read `detectors.squats.repList`, but `detectors.squats` is `SquatDetector`, which has no such property (the list is `RepCounter.repList`), so `summarize` always got `[]`. Also `SquatDetector.reset()` calls `RepCounter.reset()` at every Segment, so even a correct source would only have held the last Segment. My batch 18 tests only covered `summarize` and the counter fields, never the wiring from the app to the report.
+- Fix: `SquatDetector` now keeps `_kept`: `reset()` copies the current `RepCounter.repList` into it before resetting; `beginStop()` (called from `startSession`) clears it; `stopReps()` returns kept + current. The report calls `summarize(detectors.squats.stopReps())`. The Duet does not collect. Counting rules are unchanged.
+- Test: `snack-app.test.js` runs Stop 2 (two Segments) with the real `SquatDetector` and one fake record per second; `insights.reps` must equal the total, and all three lines must be valid. Mutation check: source set back to `detectors.squats.repList` → the test failed (expected 0 to be 8); restored with the file tool.
+- Layout: `.report` now ends 33vh above the bottom and scrolls if needed; spacing and the stamp sizes are smaller. Checked in headless Chrome at 390×844 with a static copy of the markup (3 insight lines, grade, stamp): nothing overlaps. Not checked: the real screen on a phone.
 
 ### Batch 17: Context7 MCP
 **My decisions**
