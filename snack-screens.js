@@ -11,6 +11,34 @@
 import { esc, shapeMarkup } from './display-layer.js';
 import { MSG, formatMinSec, getTodayLine } from './messages.js';
 
+/** Up to 3 insight lines from the rep-insights summary (batch 18). Pure, no DOM. */
+function insightLines(ins) {
+  if (!ins) return '';
+  const fmt1 = (n) => Number.isFinite(n) ? n.toFixed(1) : '—';
+  const pct = (n) => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${Math.round(n)}%` : '';
+  const lines = [];
+  if (ins.depthTrend === 'improving') {
+    // Show the percentage improvement if the data is there
+    const pctStr = ins._depthPct != null ? ` ${pct(ins._depthPct)}` : '';
+    lines.push(`${MSG.INSIGHT_IMPROVING.text}${pctStr}`);
+  } else if (ins.depthTrend === 'declining') {
+    lines.push(MSG.INSIGHT_DECLINING.text);
+  } else if (ins.depthTrend === 'steady') {
+    lines.push(MSG.INSIGHT_STEADY.text);
+  }
+  if (ins.tempoValid) {
+    if (ins.tempo?.rushed) lines.push(MSG.INSIGHT_RUSHED.text);
+    else lines.push(`${MSG.INSIGHT_TEMPO_LABEL.text}${fmt1((ins.tempo?.medianDownMs ?? 0) / 1000)}s / ${fmt1((ins.tempo?.medianUpMs ?? 0) / 1000)}s`);
+  }
+  if (ins.balanceValid) {
+    if (ins.balance === 'even') lines.push(MSG.INSIGHT_BALANCE_EVEN.text);
+    else if (ins.balance === 'slightly-uneven') lines.push(MSG.INSIGHT_BALANCE_SLIGHT.text);
+    else if (ins.balance === 'uneven') lines.push(MSG.INSIGHT_BALANCE_UNEVEN.text);
+  }
+  if (!lines.length) return '';
+  return `<div class="report-insights">${lines.slice(0, 3).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+}
+
 /**
  * Haunting layers (batch 14), CSS only, no image files: two slow fog bands at the bottom, a
  * flickering lantern glow, two will-o'-wisps. `body.low-fx` hides fog and wisps.
@@ -185,6 +213,7 @@ export function renderResults(vm, ctx) {
       <div class="report-main">${moves}</div>
       <div class="report-small">${small}</div>
       ${rep.todaySquats !== undefined ? `<div class="report-today">${esc(getTodayLine(rep.todaySquats, rep.todayMs))}</div>` : ''}
+      ${insightLines(rep.insights)}
       ${r.caseKind === 'ko' ? '' : `<div class="report-line">${r.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`}
       ${r.grade ? `<div class="grade-stamp g-${esc(r.grade)}"><b>${esc(r.grade)}</b><span>${esc(MSG[`GRADE_${r.grade}`].text)}</span></div>` : ''}
       ${stamp}

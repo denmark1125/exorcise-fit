@@ -34,5 +34,7 @@ Plain JavaScript (ES modules), Vite, `@mediapipe/tasks-vision` 0.10.14 PoseLandm
 - Art: [`docs/art-sources.md`](docs/art-sources.md)
 - Audio: [`docs/audio-sources.md`](docs/audio-sources.md)
 
+- **Form analysis:** each valid squat records its depth, timing and left-right asymmetry; after the set, the workout report shows up to 3 lines of movement analysis (depth trend, tempo, balance).
+
 ## License
 [MIT](LICENSE)

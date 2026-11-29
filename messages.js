@@ -193,7 +193,15 @@ const EN = {
   SETTINGS_DAYS_OFF: near('Days off (tap to change)'),
   SETTINGS_LANGUAGE: near('Language'),
   SETTINGS_BGM: near('Background music'),
-  // Rating stamps (batch 14): encouragement only.
+  // Rep insights (batch 18, rep-insights spec). One sentence per analysis dimension; ≤ 28 chars.
+  INSIGHT_IMPROVING: seg('Getting deeper!'),
+  INSIGHT_DECLINING: seg('Shallower toward the end'),
+  INSIGHT_STEADY:    seg('Even depth throughout'),
+  INSIGHT_RUSHED:    seg('Try a bit slower'),
+  INSIGHT_TEMPO_LABEL: seg('Tempo '),  // "Tempo 1.4s / 0.9s" — combined in snack-screens.js
+  INSIGHT_BALANCE_EVEN:  seg('Balanced left and right'),
+  INSIGHT_BALANCE_SLIGHT: seg('Slight left-right lean'),
+  INSIGHT_BALANCE_UNEVEN: seg('Try to even out sides'),
   GRADE_S: near('Perfect festival!'),
   GRADE_A: near('Great rhythm!'),
   GRADE_B: near('Nice moves!'),

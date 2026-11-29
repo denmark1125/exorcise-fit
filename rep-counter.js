@@ -51,6 +51,9 @@ export const RepCounter = {
   /** @type {RepResult[]} */
   repList: [],
 
+  /** Set false to skip the insight fields (depth/downMs/upMs/asymmetry); core repCount is unchanged (batch 18 P6). */
+  recordInsights: true,
+
   /** @type {{depthRatio:number, kneeWidthRatio:number|null, leftDepthRatio:number, rightDepthRatio:number}|null} */
   lastMetrics: null,
 
@@ -158,6 +161,7 @@ export const RepCounter = {
         if (depthRatio < Config.downThreshold) {
           // Transition: Descending → AtBottom
           s.phase = 'atBottom';
+          s.atBottomTimestampMs = timestamp; // batch 18: used for downMs / upMs in rep-insights
         } else if (depthRatio > Config.upThreshold) {
           // Transition: Descending → Idle (never reached downThreshold)
           s.phase = 'idle';
@@ -230,6 +234,13 @@ export const RepCounter = {
         timestampMs: endTimestampMs,
         formTag,
         deep: s.minDepthRatio < Config.deepThreshold, // a Perfect needs the full depth
+        // Batch 18 rep-insights fields (Requirements 1.1); no validity logic is changed.
+        ...(this.recordInsights ? {
+          depth:     s.minDepthRatio,
+          downMs:    s.atBottomTimestampMs != null ? s.atBottomTimestampMs - s.startTimestampMs : 0,
+          upMs:      s.atBottomTimestampMs != null ? endTimestampMs - s.atBottomTimestampMs : 0,
+          asymmetry: s.maxLegDivergence,
+        } : {}),
       });
     } else {
       // ── Invalid rep — determine what feedback to show ────────────────────
@@ -254,12 +265,13 @@ export const RepCounter = {
     this.lastMetrics = null;
     this._needsStanding = false;
     this._state = {
-      phase:            'idle',
-      startTimestampMs: null,
-      minDepthRatio:    Infinity,
-      maxLegDivergence: 0,
-      maxHipY:          -Infinity,
-      kneesCavedIn:     false,
+      phase:               'idle',
+      startTimestampMs:    null,
+      atBottomTimestampMs: null, // batch 18: for downMs / upMs
+      minDepthRatio:       Infinity,
+      maxLegDivergence:    0,
+      maxHipY:             -Infinity,
+      kneesCavedIn:        false,
     };
     FormChecker.reset();
   },

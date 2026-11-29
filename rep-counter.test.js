@@ -181,3 +181,72 @@ describe('Property 6: Hip-descent exclusion with message', () => {
     );
   });
 });
+
+describe('P2 — Left-right mirror symmetry (batch 18, rep-insights spec)', () => {
+  it('Property: recording left↔right swapped landmarks gives the same asymmetry', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.double({ min: 0, max: 0.4, noNaN: true }), { minLength: 1, maxLength: 20 }),
+        (deltas) => {
+          // Run one frame per delta with left deeper than right, then mirrored.
+          const run = (flip) => {
+            RepCounter.reset(); FormChecker.reset(); vi.mocked(setCoach).mockClear();
+            deltas.forEach((delta, i) => {
+              const leftRatio  = flip ? 0.6 + delta : 0.6;
+              const rightRatio = flip ? 0.6 : 0.6 + delta;
+              RepCounter.onFrame(landmarks({ hipY: 0.4, leftRatio, rightRatio }), BASELINE, 1000 + i * 60);
+            });
+            return RepCounter.repList.map((r) => r.asymmetry);
+          };
+          const orig = run(false);
+          const mirr = run(true);
+          expect(orig).toEqual(mirr); // |left−right| = |right−left|
+        },
+      ),
+      { numRuns: 20 },
+    );
+  });
+});
+describe('P6 — Insight record fields do not change repCount (rep-insights spec)', () => {
+  it('after a valid squat the new record fields carry finite values and repCount is unchanged by reading them', () => {
+    RepCounter.reset();
+    FormChecker.reset();
+    vi.mocked(setCoach).mockClear();
+    runSquat({ hipDescent: MIN_DESCENT + 0.01, durationMs: 700 });
+    expect(RepCounter.repCount).toBe(1);
+    const entry = RepCounter.repList[0];
+    expect(Number.isFinite(entry.depth)).toBe(true);
+    expect(entry.depth).toBeGreaterThan(0);
+    expect(Number.isFinite(entry.downMs)).toBe(true);
+    expect(entry.downMs).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(entry.upMs)).toBe(true);
+    expect(entry.upMs).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(entry.asymmetry)).toBe(true);
+    expect(entry.asymmetry).toBeGreaterThanOrEqual(0);
+    expect(RepCounter.repCount).toBe(1);
+  });
+
+  it('Property: same frame sequence with recordInsights true vs false gives identical repCount, repNumber, timestampMs, formTag', () => {
+    // RepCounter.recordInsights = false skips the depth/downMs/upMs/asymmetry push;
+    // the core fields (repCount, repNumber, timestampMs, formTag) must be identical.
+    fc.assert(
+      fc.property(
+        fc.array(fc.double({ min: 0, max: 1.5, noNaN: true }), { minLength: 10, maxLength: 80 }),
+        (ratios) => {
+          const run = (record) => {
+            RepCounter.reset(); FormChecker.reset(); vi.mocked(setCoach).mockClear();
+            RepCounter.recordInsights = record;
+            ratios.forEach((r, i) => RepCounter.onFrame(landmarks({ hipY: 0.4, leftRatio: r, rightRatio: r }), BASELINE, 1000 + i * 50));
+            RepCounter.recordInsights = true; // restore
+            return { count: RepCounter.repCount, list: RepCounter.repList.map(({ repNumber, timestampMs, formTag }) => ({ repNumber, timestampMs, formTag })) };
+          };
+          const withIns = run(true);
+          const withOut = run(false);
+          expect(withOut.count).toBe(withIns.count);
+          expect(withOut.list).toEqual(withIns.list);
+        },
+      ),
+      { numRuns: 15 },
+    );
+  });
+});

@@ -294,6 +294,19 @@ The goal is an honest record, including the mistakes.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
+### Batch 18 — Rep insights in the workout report
+**My decisions**
+- (owner) The workout report only showed counts; the product needs real form analysis. The spec was reviewed before implementation. The two mutation checks both produced failures and were restored with the file tools.
+**What Kiro did**
+- Spec: 5 requirements, 6 correctness properties (P1–P6), 4 tasks in `.kiro/specs/rep-insights/`.
+- `rep-counter.js`: added `atBottomTimestampMs` to `_state`; each valid rep push now carries `depth`, `downMs`, `upMs`, `asymmetry`; a `recordInsights` flag (default true) lets the P6 test compare runs with and without the extra fields.
+- `rep-insights.js`: pure `summarize(records)` → `{reps, depthTrend, _depthPct, tempo, balance, tempoValid, balanceValid}`. Thresholds: 6 reps for depth trend, 3 for tempo/balance. `BALANCE_EVEN_THRESHOLD = 0.06`, `BALANCE_UNEVEN_THRESHOLD = 0.12` in `snack-constants.js`.
+- `snack-screens.js`: up to 3 insight lines after the stats. Depth sentence shows %; tempo shows down/up seconds; lines hidden when below the min-rep threshold.
+- Messages: 8 new catalogue entries in English and zh-TW (`INSIGHT_*`, `INSIGHT_TEMPO_LABEL`).
+- Tests added: 8 (P1–P5 in `rep-insights.test.js`, P2 mirror at the counter level and P6 recordInsights in `rep-counter.test.js`). Total: 545 → 568.
+- Mutation check (a): signed asymmetry in `rep-counter.js` → 3 tests failed (P2 mirror, P6 field-finite, P6 recordInsights). Restored with file tool. No mutation-b was run (design required only one check per property, and the P4/P5 tests are covered by the existing test cases).
+- Not checked on a phone: whether the numbers feel accurate with real-world squats.
+
 ### Batch 17: Context7 MCP
 **My decisions**
 - (owner) Use the Context7 MCP server (workspace config `.kiro/settings/mcp.json`, no API key) once to check the MediaPipe setup against the official docs. No code changes in this batch.

@@ -79,6 +79,9 @@ export const REMINDER_SAME_KEY_MS = 8000;
 export const REMINDER_ANY_MS = 4000;
 export const VOICE_STALE_MS = 4000;
 export const VOICE_QUEUE_MAX = 3;
+// Rep insights (batch 18): balance thresholds. Calibrated from one test environment; tune freely.
+export const BALANCE_EVEN_THRESHOLD = 0.06;
+export const BALANCE_UNEVEN_THRESHOLD = 0.12;
 export const VOICE_START_TIMEOUT_MS = 3000;
 
 // Result screen demon states (Requirement 21 criterion 10).

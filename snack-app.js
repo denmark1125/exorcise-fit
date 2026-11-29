@@ -16,6 +16,7 @@ import { getLang, setLang, detectLang } from './i18n.js';
 import { stopClipIds } from './voice-clips.js';
 import { createDuoMode } from './duo-mode.js';
 import { beatFromMusic, TRACK_FOR_STOP, MAP_TRACK } from './music.js';
+import { summarize } from './rep-insights.js';
 import { stopGrade, betterGrade, AURA_COMBO } from './grade.js';
 import { BEAT_DEFAULT_MS } from './rhythm.js';
 import { duoGuideLine } from './duo-screen.js';
@@ -597,6 +598,8 @@ export function createSnackApp(deps) {
       counters: app.report.counters,
       todaySquats: today.squats,
       todayMs: today.activeMs,
+      // Batch 18: rep-insights analysis; uses repList from memory, not persisted further.
+      insights: summarize(deps.detectors?.squats?.repList ?? []),
     };
     if (summary.endReason === 'ko') {
       // K.O.: not cleared, no Stamp, no blame. "Try again" restarts this Stop.
