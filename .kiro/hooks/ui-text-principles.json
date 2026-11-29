@@ -6,7 +6,7 @@
       "enabled": true,
       "description": "When a file containing UI text or coach messages is saved, check the user-facing strings against product.md.",
       "trigger": "PostFileSave",
-      "matcher": "(^|/)((main|display-layer|debug-panel|pre-check-handler|calibration-engine|rep-counter|form-checker|counting-handler|camera-manager)\\.js|index\\.html)$",
+      "matcher": "(^|/)((main|display-layer|debug-panel|pre-check-handler|calibration-engine|rep-counter|form-checker|counting-handler|camera-manager|messages|messages-zh|snack-screens)\\.js|index\\.html)$",
       "action": {
         "type": "agent",
         "prompt": "A file that contains user-facing text was just saved. Look only at text a user can see or hear: arguments to setCoach(), strings rendered to the screen, and visible text in index.html. Ignore code comments, identifiers and log messages. Check each string against .kiro/steering/product.md: (1) Mazu (媽祖) must never appear, in any language or spelling; (2) no medical or diagnostic wording (for example: diagnose, injury, treatment, therapy, symptom, pain, correction, or claims about health outcomes); the product gives 'form reminders', never 'correction'; (3) never blame, shame or guilt the user; the tone is an encouraging friend, and messages describe what to do next, not what the user did wrong. Report to the user in Traditional Chinese: if all strings pass, reply with one line. Otherwise list each problem string, the rule it breaks, and a suggested English rewrite. Do NOT edit any files: report only, and let the user decide."

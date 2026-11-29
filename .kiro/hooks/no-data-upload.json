@@ -4,12 +4,12 @@
     {
       "name": "Check that camera and landmark data never leave the device",
       "enabled": true,
-      "description": "When any .js file is saved, check for code that could send camera frames or pose landmarks off the device.",
+      "description": "When any .js file is saved, check for code that could send camera frames or pose landmarks off the device. Allowed: same-origin /sfx, /music, /voice static files and the MediaPipe model; these only download.",
       "trigger": "PostFileSave",
       "matcher": "\\.js$",
       "action": {
         "type": "agent",
-        "prompt": "A .js file was just saved. If its path is inside node_modules/ or dist/, stop and say nothing. Otherwise: (1) Read the saved file and look for network-sending APIs: fetch(, XMLHttpRequest, WebSocket, sendBeacon, EventSource, and any dynamically built call that could do the same (for example window['fe'+'tch']). In *.test.js files, these words may appear inside string fixtures that the privacy test plants on purpose; only flag real calls. The only allowed network use is the two MediaPipe asset URL constants in pose-landmarker-loader.js, which are loaded by the MediaPipe library. (2) Run `npx vitest --run privacy.test.js`. Report to the user in Traditional Chinese: if nothing is found and the privacy test passes, reply with one line. Otherwise name the file, the line, and why it could send camera frames or skeleton data off the device. Do NOT edit any files: report only."
+        "prompt": "A .js file was just saved. If its path is inside node_modules/ or dist/, stop and say nothing. Otherwise: (1) Read the saved file and look for network-sending APIs: fetch(, XMLHttpRequest, WebSocket, sendBeacon, EventSource, and any dynamically built call that could do the same (for example window['fe'+'tch']). In *.test.js files, these words may appear inside string fixtures that the privacy test plants on purpose; only flag real calls. Allowed exceptions, which download files and never upload data: the two MediaPipe asset URL constants in pose-landmarker-loader.js (the model and WASM, loaded by the MediaPipe library), and same-origin static files under /sfx/, /music/ and /voice/ (fetch in sfx.js with no body or method, and Audio elements in music.js and voice-clips.js). Anything that sends a request body, uses another host, or could carry camera frames or landmarks is a problem. (2) Run `npx vitest --run privacy.test.js`. Report to the user in Traditional Chinese: if nothing is found and the privacy test passes, reply with one line. Otherwise name the file, the line, and why it could send camera frames or skeleton data off the device. Do NOT edit any files: report only."
       }
     }
   ],
