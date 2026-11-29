@@ -34,7 +34,7 @@ A new file `rep-insights.js` exports `summarize(records)`.
 
 ### tempo
 - Median `downMs` and median `upMs` over the whole set.
-- If the total rep time (`downMs + upMs`) median < 1000 ms: `rushed: true`. Otherwise `false`.
+- If the median `downMs` plus the median `upMs` is under 1000 ms: `rushed: true`. Otherwise `false` (the same rule as design.md and `rep-insights.js`).
 
 ### balance
 - Median `asymmetry` over the whole set.

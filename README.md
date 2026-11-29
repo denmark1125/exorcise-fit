@@ -23,7 +23,7 @@ npm test         # Vitest + fast-check
 Plain JavaScript (ES modules), Vite, `@mediapipe/tasks-vision` 0.10.14 PoseLandmarker in VIDEO mode, Web Audio for drums and effects, recorded coach voice clips, Vitest and fast-check for tests. Deployed on Vercel.
 
 ## How Kiro was used
-- **3 specs** (requirements → design → tasks): `.kiro/specs/squat-counter/`, `.kiro/specs/exorcism-snack/`, `.kiro/specs/palanquin-duet/`.
+- **4 specs** (requirements → design → tasks): `.kiro/specs/squat-counter/`, `.kiro/specs/exorcism-snack/`, `.kiro/specs/palanquin-duet/`, `.kiro/specs/rep-insights/`.
 - **5 steering files** in `.kiro/steering/`: product, structure, tech, UX and competition rules.
 - **3 hooks** in `.kiro/hooks/`: run tests when the rep counter is saved, a no-data-upload check, and a UI-text principles check.
 - **Property tests and mutation checks:** key rules (rep counting, sync window, player HP range) have fast-check properties; important guards were removed on purpose to confirm the tests fail.

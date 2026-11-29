@@ -275,7 +275,7 @@ The goal is an honest record, including the mistakes.
 - 390 px headless Chrome screenshots (fake camera, zh and en): map node with the palanquin icon, the two-person card, and the stage with the palanquin and both Apprentices. Not checked on a phone: two real people, whether 25% height and 0.6 visibility hold at 3 m in a dim room.
 - Mistake: three small edits (`debug-panel.js`, `main.js`) were made with a Python script instead of Kiro's file tools, so no file hook saw them.
 - Tests: 483 → 494, all passing; build passes.
-### 2026-11-30 — Boss's iPhone video IMG_7291: too few reps counted, too long, laggy; Duet distance
+### 2026-11-27 — Boss's iPhone video IMG_7291: too few reps counted, too long, laggy; Duet distance
 **My decisions**
 - (owner) A friend said "I don't want to play any more": only 8 squats counted in 2 minutes with "Go a little lower" on screen all the time, squats only, long and tiring, a bit laggy; in the Duet two people stood too close and did not know how far to go. Credits are low: small changes only (settings, text, hints).
 - (owner) Stops at most 90 s; a half squat counts, full depth is needed for a Perfect; "Go a little lower" once per round; idle hit after 12 s; iPhone on lite, 256 px, 20 detections/s; half the effects; Duet thresholds 18% height and visibility 0.5, the duplicate check stays.
@@ -285,12 +285,12 @@ The goal is an honest record, including the mistakes.
 - Phones: iPhone loads `pose_landmarker_lite`, detects on a 256 px canvas copy at most every 50 ms; rendering runs on every frame. Sparks and shake halved; 3 s under 40 fps switches off speed lines and the zoom punch. The Duet lite switch now waits for under 15 detections/s. The debug panel shows render FPS and detections per second.
 - Duet: `positionGuide()` gives each side ok / step back / not seen, and "step apart" when two bodies merge into one; the card shows one big line, two coloured figures and "Phone low (about knee height); both step back about 4 big steps". 390 px screenshot (zh, fake camera, nobody in view: both grey). Not checked: the green and yellow states on a real camera, iPhone frame rate, whether 0.75 counts real half squats.
 - Tests: 494 → 502, all passing; build passes.
-### 2026-12-01 — Boss's videos IMG_7293 / IMG_7294: Duet card on standing up; Stop 3 attack timing and colours
+### 2026-11-28 — Boss's videos IMG_7293 / IMG_7294: Duet card on standing up; Stop 3 attack timing and colours
 **My decisions**
 - (owner) Duet: the "two players" card appeared when the players stood UP (corrected by the owner), not when they squatted. Stop 3 (English UI): no Sumo charge ring seen, the boss turned into an orange blob and the Apprentice was hard to see, and the red "!" did not show when to squat. Small changes only.
 **What Kiro did**
 - Duet cause (from the code, not yet confirmed on the phone's debug panel): the body box was built from ALL 33 landmarks, including head and shoulder points MediaPipe places above the frame when the phone is low. Standing up stretched both boxes upwards so the "boxes overlap > 50%" rule could merge the two players into one. Fix: boxes use only seen landmarks clamped to the frame, the same-person overlap uses the hip-knee-ankle boxes, a player lost after the start keeps the last position for 2 s, the card says "One step back so your heads are in frame, or tilt the phone back a little" when heads are cut off, and the debug panel lists why each body was rejected (`legs`, `short`, `dup`) so the real cause can be read on the phone. Tests: heads above the frame with squats together (2 sync lifts, no card); a player gone 1 s → no card, 3 s → card.
-- Stop 3 Sumo: the plan does contain the Sumo hold (`resolveSegments` test); the 23 s cap from 2026-11-30 left little time for 3 charges. Now 20 / 30 / 20 s (90 s with rests); the test checks room for every 3 s charge. Not found: why the ring was not seen at all; the video may show a squat Segment only.
+- Stop 3 Sumo: the plan does contain the Sumo hold (`resolveSegments` test); the 23 s cap from 2026-11-27 left little time for 3 charges. Now 20 / 30 / 20 s (90 s with rests); the test checks room for every 3 s charge. Not found: why the ring was not seen at all; the video may show a squat Segment only.
 - Phase 2: the demon used `sepia(1) saturate(4) hue-rotate` (the orange blob); now a red outer glow only. The 30% dark layer covered the Apprentice; now 15% and painted under the demon and the Apprentice (`::before`).
 - Wind-up: 1.5 s → 4.4 s with a big "3, 2, 1, Squat!" (at least 64 px, white with a black outline, not affected by low-effects mode), one drum on "Squat!", and the coach line "Squat to counter!" (clip id `counter_now`, file pending; text shows meanwhile). 390 px preview screenshot: boss in normal colours with a red glow, "2" and "Squat to counter!", the Sumo ring on the right.
 - Not checked on a phone: the Duet on standing up, whether 4.4 s feels right.
@@ -360,7 +360,7 @@ The goal is an honest record, including the mistakes.
     - (b) not a cause: close Calibration → Stop 1 → map → normal Calibration → Stop 1. From its first frame the run-B detector gets exactly the new Calibration baseline (not run A's close one, nor run A's re-measured one). This passed without a fix.
     - (c) proven: the real runner with the real `SquatDetector`, a player squatting non-stop at 0.6–0.85 of the Calibration size never triggers the hip-still rule, and counts 0. Fix: a second rule in `rebaseline.js` for a moving player: the depth ratio stays under `upThreshold` for more than 6 s with a swing of at least 0.15 → the new standing distance is the mean of the top 15% of hip-to-knee distances seen. Mutation (rule switched off) → 2 tests failed (counterexample: scale 0.6, 1.6 s per squat, 0 of 18 counted); restored. Thresholds and rep rules unchanged.
   - Why run B was 0 although the distance looked right is not fully explained: (b) is ruled out, so the standing ratio of that player must have stayed under 0.88 for another reason (camera angle or a smaller standing posture than in the 2 s sample). Rule (c) covers it whatever the reason; this is an inference, not proven on the video.
-  - Open question for the owner: the in-frame check would break the Duet decision of 2026-12-01 (phone low, heads above the frame must still work; its test failed). The Duet keeps the visibility-only shoulder check; only the solo Pre-Check and Calibration use the in-frame check.
+  - Open question for the owner: the in-frame check would break the Duet decision of 2026-11-28 (phone low, heads above the frame must still work; its test failed). The Duet keeps the visibility-only shoulder check; only the solo Pre-Check and Calibration use the in-frame check.
   - `.windup-count` ("Squat!" and the countdown digits): no black outline or hard shadow; cream (gold for "go"), a soft dark glow only, same size. Not checked on a bright stage on a phone.
   - Not done (points): the Duet result title rule (item 3).
 - Honest limits: a stay of more than 4 s at the bottom of a squat Segment would re-baseline (self-correcting: the next still standing triggers it again). A single hidden frame during the countdown restarts it, as asked; if the landmark visibility flickers this can repeat, the EMA smoothing softens it. The ankles hint and the REALIGN line have no recorded clip of their own (REALIGN speaks the existing "Stand tall. Get ready." clip). Not checked on a phone.
@@ -416,7 +416,7 @@ The goal is an honest record, including the mistakes.
 - Tests: media-time clock with a fake currentTime, the rate property and bar-boundary rule, the mix levels, the 9-file preload list, the synth fallback, settings off never starts music. 390 px screenshot of the settings sheet (zh).
 - Not checked on a phone: iOS playback after the Start tap, whether the kick and the guide cue feel aligned at rates other than 1.0. `docs/sfx-sources.md` is written in Chinese; the submission rules ask for English.
 
-### 2026-12-03 — Drums a phone can play, shorter replays, Sumo bubble
+### 2026-11-28 — Drums a phone can play, shorter replays, Sumo bubble
 **My decisions**
 - (owner) On the iPhone the drum guide could not be heard, so nobody could squat on the beat; every start repeated the long intro; in the Stop 3 Sumo Segment the small "Go a little lower" bubble stayed on from 0:39 to the end (Claude's fake-camera test).
 **What Kiro did**
@@ -425,11 +425,11 @@ The goal is an honest record, including the mistakes.
 - The shallow imp and its bubble now show for 2 s, at most twice per Segment.
 - Not checked on a phone: how loud the new drum is on an iPhone speaker.
 
-### 2026-12-02 — Last small batch: Sumo cue, counter_now clip, hooks back on
+### 2026-11-28 — Small batch: Sumo cue, counter_now clip, hooks back on
 **My decisions**
 - (owner) Claude tested the live site with a real squat video as a fake camera: the Duet worked (both players seen standing and squatting, 10 sync lifts, cleared in 33 s), and the Stop 3 countdown and "Squat to counter!" showed. Still wrong: "Sink down" kept repeating in the Stop 3 Sumo Segment. The owner's recorded `counter_now` clips (zh, en) are added.
 **What Kiro did**
-- Cause: the once-per-Segment rule from 2026-11-30 was only added to `squat-detector.js`; `sumo-detector.js` still repeated its shallow cue every few seconds. Now once per Segment (test: 20 s standing gives one cue; again after reset). The Sumo banner now says "Squat low, hold still 3 s" / 「蹲低不動，撐 3 秒」 next to the existing charge ring.
+- Cause: the once-per-Segment rule from 2026-11-27 was only added to `squat-detector.js`; `sumo-detector.js` still repeated its shallow cue every few seconds. Now once per Segment (test: 20 s standing gives one cue; again after reset). The Sumo banner now says "Squat low, hold still 3 s" / 「蹲低不動，撐 3 秒」 next to the existing charge ring.
 - Hooks `no-data-upload` and `ui-text-principles` set back to `"enabled": true`. Their checks run once over the whole repository: privacy test 7/7, no network-sending call in any app file; UI text has no Mazu, medical or blame words (the only hit, 「載入失敗」, describes a failed download, not the player).
 
 ### Batch 23 — Duet result title, hook matchers
