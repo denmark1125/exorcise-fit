@@ -1,7 +1,7 @@
 # Audio sources
 
 Every sound in the app, with where it is used and where it comes from (Requirement 17 criteria 5, 6).
-**Recorded instrument sounds (`public/sfx/`, CC0) and the original background music (`public/music/`, original composition with CC0 instrument recordings): see [`docs/sfx-sources.md`](sfx-sources.md).** The synthesised tones below are the fallback when a recorded sound cannot be loaded. The Coach voice is the owner's recorded clips (row below); the browser's speech synthesis is used only when no clip loads.
+**Sound effects use CC0 recordings; background music was generated for this project with Google Lyria through the Gemini API and edited locally. See [`docs/sfx-sources.md`](sfx-sources.md).** The synthesised tones below are the fallback when a recorded sound cannot be loaded. The Coach voice is the owner's recorded clips (row below); the browser's speech synthesis is used only when no clip loads.
 
 | Sound | Used for | Source |
 |---|---|---|
